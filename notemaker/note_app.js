@@ -202,12 +202,13 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   if (chs.length) {
    var L = 0, fg = false; chs.forEach(function (c) { L = Math.max(L, plen(c)); if (/<img/.test(c)) fg = true; });
    var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
-   h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b>' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
+   h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
   } else if (!t) h += '<div class="ans">답 <u></u></div>';
   h += '<div class="sol"><span>풀이</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + WHY5 + TOOLS_P;
   el.innerHTML = h;
   var q = el.querySelector('.q'); q.innerHTML = e.stem != null ? e.stem : p.st; prepare(q);
   qa(el, '.ch .cv').forEach(function (cv, i) { cv.innerHTML = chs[i]; prepare(cv); });
+  (e.cw || []).forEach(function (i) { var c = qa(el, '.ch>span')[i]; if (c) c.classList.add('wide'); });           /* 가로로 늘린 보기 상자 */
   el.querySelector('.srcl').textContent = e.src != null ? e.src : p.src;
   return el;
  }
@@ -228,6 +229,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    var el = EL[u]; if (!el._d) return;
    var o = { stem: ser(el.querySelector('.q')), src: el.querySelector('.srcl').textContent.trim() };
    var cv = qa(el, '.ch .cv'); if (cv.length) o.ch = cv.map(ser);
+   var cw = []; qa(el, '.ch>span').forEach(function (c, i) { if (c.classList.contains('wide')) cw.push(i); }); if (cw.length) o.cw = cw;
    if (S.ed[u] && S.ed[u].sh) o.sh = S.ed[u].sh;
    S.ed[u] = o; el._d = 0;
   });
@@ -408,7 +410,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
     var w = t.getBoundingClientRect().width; v.parentNode.removeChild(t); return w;
    });
    var lab = c.querySelector('b').getBoundingClientRect().width + 6, gp = parseFloat(getComputedStyle(c).columnGap) || 0;
-   function wraps() { var cell = (c.clientWidth - gp * (n - 1)) / n - lab; return nat.some(function (w) { return w > cell + 1; }); }
+   function wraps() { var cell = (c.clientWidth - gp * (n - 1)) / n - lab; return nat.some(function (w, i) { if (cvs[i].parentNode.classList.contains('wide')) return false; return w > cell + 1; }); }
    while (n > 1 && wraps()) { n = nxt[n]; c.className = c.className.replace(/\bc[1235]\b/, 'c' + n); changed = true; }
   });
   return changed;
@@ -563,6 +565,12 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   var pb = t.closest('.pb'); if (!pb) return; var on = pb.classList.toggle('hch'); t.textContent = on ? '보기 숨김' : '보기 보임';
   t.classList.toggle('off', !on);
   relayLater();                                           /* 빠른 정답 쪽의 보기 내용 표시를 갱신 */
+ });
+ document.addEventListener('click', function (e) {                /* 보기 번호(①②…)를 Shift+클릭 = 그 보기 상자를 가로로 한 줄 가득 늘리기 / 되돌리기 (고치기를 켠 상태) */
+  if (!(e.shiftKey || e.ctrlKey || e.altKey)) return;
+  var nb = e.target.closest && e.target.closest('.pb .ch>span>b'); if (!nb) return;
+  var cell = nb.parentNode, cv = cell.querySelector('.cv'); if (!cv || cv.getAttribute('contenteditable') !== 'true') return;
+  e.preventDefault(); cell.classList.toggle('wide'); markDirty(cv); relayLater();
  });
  $('bHideCh').addEventListener('click', function () {
   var on = document.body.classList.toggle('hideCh'); this.classList.toggle('on', on);
