@@ -1900,7 +1900,20 @@ function noteLog(){
 function pBlocks(h){
  const n=h.n||String(h.ox||'').length,sym={O:'○',X:'✕',T:'△'};let g='';
  for(let st=0;st<n;st+=10){let c='';for(let q=st;q<Math.min(n,st+10);q++){const ch=(h.ox||'')[q];c+='<div class="pc'+(ch==='O'||ch==='X'||ch==='T'?' p'+ch:'')+'"><i>'+(q+1)+'</i><b>'+(sym[ch]||'·')+'</b></div>';}g+='<div class="pgrp">'+c+'</div>';}
- return '<div class="pgrid">'+g+'</div>';
+  let es='';
+  if(['내모미션','과제미션','원본미션'].indexOf(h.cat)>=0&&window.gsmEssPeek){
+   let EO=window.gsmEssPeek(h.id);
+   if(EO===undefined){EO=null;if(!window.__essBusy)window.__essBusy={};if(!window.__essBusy[h.id]){window.__essBusy[h.id]=1;window.gsmEssLoad({m:{id:h.id}}).then(()=>{try{render();}catch(e){}});}}
+   if(EO&&EO.max&&EO.max.length){
+    const r1=v=>Math.round(v*10)/10,sid=isStaff()?rpKey():Object.keys(EO.rows||{})[0],row=sid&&EO.rows[sid]?EO.rows[sid]:null,esv=(row&&row.es)||[],gr=!!(row&&row.es_total!=null),mxT=EO.max.reduce((x,y)=>x+y,0);
+    let c='';EO.max.forEach((m,j)=>{const v=gr&&esv[j]!=null&&esv[j]!==''?+esv[j]:null,k=v==null?'':(v>=m?' pO':v<=0?' pX':' pT');
+     c+='<div class="pc'+k+'" title="서술형 '+(j+1)+'번 '+(v==null?'채점 전':r1(v)+' / '+r1(m)+'점')+'"><i>'+(n+j+1)+'</i><b style="font-size:11px">'+(v==null?'·':r1(v))+'</b></div>';});
+    g+='<div class="pgrp">'+c+'</div>';
+    es=gr?'<div class="sm" style="margin-top:6px">객관식 <b>'+r1(h.score-row.es_total)+'점</b> + 서술형 <b>'+r1(row.es_total)+' / '+r1(mxT)+'점</b> = 합계 <b>'+r1(h.score)+'점</b> <span class="muted">(21~'+(n+EO.max.length)+'번은 서술형 · 칸의 숫자 = 받은 점수)</span></div>'
+        :'<div class="sm" style="margin-top:6px;color:var(--bad)"><b>서술형 채점 전</b> · 지금 점수는 <b>객관식 점수만</b> 반영돼요. 서술형 '+EO.max.length+'문제('+r1(mxT)+'점)는 마감 시간 이후에 선생님이 채점해서 올려요.</div>';
+   }
+  }
+  return '<div class="pgrid">'+g+'</div>'+es;
 }
 function autoMissionNote(h){
  const c=hCnt(h),pc=pctOf(h),n=h.n||String(h.ox||'').length,det=RP&&RP.det&&RP.det[h.id],r1=v=>Math.round(v*10)/10,out=[];
