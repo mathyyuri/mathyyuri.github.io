@@ -122,7 +122,7 @@ async function boot(){if(!S.tok){S.view='login';render();return}
  $('#out').onclick=async function(){await call('ac_api',{p_action:'logout',p_token:S.tok,p_args:{}});S.tok=null;try{localStorage.removeItem(TK)}catch(e){}location.reload()};
  S.view='list';render();var want=qs.get('exam');if(want&&S.list.some(function(x){return x.id===want})){S.staff?openRows(want):openExam(want)}}
 /* ── 목록 ── */
-var GUIDE='<div class="card guide"><b>이렇게 제출해요</b><ol><li>문제를 읽고 <b>답(①~⑤)</b>을 눌러요.</li><li>그 답을 얼마나 <b>확신</b>하는지 눌러요 (확실 · 긴가민가 · 모름). 모르면 답은 비워 둬도 돼요.</li><li><b>서술형</b>은 노트에 푼 풀이를 <b>사진</b>으로 찍어 올려요 (한 문제에 3장까지).</li><li>맨 아래 <b>[제출하기]</b>를 눌러요. 마감 전에는 다시 제출할 수 있어요 (최대 5번).</li></ol><div class="muted sm" style="margin-top:6px">마감은 화요일·목요일 밤 11:59예요. 마감 전날과 당일에 알림이 와요.</div></div>';
+var GUIDE='<div class="card guide"><b>이렇게 제출해요</b><ol><li>문제를 읽고 <b>답(①~⑤)</b>을 눌러요.</li><li>그 답을 얼마나 <b>확신</b>하는지 눌러요 (확실 · 긴가민가 · 모름). 모르면 답은 비워 둬도 돼요.</li><li><b>서술형</b>은 노트에 푼 풀이를 <b>사진</b>으로 찍어 올려요 (한 문제에 3장까지).</li><li>맨 아래 <b>[제출하기]</b>를 눌러요. 마감 전에는 다시 제출할 수 있어요 (최대 5번).</li></ol><div class="muted sm" style="margin-top:6px"><b>서술형 점수는 마감 시간 이후에 선생님이 채점해서 올려요.</b> 그 전에는 객관식 점수만 보여요.<br>마감은 화요일·목요일 밤 11:59예요. 마감 전날과 당일에 알림이 와요.</div></div>';
 function status(e){var m=e.mine,t=nowMs(),due=Date.parse(e.due),open=e.open?Date.parse(e.open):0;
  if(t>due||e.lock)return m?{c:'ok',t:'제출함 · 마감'}:{c:'gr',t:'미제출 · 마감'};
  if(open&&t<open)return {c:'gold',t:'수업 후 열려요'};
@@ -134,7 +134,7 @@ function vList(){var t=nowMs(),L=(S.list||[]).filter(function(e){return S.staff|
  return h+L.map(function(e){var st=status(e),m=e.mine,over=Date.parse(e.due)<t||e.lock,op=e.open&&t<Date.parse(e.open);
   var sub=S.staff?'<span class="badge">제출 '+((e.stat||{}).done||0)+'/'+((e.stat||{}).total||0)+'명</span>':'<span class="badge '+st.c+'">'+st.t+'</span>';
   return '<div class="card hwc"><div class="row"><div class="t">'+esc(e.name)+'</div><span class="sp"></span>'+sub+'</div><div class="m">객관식 '+e.n+(e.es.length?' · 서술형 '+e.es.length:'')+' · 마감 <b>'+kst(e.due)+'</b>'+(over?'':' · '+left(e.due))+(op?' · '+kst(e.open)+'부터 열려요':'')+'</div>'+
-   (m&&!S.staff&&m.score!=null?'<div class="sm" style="margin-bottom:8px">객관식 <b>'+ob(m)+'점</b> · 맞힌 개수 '+((m.ox||'').match(/O/g)||[]).length+'/'+e.n+(m.es_total!=null?' · 서술형 '+m.es_total+'점 · <b>합계 '+m.score+'점</b>':'')+'</div>':'')+
+   (m&&!S.staff&&m.score!=null?'<div class="sm" style="margin-bottom:8px">객관식 <b>'+ob(m)+'점</b> · 맞힌 개수 '+((m.ox||'').match(/O/g)||[]).length+'/'+e.n+(m.es_total!=null?' · 서술형 '+m.es_total+'점 · <b>합계 '+m.score+'점</b>':'')+'</div>'+(esWait(e,m)?'<div class="sm" style="margin:-2px 0 8px;color:var(--bad)"><b>서술형 채점 전</b> · 위 점수는 <b>객관식 점수</b>예요. 서술형 점수는 마감 시간('+kst(e.due)+') 이후에 채점해서 올라가요.</div>':''):'')+
    '<button class="btn" data-open="'+e.id+'" '+(op&&!S.staff?'disabled':'')+' type="button">'+(S.staff?'현황 보기':op?'아직 안 열렸어요':over?(m?'내 제출 보기':'보기'):m?'다시 풀기 · 고치기':'과제 풀기')+'</button></div>'}).join('')}
 /* ── 학생: 과제 풀기 ── */
 async function openExam(id){var j=await api('open',{exam_id:id});if(!j||!j.ok){toast((j&&j.error)||'열지 못했어요');return}
@@ -183,9 +183,11 @@ async function submit(){if(S.busy)return;var n=S.ex.n,a=S.ans.filter(function(x)
  S.res=j;S.mine=Object.assign({},S.mine||{},{tries:j.tries,ox:j.ox,score:(+j.score)+(+(S.mine&&S.mine.es_total)||0),answers:S.ans.slice(),conf:S.conf.slice(),at:new Date().toISOString()});
  var it=(S.list||[]).find(function(x){return x.id===S.ex.id});if(it)it.mine={tries:j.tries,score:(+j.score)+(+(it.mine&&it.mine.es_total)||0),ox:j.ox,es_total:it.mine&&it.mine.es_total};
  try{localStorage.removeItem('hw_dr_'+S.ex.id)}catch(e){}S.view='result';render()}
+function esWait(e,m){return !S.staff&&e&&e.es&&e.es.length&&!(m&&m.es_total!=null)}
+function esNote(e){var mx=Math.round(e.es.reduce(function(a,b){return a+(+b)},0)*10)/10;return '서술형 '+e.es.length+'문제('+mx+'점)는 아직 <b>채점 전</b>이에요. 마감 시간('+kst(e.due)+') 이후에 선생님이 채점해서 점수를 올려요.'}
 function ob(m){return m&&m.score!=null?Math.round(((+m.score)-(+m.es_total||0))*100)/100:null}
 function vResult(){var r=S.res,e=S.ex,left_=5-r.tries,wrong=r.ox.split('').filter(function(c){return c==='X'}).length;
- return '<div class="card" style="text-align:center"><div class="muted sm">제출했어요 🎉 ('+r.tries+'번째)</div><div class="big">'+r.right+' / '+r.n+'</div><div class="muted">객관식 '+r.score+'점</div></div>'+
+ return '<div class="card" style="text-align:center"><div class="muted sm">제출했어요 🎉 ('+r.tries+'번째)</div><div class="big">'+r.right+' / '+r.n+'</div><div class="muted">객관식 '+r.score+'점</div>'+(esWait(e,S.mine)?'<div style="margin-top:6px"><span class="badge bad">서술형 채점 전</span></div>':'')+'</div>'+(esWait(e,S.mine)?'<div class="card" style="border-left:4px solid var(--bad)"><b>지금 점수는 객관식 점수예요</b><div class="sm" style="margin-top:4px;line-height:1.7">'+esNote(e)+'<br>서술형 점수가 올라가면 <b>합계 점수</b>가 새로 보여요.</div></div>':'')+
  '<div class="card"><b>문제별 결과</b><div class="grid">'+r.ox.split('').map(function(c,i){return '<span class="'+(c==='O'?'o':'x')+'">'+(i+1)+' '+(c==='O'?'○':'✕')+'</span>'}).join('')+'</div>'+
  '<div class="sm muted">정답과 풀이는 마감 뒤에 열려요. 서술형은 선생님이 올려 준 사진을 보고 채점해요.'+(r.photos?'':'<br><b style="color:var(--bad)">서술형 풀이 사진이 아직 없어요.</b> 마감 전에 올려 주세요.')+'</div></div>'+
  (wrong&&left_>0&&!closed()?'<div class="card guide"><b>틀린 문제가 '+wrong+'개 있어요.</b> 다시 풀어서 고쳐 낼 수 있어요 (남은 횟수 '+left_+'번). 맨 처음 낸 답은 따로 기록돼요.</div>':'')+

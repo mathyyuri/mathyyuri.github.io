@@ -30,7 +30,7 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
 <script>
 (function () {
   var qs = new URLSearchParams(location.search), SBU = qs.get('sb') && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(qs.get('sb')) ? qs.get('sb') : 'https://eqllmvfbcdtzercliicy.supabase.co/', RPC = SBU.replace(/\/?$/, '/') + 'rest/v1/rpc/', KEY = 'sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK = 'acadapp_tok_v1';
-  var S = { tok: null, staff: false, exam: qs.get('exam') || '', sid: qs.get('sid') || '', exams: [], rows: [], tab: 'view', open: {}, imgs: {}, files: [], zoom: false, busy: false, msg: '', exlist: null };
+  var S = { tok: null, staff: false, exam: qs.get('exam') || '', sid: qs.get('sid') || '', exams: [], rows: [], tab: 'view', open: {}, imgs: {}, files: [], zoom: false, busy: false, msg: '', exlist: null, sc: [], scInfo: null, keep: true };
   try { S.tok = localStorage.getItem(TK); } catch (e) { }
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -109,14 +109,58 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
   }
   function upHtml() {
     return '<div class="card"><h2>첨삭 이미지 올리기</h2><p class="sub">파일 이름을 <b>이름_서술형번호</b>로 맞춰 주세요. 예: <b>정택민_서술형2.png</b> · 여러 장을 한꺼번에 끌어다 놓거나 [파일 고르기]로 골라요. 올리기 전에 이름이 맞게 읽혔는지 아래 표로 확인해요.</p>' +
-      '<div class="drop" id="drop">여기로 이미지를 끌어다 놓기<br><br><button id="pick" type="button">파일 고르기</button><input type="file" id="file" accept="image/*" multiple hidden></div>' +
+      '<div class="drop" id="drop">여기로 이미지를 끌어다 놓기<br><span style="font-size:12.5px">(첨삭 이미지와 함께 <b>점수.json</b> 파일도 같이 놓으면 서술형 점수가 자동으로 입력돼요)</span><br><br><button id="pick" type="button">파일 고르기</button><input type="file" id="file" accept="image/*,.json" multiple hidden></div>' + scHtml() +
       (S.files.length ? '<table style="margin-top:12px"><tr><th>파일</th><th>학생</th><th>문항</th><th>상태</th></tr>' + S.files.map(function (f) { return '<tr><td>' + esc(f.file.name) + '</td><td>' + esc(f.p ? f.p.name : '-') + '</td><td>' + (f.p ? f.p.k + '번' : '-') + '</td><td class="' + (f.st === 'ok' ? 'ok' : f.st && f.st !== 'wait' ? 'no' : '') + '">' + esc(f.p ? (f.st === 'ok' ? '올렸어요 ✓' : f.st === 'wait' || !f.st ? '대기' : f.st) : '이름을 읽지 못했어요 (이름_서술형번호.png)') + '</td></tr>'; }).join('') + '</table>' +
-        '<div class="row"><label><input type="checkbox" id="openchk"> 올리면서 학생에게 바로 공개</label></div><div class="row"><button id="goup"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '올리는 중…' : '올리기 (' + S.files.filter(function (f) { return f.p; }).length + '장)') + '</button><button class="g" id="clr">목록 비우기</button></div>' : '') +
+        '<div class="row"><label><input type="checkbox" id="openchk"> 올리면서 학생에게 바로 공개</label></div><div class="row"><button id="goup"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '올리는 중…' : '올리기 (' + S.files.filter(function (f) { return f.p; }).length + '장' + (S.sc.length ? ' + 점수 ' + S.sc.length + '개' : '') + ')') + '</button><button class="g" id="clr">목록 비우기</button></div>' : (S.sc.length ? '<div class="row"><button id="goup"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '입력하는 중…' : '점수만 입력 (' + S.sc.length + '개)') + '</button><button class="g" id="clr">목록 비우기</button></div>' : '')) +
       (S.msg ? '<div class="msg ' + (S.msgc || '') + '">' + esc(S.msg) + '</div>' : '') + '</div>';
   }
   function addFiles(list) {
-    Array.prototype.forEach.call(list, function (f) { if (/^image\//.test(f.type)) S.files.push({ file: f, p: parseName(f.name), st: 'wait' }); });
+    Array.prototype.forEach.call(list, function (f) { if (/\.json$/i.test(f.name)) readScores(f); else if (/^image\//.test(f.type)) S.files.push({ file: f, p: parseName(f.name), st: 'wait' }); });
     S.msg = ''; view(); wireUp();
+  }
+  /* ── 서술형 점수 자동 입력: 점수.json = {"scores":[{"name":"이지호","k":1,"score":4}, …]} ── */
+  function readScores(f) {
+    var r = new FileReader();
+    r.onload = async function () {
+      try { var j = JSON.parse(r.result), L = Array.isArray(j) ? j : (j.scores || []); S.sc = L.map(function (x) { return { name: String(x.name || '').trim(), k: +x.k, score: x.score === '' || x.score == null ? NaN : +x.score, st: '' }; }); } catch (e) { S.msg = '점수 파일을 읽지 못했어요 (점수.json 모양 확인)'; S.msgc = 'err'; S.sc = []; return view(), wireUp(); }
+      var em = await call('ac_omr', 'emeta', { exam_id: S.exam }), sy = await call('ac_api', 'sync', {});
+      if (!em || !em.ok) { S.msg = (em && em.error) || '이 시험의 서술형 정보를 불러오지 못했어요'; S.msgc = 'err'; S.sc = []; return view(), wireUp(); }
+      var cur = {}; (em.rows || []).forEach(function (x) { cur[x.sid] = (x.es || []).slice(); });
+      S.scInfo = { mx: (em.es_max || []).map(Number), cur: cur, stu: (sy && sy.students) || [] }; view(); wireUp();
+    };
+    r.readAsText(f);
+  }
+  function nn(t) { return String(t || '').replace(/\s/g, '').toLowerCase(); }
+  function scRows() {
+    var I = S.scInfo; if (!I) return [];
+    return S.sc.map(function (x) {
+      var m = I.stu.filter(function (t) { return nn(t.name) === nn(x.name) && (!t.academy || t.academy === 'bd'); }), o = { x: x, sid: null, cur: null, ok: false, msg: '' };
+      if (m.length !== 1) { o.msg = m.length ? '이름이 같은 학생이 여러 명' : '이름이 같은 학생이 없어요'; return o; }
+      o.sid = m[0].id; var mx = I.mx[x.k - 1], cv = (I.cur[o.sid] || [])[x.k - 1]; o.cur = cv == null || cv === '' ? null : +cv; o.max = mx;
+      if (!(x.k >= 1 && x.k <= I.mx.length)) o.msg = '문항 번호 확인';
+      else if (isNaN(x.score) || x.score < 0 || x.score > mx || Math.round(x.score * 2) !== x.score * 2) o.msg = '점수는 0~' + mx + '점(0.5 단위)';
+      else if (o.cur != null && S.keep && o.cur !== x.score) o.msg = '이미 입력된 ' + o.cur + '점 유지';
+      else if (o.cur === x.score) o.msg = '같은 점수(그대로)';
+      else { o.ok = true; o.msg = o.cur == null ? '새로 입력' : o.cur + '점 → 덮어쓰기'; }
+      return o;
+    });
+  }
+  function scHtml() {
+    if (!S.sc.length) return '';
+    var R = scRows();
+    return '<div class="card" style="margin-top:12px;background:var(--soft)"><h2>서술형 점수 자동 입력 <span class="pill o">제안 점수</span></h2>' + (S.scInfo ? '<table><tr><th>학생</th><th>문항</th><th>현재</th><th>입력할 점수</th><th>처리</th></tr>' + R.map(function (o) { return '<tr><td>' + esc(o.x.name) + '</td><td>' + o.x.k + '번</td><td>' + (o.cur == null ? '-' : o.cur + '점') + '</td><td><b>' + (isNaN(o.x.score) ? '-' : o.x.score + (o.max != null ? ' / ' + o.max : '') + '점') + '</b></td><td class="' + (o.ok || /입력했어요/.test(o.x.st) ? 'ok' : o.msg.indexOf('유지') >= 0 || o.msg.indexOf('그대로') >= 0 ? '' : 'no') + '">' + esc(o.x.st || o.msg) + '</td></tr>'; }).join('') + '</table><div class="row"><label><input type="checkbox" id="keepchk"' + (S.keep ? ' checked' : '') + '> 이미 입력한 점수는 그대로 두기</label></div>' : '<div class="empty" style="padding:8px">불러오는 중…</div>') + '</div>';
+  }
+  async function applyScores() {
+    var R = scRows(), by = {}, good = 0, bad = 0, I = S.scInfo; if (!I) return { good: 0, bad: 0 };
+    R.forEach(function (o) { if (o.ok) (by[o.sid] = by[o.sid] || { o: [] }).o.push(o); });
+    for (var sid in by) {
+      var arr = I.mx.map(function (m, i) { var v = (I.cur[sid] || [])[i]; return v == null || v === '' ? '' : +v; });
+      by[sid].o.forEach(function (o) { arr[o.x.k - 1] = o.x.score; });
+      var j = await call('ac_omr', 'es', { exam_id: S.exam, sid: sid, es: arr });
+      by[sid].o.forEach(function (o) { if (j && j.ok) { o.x.st = '입력했어요 ✓'; good++; } else { o.x.st = (j && j.error) || '실패'; bad++; } });
+      if (j && j.ok) I.cur[sid] = arr;
+    }
+    return { good: good, bad: bad };
   }
   function wireUp() {
     var d = $('#drop'), fi = $('#file'); if (!d) return;
@@ -125,6 +169,7 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
     d.ondrop = function (e) { e.preventDefault(); d.classList.remove('on'); addFiles(e.dataTransfer.files); };
     var c = $('#clr'); if (c) c.onclick = function () { S.files = []; S.msg = ''; view(); wireUp(); };
     var g = $('#goup'); if (g) g.onclick = upload;
+    var kc = $('#keepchk'); if (kc) kc.onchange = function () { S.keep = kc.checked; view(); wireUp(); };
   }
   function shrink(file) {
     return new Promise(function (ok, no) {
@@ -134,12 +179,13 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
     });
   }
   async function upload() {
-    var pub = !!($('#openchk') && $('#openchk').checked), todo = S.files.filter(function (f) { return f.p && f.st !== 'ok'; }); if (!todo.length) { S.msg = '올릴 파일이 없어요'; S.msgc = 'err'; return view(), wireUp(); }
+    var pub = !!($('#openchk') && $('#openchk').checked), todo = S.files.filter(function (f) { return f.p && f.st !== 'ok'; }); if (!todo.length && !S.sc.length) { S.msg = '올릴 파일이 없어요'; S.msgc = 'err'; return view(), wireUp(); }
     S.busy = true; S.msg = ''; view(); wireUp(); var good = 0, bad = 0;
     for (var i = 0; i < todo.length; i++) {
       var f = todo[i]; try { var img = await shrink(f.file), j = await rv('put', { exam_id: S.exam, name: f.p.name, k: f.p.k, img: img, open: pub ? true : undefined }); if (j.ok) { f.st = 'ok'; good++; } else { f.st = j.error || '실패'; bad++; } } catch (e) { f.st = String(e.message || e); bad++; }
     }
-    S.busy = false; S.msg = good + '장 올렸어요' + (bad ? ' · 실패 ' + bad + '장(표의 빨간 글씨를 확인해 주세요)' : ''); S.msgc = bad ? 'err' : 'ok';
+    var sr = S.sc.length ? await applyScores() : { good: 0, bad: 0 };
+    S.busy = false; S.msg = (todo.length ? good + '장 올렸어요' : '') + (todo.length && S.sc.length ? ' · ' : '') + (S.sc.length ? '서술형 점수 ' + sr.good + '개 입력' : '') + ((bad || sr.bad) ? ' · 실패 ' + (bad + sr.bad) + '개(표의 빨간 글씨를 확인해 주세요)' : ''); S.msgc = (bad || sr.bad) ? 'err' : 'ok';
     var j2 = await rv('list', { exam_id: S.exam }); if (j2.ok) S.rows = j2.rows; view(); wireUp();
   }
 
