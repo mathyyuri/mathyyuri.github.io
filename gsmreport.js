@@ -27,7 +27,20 @@
     if (j && j.ok && (j.es_max || []).length) { o = { max: j.es_max.map(Number), rows: {} }; (j.rows || []).forEach(function (r) { o.rows[r.sid] = r; }); }
     ESS[id] = o; return o;
   }
-  window.gsmEssLoad = essOf; window.gsmEssPeek = function (id) { return ESS[id]; };   /* 정오표(index.html)에서 서술형 부분점수를 보여 줄 때 써요 */
+  window.gsmEssLoad = essOf; window.gsmEssPeek = function (id) { return ESS[id]; };
+  /* 서술형 오답 상태: 감점(만점 미만)=X, 선생님이 고침 표시=T, 만점=O, 채점 전=''. key=학생 id(운영진), 없으면 본인 줄 */
+  window.gsmEssState = function (id, key) {
+    var eo = ESS[id]; if (eo === undefined) return undefined; if (!eo) return null;
+    var row = key ? (eo.rows[key] || null) : (function () { var ks = Object.keys(eo.rows); return ks.length ? eo.rows[ks[0]] : null; })();
+    var es = (row && row.es) || [], fix = (row && row.fix) || [], graded = !!(row && row.es_total != null);
+    var cells = eo.max.map(function (m, j) { var v = graded && es[j] != null && es[j] !== '' ? +es[j] : null; if (v == null) return { v: null, c: '' }; if (v >= m) return { v: v, c: 'O' }; return { v: v, c: fix[j] ? 'T' : 'X' }; });
+    return { max: eo.max, cells: cells, graded: graded, has: !!row, x: cells.filter(function (c) { return c.c === 'X'; }).length, t: cells.filter(function (c) { return c.c === 'T'; }).length };
+  };
+  window.gsmEssFix = async function (id, sid, k, on) {
+    var j = await omrApi('esfix', { exam_id: id, sid: sid, k: k, on: !!on });
+    if (j && j.ok && ESS[id] && ESS[id].rows[sid]) ESS[id].rows[sid].fix = j.fix;
+    return j;
+  };   /* 정오표(index.html)에서 서술형 부분점수를 보여 줄 때 써요 */
   async function notesOf(id) {
     if (NT[id] !== undefined) return NT[id];
     var j = await callApi('ac_rptn', 'get', { exam_id: id }), o = {};

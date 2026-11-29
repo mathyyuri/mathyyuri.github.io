@@ -1803,7 +1803,7 @@ const NOTE_URL=API_URL.replace('ac_api','ac_note');
 '.mdel{background:none;border:0;color:inherit;opacity:.75;font-size:11px;text-decoration:underline;cursor:pointer;margin-left:8px;padding:0}.mdel:hover{opacity:1}.chat .hh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}'+
 '.stamp{display:inline-block;border:2px solid #d4486a;color:#d4486a;border-radius:50%;width:44px;height:44px;line-height:40px;text-align:center;font-weight:900;font-size:10px;letter-spacing:-.3px;transform:rotate(-14deg);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #d4486a;background:rgba(212,72,106,.05)}.stamp.s{width:34px;height:34px;line-height:30px;font-size:8px}.stamp.xs{width:26px;height:26px;line-height:22px;font-size:6.5px;border-width:1.5px;box-shadow:inset 0 0 0 1.5px #fff,inset 0 0 0 2.5px #d4486a}'+
  '.mxg{border-collapse:separate;border-spacing:0;font-size:13px}.mxg th,.mxg td{min-width:28px;height:30px;padding:0 3px;text-align:center;border-bottom:1px solid #eee7d8;border-right:1px solid #f4efe4;background:var(--card)}.mxg th{position:sticky;top:0;z-index:2;background:#f4efe4;font-size:11.5px}.mxg .rk{position:sticky;left:0;z-index:3;min-width:42px;font-weight:800;background:var(--card)}.mxg th.rk{z-index:4;background:#f4efe4}.mxg .nm{position:sticky;left:42px;z-index:3;text-align:left;min-width:120px;font-weight:700;white-space:nowrap;background:var(--card);border-right:2px solid var(--line)}.mxg th.nm{z-index:4;background:#f4efe4}.mxg tr.me td{background:#fff3cf}.mxg tr.rt td{background:#faf6ee;font-size:11px;font-weight:700}'+
- '.mxg td.gO{color:#0b3d91;background:#cfe0ff;font-weight:900}.mxg td.gX{color:#b01030;background:#ffc9d2;font-weight:900}.mxg td.gT{color:#7a5200;background:#ffe27a;font-weight:900}.mxg td.gN{color:#c9c9c9}.mxg td.es{font-size:11px;letter-spacing:-.6px;padding:0 1px}.mxg th.es{font-size:12.5px;line-height:1.15}.mxg th.es small{font-size:10px;font-weight:600;opacity:.75}'+
+ '.mxg td.gO{color:#0b3d91;background:#cfe0ff;font-weight:900}.mxg td.gX{color:#b01030;background:#ffc9d2;font-weight:900}.mxg td.gT{color:#7a5200;background:#ffe27a;font-weight:900}.mxg td.gN{color:#c9c9c9}.mxg td.es{font-size:11px;letter-spacing:-.6px;padding:0 1px}.mxg td.esf{cursor:pointer;box-shadow:inset 0 0 0 2px #e8590c}.mxg th.es{font-size:12.5px;line-height:1.15}.mxg th.es small{font-size:10px;font-weight:600;opacity:.75}'+
  '.rtbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.rtbar button,.rtbar select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer}.rtbar .rtc{display:inline-flex;gap:4px}.rtbar .rtc button{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}'+
  '.rte{min-height:130px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;line-height:1.7;outline:none}.rte:empty:before{content:attr(data-ph);color:#aaa}'+
  '#emopop{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:40vh;overflow:auto}#emopop button{border:0;background:none;font-size:22px;padding:4px;cursor:pointer;border-radius:8px}#emopop button:hover{background:#f4efe4}'+
@@ -1815,6 +1815,8 @@ const NOTE_URL=API_URL.replace('ac_api','ac_note');
  '.hside .li{font-size:13px;padding:7px 0}.hside .li .tm{font-size:12px}.nws{padding:12px 0;border-top:1px solid var(--line);cursor:pointer;display:block;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit}.nws:first-of-type{border-top:0}.nws .pv2{font-size:13px;color:var(--mut);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
  '.nt{background:linear-gradient(135deg,#fffaf0,#fff);border-left:5px solid var(--acc)}.nt p{margin:6px 0 0;line-height:1.75;font-size:15px}.nt .src{font-size:12px;color:var(--mut)}.clr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.clr:first-of-type{border-top:0}.clr .nm{flex:1;min-width:0}.clr .bx{display:flex;height:9px;width:110px;border-radius:5px;overflow:hidden;background:#eee}.clr .bx i{display:block;height:100%}';
  document.head.appendChild(st);})();
+document.addEventListener('click',async function(ev){const c=ev.target.closest&&ev.target.closest('[data-esfix]');if(!c||!isStaff())return;const p=c.getAttribute('data-esfix').split('|');
+ const j=await window.gsmEssFix(p[0],p[1],+p[2],p[3]==='1');if(j&&j.ok){try{render();}catch(e){}}else{try{toast((j&&j.error)||'표시하지 못했어요');}catch(e){alert((j&&j.error)||'표시하지 못했어요');}}});
 async function noteApi(action,args){
  try{const r=await fetch(NOTE_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:API_KEY,Authorization:'Bearer '+API_KEY},body:JSON.stringify({p_action:action,p_token:TOKEN,p_args:args||{}})});return r.ok?await r.json():null;}catch(e){return null;}
 }
@@ -1828,7 +1830,7 @@ function shEnsure(){
 function gsmFullTot(cat,tot){return (cat==='내모미션'||cat==='과제미션'||cat==='원본미션')?Math.max(+tot||0,100):tot;}   /* 공수내모 시험은 서술형까지 100점 만점인데 서버의 tot 은 객관식 합이라 %가 100을 넘었어요 */
 function histFix(j){if(j&&j.ok&&j.list)j.list.forEach(x=>{x.tot=gsmFullTot(x.cat,x.tot);});return j;}
 function pctOf(h){return h.tot>0&&h.score!=null?h.score*100/h.tot:null;}
-function hCnt(h){return msCnt(h.ox,h.n||String(h.ox||'').length,(typeof SKIPS!=='undefined'&&SKIPS)?SKIPS[h.id]:null);}
+function hCnt(h){return msCnt(h.ox,h.n||String(h.ox||'').length,(typeof SKIPS!=='undefined'&&SKIPS)?SKIPS[h.id]:null,essCtx(h.cat,h.id,isStaff()?rpKey():null));}
 const GRAPH_FROM='2026-10-22';   // 누적 성적 그래프·자동 한마디는 이 날짜 이후 기록부터
 function autoNote(name,H){
  const L=(H||[]).filter(h=>h.tot>0&&h.score!=null&&!h.old&&String(h.date)>=GRAPH_FROM);
@@ -1906,8 +1908,8 @@ function pBlocks(h){
    if(EO===undefined){EO=null;if(!window.__essBusy)window.__essBusy={};if(!window.__essBusy[h.id]){window.__essBusy[h.id]=1;window.gsmEssLoad({m:{id:h.id}}).then(()=>{try{render();}catch(e){}});}}
    if(EO&&EO.max&&EO.max.length){
     const r1=v=>Math.round(v*10)/10,sid=isStaff()?rpKey():Object.keys(EO.rows||{})[0],row=sid&&EO.rows[sid]?EO.rows[sid]:null,esv=(row&&row.es)||[],gr=!!(row&&row.es_total!=null),mxT=EO.max.reduce((x,y)=>x+y,0);
-    let c='';EO.max.forEach((m,j)=>{const v=gr&&esv[j]!=null&&esv[j]!==''?+esv[j]:null,k=v==null?'':(v>=m?' pO':v<=0?' pX':' pT');
-     c+='<div class="pc'+k+'" title="서술형 '+(j+1)+'번 '+(v==null?'채점 전':r1(v)+' / '+r1(m)+'점')+'"><i>'+(n+j+1)+'</i><b style="font-size:11px">'+(v==null?'·':r1(v))+'</b></div>';});
+    let c='';EO.max.forEach((m,j)=>{const fxs=(row&&row.fix)||[],v=gr&&esv[j]!=null&&esv[j]!==''?+esv[j]:null,k=v==null?'':(v>=m?' pO':(fxs[j]?' pT':' pX'));
+     c+='<div class="pc'+k+'" title="서술형 '+(j+1)+'번 '+(v==null?'채점 전':r1(v)+' / '+r1(m)+'점'+(v>=m?'':(fxs[j]?' · 고침':' · 감점(오답)')))+'"><i>'+(n+j+1)+'</i><b style="font-size:11px">'+(v==null?'·':r1(v))+'</b></div>';});
     g+='<div class="pgrp">'+c+'</div>';
     es=gr?'<div class="sm" style="margin-top:6px">객관식 <b>'+r1(h.score-row.es_total)+'점</b> + 서술형 <b>'+r1(row.es_total)+' / '+r1(mxT)+'점</b> = 합계 <b>'+r1(h.score)+'점</b> <span class="muted">(21~'+(n+EO.max.length)+'번은 서술형 · 칸의 숫자 = 받은 점수)</span></div>'
         :'<div class="sm" style="margin-top:6px;color:var(--bad)"><b>서술형 채점 전</b> · 지금 점수는 <b>객관식 점수만</b> 반영돼요. 서술형 '+EO.max.length+'문제('+r1(mxT)+'점)는 마감 시간 이후에 선생님이 채점해서 올려요.</div>';
@@ -2477,10 +2479,19 @@ function msEnsure(){
 /* 클리어 제외 문항(미션 문항의 note==='클리어 제외'): 번호는 그대로 두고 클리어·남은 오답 판정에서만 뺀다 */
 var SKIPS={};
 function skipIdx(items){const a=[];(items||[]).forEach((x,i)=>{if(x&&x.note==='클리어 제외')a.push(i);});return a;}
-function msCnt(ox,len,sk){let o=0,x=0,t=0;const S0=sk&&sk.length?sk:null;String(ox||'').split('').forEach((ch,i)=>{if(S0&&S0.indexOf(i)>=0)return;if(ch==='O')o++;else if(ch==='X')x++;else if(ch==='T')t++;});return {o:o,x:x,t:t,b:Math.max(0,len-(S0?S0.length:0)-o-x-t)};}
+function msCnt(ox,len,sk,ev){let o=0,x=0,t=0;const S0=sk&&sk.length?sk:null;String(ox||'').split('').forEach((ch,i)=>{if(S0&&S0.indexOf(i)>=0)return;if(ch==='O')o++;else if(ch==='X')x++;else if(ch==='T')t++;});let b=Math.max(0,len-(S0?S0.length:0)-o-x-t);
+ if(ev&&ev.cells){/* 서술형: 감점 = 오답(✕), 고침 표시 = △, 채점 전 = 아직 클리어 아님 */ev.cells.forEach(c=>{if(c.c==='O')o++;else if(c.c==='X')x++;else if(c.c==='T')t++;else b++;});}
+ return {o:o,x:x,t:t,b:b};}
+/* 이 시험(공수내모)의 서술형 상태를 가져와요. 아직 안 불러왔으면 불러온 뒤 화면을 다시 그려요 */
+function essCtx(cat,id,key,skipUnknown){
+ if(!window.gsmEssState||GSM_CATS.indexOf(cat)<0)return null;
+ const st=window.gsmEssState(id,key);
+ if(st===undefined){if(!window.__essBusy)window.__essBusy={};if(!window.__essBusy[id]){window.__essBusy[id]=1;window.gsmEssLoad({m:{id:id}}).then(()=>{try{render();}catch(e){}});}return null;}
+ return st&&st.has?st:null;
+}
 function msStat(it){
  const len=it.ex.items.length,sk=skipIdx(it.ex.items);let cl=0,xs=0,sc=0;
- const rows=it.roster.map(r=>{const c=msCnt(r.ox,r._len||len,sk),clear=c.x===0&&c.b===0&&c.o+c.t>0;if(clear)cl++;xs+=c.x;sc+=(+r.score);return {r:r,c:c,clear:clear};});
+ const rows=it.roster.map(r=>{const c=msCnt(r.ox,r._len||len,sk,(isStaff()||r.me)?essCtx(msCatOf(it),it.m.id,isStaff()?r.k:null):null),clear=c.x===0&&c.b===0&&c.o+c.t>0;if(clear)cl++;xs+=c.x;sc+=(+r.score);return {r:r,c:c,clear:clear};});
  const n=rows.length;return {n:n,cl:cl,xs:xs,avg:n?sc/n:null,rows:rows,me:rows.find(x=>x.r.me)};
 }
 function msChart(it){
@@ -2517,9 +2528,9 @@ function msDetail(it,st){
  h+='<div style="margin:0 0 6px"><b>전체 정오표</b> <span class="muted sm">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · 도장 = 클리어'+(ne?' · 서술형(맨 뒤 번호)은 <b>받은 점수</b>':'')+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></div>'+chunkBar(it.m.id,nt);
  h+='<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(i=>i>=n?'<th class="es">'+(i+1)+'<br><small>/'+(Math.round(EO.max[i-n]*10)/10)+'</small></th>':'<th>'+(i+1)+'</th>').join('')+'</tr>';
  h+=msRateRows(R,cols,n,ne?{max:EO.max,val:esv}:null);
- R.forEach((r,i)=>{const c=msCnt(r.ox,r._len||n,SKI),clear=c.x===0&&c.b===0&&c.o+c.t>0,nm=r.me?(r.name||'나')+'(나)':pn(r);
+ R.forEach((r,i)=>{const c=msCnt(r.ox,r._len||n,SKI,(isStaff()||r.me)?essCtx(msCatOf(it),it.m.id,isStaff()?r.k:null):null),clear=c.x===0&&c.b===0&&c.o+c.t>0,nm=r.me?(r.name||'나')+'(나)':pn(r);
   h+='<tr class="'+(r.me?'me':'')+'"><td class="rk">'+rk[i]+'</td><td class="nm"><span class="badge" style="background:'+(MSC[String(r.cls).replace(/반$/,'')]||'#a0a6b5')+';color:'+(/^(A\+|B)/.test(String(r.cls))?'#2b2f3a':'#fff')+'">'+esc(String(r.cls).replace(/반$/,''))+'</span> '+esc(nm)+'</td><td class="sc">'+(Math.round(r.score*10)/10)+'</td><td class="cl">'+(clear?'<span class="stamp xs">CLEAR</span>':(c.x?'<span style="color:#b84a4a;font-size:11px">남은 '+c.x+' ('+Math.round(c.x*100/n)+'%)</span>':''))+'</td>'+
-   cols.map(q=>{if(q>=n){const j=q-n,m=EO.max[j],v=esv(r,j);if(v==null)return '<td class="gN"></td>';return '<td class="g'+(v>=m?'O':v<=0?'X':'T')+' es" title="서술형 '+(j+1)+'번 '+(Math.round(v*10)/10)+' / '+(Math.round(m*10)/10)+'점">'+(Math.round(v*10)/10)+'</td>';}const ch=r.ox[q];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+'">'+(sym[ch]||'')+'</td>';}).join('')+'</tr>';});
+   cols.map(q=>{if(q>=n){const j=q-n,m=EO.max[j],v=esv(r,j);if(v==null)return '<td class="gN"></td>';const fx=(EO.rows[isStaff()?r.k:Object.keys(EO.rows)[0]]||{}).fix||[],cl2=v>=m?'O':(fx[j]?'T':'X'),cn2=cl2==='X'&&isStaff()?' esf':'';return '<td class="g'+cl2+' es'+cn2+'" '+(cn2?'data-esfix="'+it.m.id+'|'+r.k+'|'+(j+1)+'|1" ':cl2==='T'&&isStaff()?'data-esfix="'+it.m.id+'|'+r.k+'|'+(j+1)+'|0" style="cursor:pointer" ':'')+'title="서술형 '+(j+1)+'번 '+(Math.round(v*10)/10)+' / '+(Math.round(m*10)/10)+'점'+(cl2==='X'?(isStaff()?' · 눌러서 고침(△) 표시':' · 감점(오답)'):cl2==='T'?(isStaff()?' · 고침(눌러서 취소)':' · 고침'):'')+'">'+(Math.round(v*10)/10)+'</td>';}const ch=r.ox[q];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+'">'+(sym[ch]||'')+'</td>';}).join('')+'</tr>';});
  U.forEach(r=>{h+='<tr class="'+(r.ns?'ns':'nr')+'"><td class="rk">-</td><td class="nm"><span class="badge" style="background:'+(MSC[String(r.cls).replace(/반$/,'')]||'#a0a6b5')+';color:'+(/^(A\+|B)/.test(String(r.cls))?'#2b2f3a':'#fff')+'">'+esc(String(r.cls).replace(/반$/,''))+'</span> '+esc(pn(r))+'</td><td class="sc">-</td><td class="cl">'+(r.ns?'<span class="nsb">미시작</span>':'<span class="nrb">미기록</span>')+'</td>'+cols.map(()=>'<td class="gN"></td>').join('')+'</tr>';});
  h+='</table></div>';
  if(it.notes)return h+'<div class="muted sm" style="margin-top:10px">오답노트는 학생마다 문제가 달라서 문제별 분석은 각 노트(교과서미션 화면 → 오답미션 탭)에서 봐요.</div>';
@@ -2558,7 +2569,7 @@ function msMatrix(L){
  cols.forEach(it=>{const len=it.ex.items.length,sk=skipIdx(it.ex.items),tot=gsmFullTot(msCatOf(it),Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1);
   it.roster.forEach(r=>{const o=R[r.k]=R[r.k]||{k:r.k,nm:'',cls:r.cls,me:!!r.me,cells:{},clr:0,n:0,x:0,sp:0};
    o.nm=r.me?(r.name||'나'):(pn(r)||o.nm);o.cls=r.cls||o.cls;if(r.me)o.me=true;
-   const c=msCnt(r.ox,r._len||len,sk),clear=c.x===0&&c.b===0&&c.o+c.t>0;o.cells[it.m.id]={clear:clear,x:c.x,sc:+r.score};o.n++;if(clear)o.clr++;o.x+=c.x;o.sp+=(+r.score)*100/(r._tot||tot);});
+   const c=msCnt(r.ox,r._len||len,sk,(isStaff()||r.me)?essCtx(msCatOf(it),it.m.id,isStaff()?r.k:null):null),clear=c.x===0&&c.b===0&&c.o+c.t>0;o.cells[it.m.id]={clear:clear,x:c.x,sc:+r.score};o.n++;if(clear)o.clr++;o.x+=c.x;o.sp+=(+r.score)*100/(r._tot||tot);});
   if(isStaff()&&it.all)it.all.forEach(r=>{if(r.ox&&r.score!=null)return;const o=R[r.k]=R[r.k]||{k:r.k,nm:'',cls:r.cls,me:false,cells:{},clr:0,n:0,x:0,sp:0};o.nm=pn(r)||o.nm;o.cls=r.cls||o.cls;if(!o.cells[it.m.id])o.cells[it.m.id]={ns:!!r.ns,nr:!r.ns};});});
  const rows=Object.keys(R).map(k=>R[k]).sort((a,b)=>((ord[String(a.cls).replace(/반$/,'')]==null?9:ord[String(a.cls).replace(/반$/,'')])-(ord[String(b.cls).replace(/반$/,'')]==null?9:ord[String(b.cls).replace(/반$/,'')]))||(b.clr-a.clr)||String(a.nm).localeCompare(String(b.nm)));
  let h='<div class="note" style="margin-bottom:8px"><b>전체 현황</b> · 한 줄이 학생 한 명이에요. <b style="color:#d4486a">도장</b> = 클리어, <b style="color:#b84a4a">빨간 숫자</b> = 남은 오답 수, 아래 작은 숫자 = 점수. <b>최신 미션이 왼쪽</b>이고 같은 날짜는 한 묶음이에요. 요일 색: '+msDowLegend()+'</div><div style="overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:14px;margin-bottom:14px"><table class="msx"><tr><th class="nm" rowspan="2">'+(isStaff()?'이름':'닉네임')+'</th>'+dgs.map(g=>'<th class="dg dw'+g.dw+' gb" colspan="'+g.n+'">'+msDay(g.date)+'</th>').join('')+'<th rowspan="2">누적<br>클리어</th><th rowspan="2">평균<br>점수</th><th rowspan="2">남은<br>오답</th></tr><tr>'+
