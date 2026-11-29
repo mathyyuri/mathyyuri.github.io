@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>서술형 첨삭 보기</title>
+<style>
+:root{--bg:#f4f1e7;--card:#fffdf6;--ink:#262a24;--mut:#7b7468;--line:#e4dcc6;--acc:#2f6b57;--acc2:#51705a;--soft:#e6efe9;--bad:#b3402f;--gold:#9a8450}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1f231e;--card:#2a2f28;--ink:#eceadf;--mut:#a9a594;--line:#40463c;--acc:#7fb69b;--acc2:#9cc4ad;--soft:#2f3a33;--bad:#e08a79;--gold:#c9b277}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic","맑은 고딕",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.sub{font-size:13px;color:var(--mut);margin:0 0 12px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px}
+button,.btn{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--acc);color:#fff}
+button.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}button.w{background:var(--bad)}button:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.tabs button{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}.pill.o{background:var(--soft);color:var(--acc)}.pill.c{background:#f1ece0;color:var(--mut)}
+.stu{border-top:1px solid var(--line);padding:10px 0}.stu:first-of-type{border-top:0}
+.stu .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.stu .hd b{font-size:15.5px}
+.ks{display:flex;gap:8px;flex-wrap:wrap}.ks button{padding:6px 14px;background:var(--soft);color:var(--acc)}.ks button.on{background:var(--acc);color:#fff}
+.imgbox{margin-top:10px}.imgbox img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in}
+.imgbox img.big{cursor:zoom-out}.imgbox{overflow:auto}.imgbox.zoom img{width:auto;max-width:none;min-width:1300px}
+.msg{font-size:13px;margin:8px 0;font-weight:700}.msg.err{color:var(--bad)}.msg.ok{color:var(--acc)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut);font-size:14px;background:var(--card)}.drop.on{border-color:var(--acc);background:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mut)}
+td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}select,input[type=text]{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--card);color:var(--ink)}
+.empty{text-align:center;color:var(--mut);padding:26px 8px;font-size:14px;line-height:1.7}
+@media(max-width:560px){.wrap{padding:10px 12px 50px}}
+</style></head><body><div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search), SBU = qs.get('sb') && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(qs.get('sb')) ? qs.get('sb') : 'https://eqllmvfbcdtzercliicy.supabase.co/', RPC = SBU.replace(/\/?$/, '/') + 'rest/v1/rpc/', KEY = 'sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK = 'acadapp_tok_v1';
+  var S = { tok: null, staff: false, exam: qs.get('exam') || '', sid: qs.get('sid') || '', exams: [], rows: [], tab: 'view', open: {}, imgs: {}, files: [], zoom: false, busy: false, msg: '', exlist: null };
+  try { S.tok = localStorage.getItem(TK); } catch (e) { }
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  async function call(fn, a, args) {
+    var r; try { r = await fetch(RPC + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ p_action: a, p_token: S.tok, p_args: args || {} }) }); } catch (e) { return { ok: false, error: '인터넷 연결을 확인해 주세요' }; }
+    if (!r.ok) return { ok: false, error: r.status === 404 ? '서버가 아직 준비되지 않았어요 (89번 SQL 실행 필요)' : '서버 오류 ' + r.status };
+    try { return await r.json(); } catch (e) { return { ok: false, error: '서버 응답을 읽지 못했어요' }; }
+  }
+  var rv = function (a, args) { return call('ac_rv', a, args); };
+  function shell(h) { $('#app').innerHTML = h; }
+  function head(t, sub) { return '<h1>✍ ' + esc(t) + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : ''); }
+  function needLogin() { shell(head('서술형 첨삭 보기') + '<div class="card"><div class="empty">로그인이 필요해요.<br>메인 화면에서 먼저 로그인한 뒤 다시 눌러 주세요.<br><br><a class="btn" href="index.html" style="text-decoration:none;display:inline-block">메인 화면으로</a></div></div>'); }
+  function exName(id) { var e = S.exams.filter(function (x) { return x.id === id; })[0] || (S.exlist || []).filter(function (x) { return x.id === id; })[0]; return e ? (e.name || e.short) : '시험'; }
+
+  /* ── 시작 ── */
+  async function boot() {
+    if (!S.tok) return needLogin();
+    var j = await rv('exams', {});
+    if (!j.ok) { if (/다시 로그인/.test(j.error || '')) return needLogin(); return shell(head('서술형 첨삭 보기') + '<div class="card"><div class="empty">' + esc(j.error) + '</div></div>'); }
+    S.staff = !!j.staff; S.exams = j.exams || [];
+    if (S.staff) { var l = await call('ac_omr', 'list', {}); S.exlist = (l && l.ok && l.list) ? l.list : []; }
+    if (S.exam) return loadExam();
+    home();
+  }
+  function home() {
+    var h = head('서술형 첨삭 보기', S.staff ? '시험을 골라 첨삭을 올리거나 확인해요.' : '선생님이 공개한 내 서술형 첨삭을 볼 수 있어요.');
+    if (!S.exams.length && !S.staff) h += '<div class="card"><div class="empty">아직 공개된 첨삭이 없어요.</div></div>';
+    h += '<div class="card"><h2>첨삭이 있는 시험</h2>' + (S.exams.length ? S.exams.map(function (e) { return '<div class="stu"><div class="hd"><b>' + esc(e.name) + '</b><span class="pill c">' + esc(String(e.date).slice(5).replace('-', '/')) + '</span>' + (S.staff ? '<span class="pill o">' + e.students + '명 · ' + e.n + '장 · 공개 ' + e.open + '</span>' : '') + '<button data-a="goex" data-id="' + e.id + '">열기</button></div></div>'; }).join('') : '<div class="empty">없어요</div>') + '</div>';
+    if (S.staff) h += '<div class="card"><h2>새로 올릴 시험 고르기</h2><div class="row"><select id="exsel"><option value="">시험 선택…</option>' + (S.exlist || []).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name || e.short) + '</option>'; }).join('') + '</select><button data-a="goex2">이 시험 열기</button></div></div>';
+    shell(h);
+  }
+  async function loadExam() {
+    var j = await rv('list', { exam_id: S.exam });
+    if (!j.ok) return shell(head('서술형 첨삭 보기') + '<div class="card"><div class="empty">' + esc(j.error) + '</div></div>');
+    S.rows = j.rows || []; S.staff = !!j.staff;
+    if (!S.staff && !S.rows.length) { return shell(head(exName(S.exam)) + '<div class="card"><div class="empty">아직 공개된 첨삭이 없어요.</div></div><p><button class="g" data-a="home">← 다른 시험</button></p>'); }
+    if (S.sid && S.staff) S.open[S.sid + ':auto'] = 1;
+    view();
+  }
+
+  /* ── 보기 ── */
+  function byStudent() { var m = {}, o = []; S.rows.forEach(function (r) { if (!m[r.sid]) { m[r.sid] = { sid: r.sid, name: r.name, cls: r.cls, ks: [] }; o.push(m[r.sid]); } m[r.sid].ks.push(r); }); return o; }
+  function view() {
+    var st = byStudent(), h = '<p><button class="g" data-a="home">← 다른 시험</button></p>' + head(exName(S.exam), S.staff ? '학생별 서술형 첨삭이에요. 비공개 첨삭은 학생에게 보이지 않아요.' : '문항 번호를 누르면 첨삭이 열려요. 그림을 누르면 크게 볼 수 있어요.');
+    if (S.staff) h += '<div class="tabs"><button class="' + (S.tab === 'view' ? 'on' : '') + '" data-a="tab" data-v="view">첨삭 보기</button><button class="' + (S.tab === 'up' ? 'on' : '') + '" data-a="tab" data-v="up">첨삭 올리기</button></div>';
+    if (S.staff && S.tab === 'up') return shell(h + upHtml());
+    if (S.staff && st.length) h += '<div class="row"><button class="g" data-a="openall" data-v="1">전체 학생에게 공개</button><button class="g" data-a="openall" data-v="0">전체 비공개로</button></div>';
+    if (!st.length) h += '<div class="card"><div class="empty">아직 올린 첨삭이 없어요. [첨삭 올리기]에서 올려 주세요.</div></div>';
+    h += '<div class="card">' + st.map(function (s) {
+      var anyOpen = s.ks.some(function (r) { return r.open; }), cur = S.open[s.sid];
+      return '<div class="stu" id="s' + s.sid + '"><div class="hd"><b>' + esc(s.name) + '</b>' + (S.staff ? '<span class="pill ' + (anyOpen ? 'o' : 'c') + '">' + (anyOpen ? '공개' : '비공개') + '</span>' : '') + '</div><div class="ks">' + s.ks.map(function (r) { return '<button class="' + (cur === r.k ? 'on' : '') + '" data-a="k" data-s="' + s.sid + '" data-k="' + r.k + '">서술형 ' + r.k + '번' + (S.staff && !r.open ? ' 🔒' : '') + '</button>'; }).join('') +
+        (S.staff ? '<button class="g" data-a="openone" data-s="' + s.sid + '" data-v="' + (anyOpen ? 0 : 1) + '">' + (anyOpen ? '비공개로' : '학생에게 공개') + '</button><button class="g w" style="color:var(--bad)" data-a="delone" data-s="' + s.sid + '">삭제</button>' : '') + '</div>' +
+        (cur ? '<div class="imgbox' + (S.zoom ? ' zoom' : '') + '" id="b' + s.sid + '">' + imgTag(s.sid, cur) + '</div>' : '') + '</div>';
+    }).join('') + '</div>' + (S.msg ? '<div class="msg ' + (S.msgc || '') + '">' + esc(S.msg) + '</div>' : '');
+    shell(h);
+  }
+  function imgTag(sid, k) { var key = S.exam + sid + k, im = S.imgs[key]; if (im === undefined) return '<div class="empty">불러오는 중…</div>'; if (im === null) return '<div class="empty">이미지를 불러오지 못했어요</div>'; return '<img data-a="zoom" class="' + (S.zoom ? 'big' : '') + '" src="' + im + '" alt="서술형 ' + k + '번 첨삭">'; }
+  async function showK(sid, k) {
+    S.open[sid] = (S.open[sid] === k) ? null : k; view();
+    if (S.open[sid]) { var key = S.exam + sid + k; if (S.imgs[key] === undefined) { var j = await rv('get', { exam_id: S.exam, sid: sid, k: k }); S.imgs[key] = j.ok ? j.img : null; var b = $('#b' + sid); if (b && S.open[sid] === k) b.innerHTML = imgTag(sid, k); } }
+  }
+
+  /* ── 올리기 (운영진) ── */
+  function parseName(fn) {
+    var n = fn.replace(/\.[a-z0-9]+$/i, '').replace(/^.*[\\/]/, ''), m = n.match(/^(.+?)[\s_\-]*(?:서술형|서|ES|es)?[\s_\-]*(\d)\s*(?:번)?[\s_\-]*(?:첨삭)?$/) || n.match(/^(.+?)[\s_\-]+서술형\s*(\d)/);
+    if (!m) return null; return { name: m[1].replace(/[\s_\-]+$/, ''), k: +m[2] };
+  }
+  function upHtml() {
+    return '<div class="card"><h2>첨삭 이미지 올리기</h2><p class="sub">파일 이름을 <b>이름_서술형번호</b>로 맞춰 주세요. 예: <b>정택민_서술형2.png</b> · 여러 장을 한꺼번에 끌어다 놓거나 [파일 고르기]로 골라요. 올리기 전에 이름이 맞게 읽혔는지 아래 표로 확인해요.</p>' +
+      '<div class="drop" id="drop">여기로 이미지를 끌어다 놓기<br><br><button id="pick" type="button">파일 고르기</button><input type="file" id="file" accept="image/*" multiple hidden></div>' +
+      (S.files.length ? '<table style="margin-top:12px"><tr><th>파일</th><th>학생</th><th>문항</th><th>상태</th></tr>' + S.files.map(function (f) { return '<tr><td>' + esc(f.file.name) + '</td><td>' + esc(f.p ? f.p.name : '-') + '</td><td>' + (f.p ? f.p.k + '번' : '-') + '</td><td class="' + (f.st === 'ok' ? 'ok' : f.st && f.st !== 'wait' ? 'no' : '') + '">' + esc(f.p ? (f.st === 'ok' ? '올렸어요 ✓' : f.st === 'wait' || !f.st ? '대기' : f.st) : '이름을 읽지 못했어요 (이름_서술형번호.png)') + '</td></tr>'; }).join('') + '</table>' +
+        '<div class="row"><label><input type="checkbox" id="openchk"> 올리면서 학생에게 바로 공개</label></div><div class="row"><button id="goup"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '올리는 중…' : '올리기 (' + S.files.filter(function (f) { return f.p; }).length + '장)') + '</button><button class="g" id="clr">목록 비우기</button></div>' : '') +
+      (S.msg ? '<div class="msg ' + (S.msgc || '') + '">' + esc(S.msg) + '</div>' : '') + '</div>';
+  }
+  function addFiles(list) {
+    Array.prototype.forEach.call(list, function (f) { if (/^image\//.test(f.type)) S.files.push({ file: f, p: parseName(f.name), st: 'wait' }); });
+    S.msg = ''; view(); wireUp();
+  }
+  function wireUp() {
+    var d = $('#drop'), fi = $('#file'); if (!d) return;
+    $('#pick').onclick = function () { fi.click(); }; fi.onchange = function () { addFiles(fi.files); };
+    d.ondragover = function (e) { e.preventDefault(); d.classList.add('on'); }; d.ondragleave = function () { d.classList.remove('on'); };
+    d.ondrop = function (e) { e.preventDefault(); d.classList.remove('on'); addFiles(e.dataTransfer.files); };
+    var c = $('#clr'); if (c) c.onclick = function () { S.files = []; S.msg = ''; view(); wireUp(); };
+    var g = $('#goup'); if (g) g.onclick = upload;
+  }
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { var W = Math.min(1500, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth), c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .86)); };
+      im.onerror = function () { URL.revokeObjectURL(u); no(new Error('이미지를 열지 못했어요')); }; im.src = u;
+    });
+  }
+  async function upload() {
+    var pub = !!($('#openchk') && $('#openchk').checked), todo = S.files.filter(function (f) { return f.p && f.st !== 'ok'; }); if (!todo.length) { S.msg = '올릴 파일이 없어요'; S.msgc = 'err'; return view(), wireUp(); }
+    S.busy = true; S.msg = ''; view(); wireUp(); var good = 0, bad = 0;
+    for (var i = 0; i < todo.length; i++) {
+      var f = todo[i]; try { var img = await shrink(f.file), j = await rv('put', { exam_id: S.exam, name: f.p.name, k: f.p.k, img: img, open: pub ? true : undefined }); if (j.ok) { f.st = 'ok'; good++; } else { f.st = j.error || '실패'; bad++; } } catch (e) { f.st = String(e.message || e); bad++; }
+    }
+    S.busy = false; S.msg = good + '장 올렸어요' + (bad ? ' · 실패 ' + bad + '장(표의 빨간 글씨를 확인해 주세요)' : ''); S.msgc = bad ? 'err' : 'ok';
+    var j2 = await rv('list', { exam_id: S.exam }); if (j2.ok) S.rows = j2.rows; view(); wireUp();
+  }
+
+  /* ── 클릭 ── */
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
+    if (a === 'goex') { S.exam = b.getAttribute('data-id'); S.tab = 'view'; S.open = {}; return loadExam(); }
+    if (a === 'goex2') { var v = $('#exsel').value; if (!v) return; S.exam = v; S.tab = 'view'; S.open = {}; return loadExam(); }
+    if (a === 'home') { S.exam = ''; S.rows = []; var j = await rv('exams', {}); if (j.ok) S.exams = j.exams || []; return home(); }
+    if (a === 'tab') { S.tab = b.getAttribute('data-v'); S.msg = ''; view(); return wireUp(); }
+    if (a === 'k') return showK(b.getAttribute('data-s'), +b.getAttribute('data-k'));
+    if (a === 'zoom') { S.zoom = !S.zoom; return view(); }
+    if (a === 'openall' || a === 'openone') {
+      var on = b.getAttribute('data-v') === '1', sid = a === 'openone' ? b.getAttribute('data-s') : null, j3 = await rv('open', { exam_id: S.exam, sid: sid, on: on });
+      if (j3.ok) { S.rows.forEach(function (r) { if (!sid || r.sid === sid) r.open = on; }); S.msg = ''; } else { S.msg = j3.error; S.msgc = 'err'; } return view();
+    }
+    if (a === 'delone') { if (!confirm('이 학생의 첨삭을 모두 지울까요? (되돌릴 수 없어요)')) return; var sd = b.getAttribute('data-s'), j4 = await rv('del', { exam_id: S.exam, sid: sd }); if (j4.ok) { S.rows = S.rows.filter(function (r) { return r.sid !== sd; }); S.msg = '지웠어요'; S.msgc = 'ok'; } else { S.msg = j4.error; S.msgc = 'err'; } return view(); }
+  });
+  window.__rv = { parseName: parseName, state: S };
+  boot();
+})();
+</script></body></html>
