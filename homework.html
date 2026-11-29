@@ -59,6 +59,19 @@ var qs=new URLSearchParams(location.search),SBU=(qs.get('sb')||'https://eqllmvfb
 var S={tok:null,list:null,staff:false,admin:false,me:null,view:'list',ex:null,ess:[],figs:{},probs:{},ans:[],conf:[],photos:{},thumbs:{},mine:null,res:null,rows:null,skew:0,busy:false};
 try{S.tok=localStorage.getItem(TK)}catch(e){}
 function $(s,r){return (r||document).querySelector(s)}
+var CRCT=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function u16(v){return [v&255,(v>>>8)&255]}function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]}
+function makeZip(files){var enc=new TextEncoder(),parts=[],cd=[],off=0;
+ files.forEach(function(f){var nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+  var lh=new Uint8Array([0x50,0x4b,3,4].concat(u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0)));
+  parts.push(lh,nm,f.data);
+  var ch=new Uint8Array([0x50,0x4b,1,2].concat(u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off)));
+  cd.push(ch,nm);off+=lh.length+nm.length+sz});
+ var cdsz=cd.reduce(function(a,b){return a+b.length},0);
+ var end=new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(files.length),u16(files.length),u32(cdsz),u32(off),u16(0)));
+ return new Blob(parts.concat(cd,[end]),{type:'application/zip'})}
+function dataBytes(src){var b=atob(String(src).split(',')[1]||''),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function nowMs(){return Date.now()+S.skew}
 async function call(fn,args){var r;try{r=await fetch(RPC+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)})}catch(e){return{ok:false,error:'인터넷 연결을 확인해 주세요'}}
@@ -181,7 +194,7 @@ function vResult(){var r=S.res,e=S.ex,left_=5-r.tries,wrong=r.ox.split('').filte
 async function openRows(id){var j=await api('rows',{exam_id:id});if(!j||!j.ok){toast((j&&j.error)||'불러오지 못했어요');return}S.rows=j;S.view='rows';render()}
 function vRows(){var j=S.rows,e=j.exam,rows=j.rows,done=rows.filter(function(r){return r.tries}),un=rows.filter(function(r){return !r.tries}),n=e.n,h='';
  h+='<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" data-back="1" type="button">← 목록</button><b>'+esc(e.name)+'</b><span class="sp"></span><span class="badge">마감 '+kst(e.due)+'</span>'+(e.lock?'<span class="badge bad">잠김</span>':'')+'</div>';
- h+='<div class="card"><div class="row"><div><b>제출 '+done.length+'/'+rows.length+'명</b> <span class="muted sm">미제출 '+un.length+'명'+(un.length?' — '+un.map(function(r){return esc(r.name)}).join(', '):'')+'</span></div><span class="sp"></span><button class="btn rose sm3" data-nudge="1" type="button" '+(un.length&&Date.parse(e.due)>nowMs()?'':'disabled')+'>독촉 보내기</button><button class="btn gh sm3" data-lock="'+(e.lock?0:1)+'" type="button">'+(e.lock?'제출 다시 열기':'제출 잠그기')+'</button></div>'+
+ h+='<div class="card"><div class="row"><div><b>제출 '+done.length+'/'+rows.length+'명</b> <span class="muted sm">미제출 '+un.length+'명'+(un.length?' — '+un.map(function(r){return esc(r.name)}).join(', '):'')+'</span></div><span class="sp"></span><button class="btn rose sm3" data-nudge="1" type="button" '+(un.length&&Date.parse(e.due)>nowMs()?'':'disabled')+'>독촉 보내기</button><button class="btn gh sm3" data-lock="'+(e.lock?0:1)+'" type="button">'+(e.lock?'제출 다시 열기':'제출 잠그기')+'</button></div>'+(e.es.length&&done.length?'<div class="row" style="margin-top:10px"><button class="btn sm3" data-dlzip="1" type="button">⬇ 학생 전체 서술형 사진 한 번에 저장</button><span class="muted sm">'+(Date.parse(e.due)>nowMs()?'아직 마감 전이에요. 마감 뒤에 누르면 모든 학생의 최종 사진이 한꺼번에 저장돼요.':'제출한 '+done.length+'명의 서술형 사진이 ZIP 파일 하나로 저장돼요.')+'</span></div>':'')+
   (S.admin?'<div class="row" style="margin-top:10px"><span class="sm muted">마감 바꾸기</span><input type="datetime-local" id="dueIn" value="'+localIn(e.due)+'"><button class="btn gh sm3" data-due="1" type="button">저장</button><span class="muted sm">(한국 시간 · 바꾸면 자동 독촉도 새로 시작해요)</span></div>':'')+'</div>';
  var cnt=new Array(n).fill(0),tot=new Array(n).fill(0);done.forEach(function(r){(r.ox||'').split('').forEach(function(c,i){tot[i]++;if(c==='O')cnt[i]++})});
  if(done.length){h+='<div class="card"><b>문항별 정답률</b> <span class="muted sm">(낮은 문항은 빨간색)</span><div class="mini">'+cnt.map(function(c,i){var p=tot[i]?c/tot[i]:0;return '<i class="'+(p<.5?'lo':'')+'" style="height:'+Math.max(4,Math.round(p*46))+'px" title="'+(i+1)+'번 '+Math.round(p*100)+'%"></i>'}).join('')+'</div><div class="muted sm" style="display:flex;justify-content:space-between"><span>1번</span><span>'+n+'번</span></div></div>'}
@@ -207,6 +220,15 @@ document.addEventListener('click',async function(ev){var t=ev.target.closest('bu
  if(t.dataset.big){var src=t.getAttribute('src');$('#layer').innerHTML='<div class="modal" data-close="1"><div class="bx"><div class="row"><span class="sp"></span><button class="btn gh sm3" data-close="1" type="button">닫기</button></div><img src="'+src+'"></div></div>';return}
  if(t.dataset.close||(el.classList&&el.classList.contains('modal'))){$('#layer').innerHTML='';return}
  if(t.dataset.ps){var p=t.dataset.ps.split('_');viewPhotos(p[0],+p[1]);return}
+ if(t.dataset.dlzip!==undefined){var ez=S.rows.exam,rz=(S.rows.rows||[]).filter(function(r){return r.tries}),fz=[],oldTx=t.textContent;
+  if(Date.parse(ez.due)>nowMs()&&!confirm('아직 마감 전이에요. 마감 전에는 학생이 사진을 다시 올릴 수 있어요. 그래도 지금 저장할까요?'))return;
+  t.disabled=true;
+  for(var ri2=0;ri2<rz.length;ri2++){t.textContent='저장 준비 중... ('+(ri2+1)+'/'+rz.length+'명)';
+   for(var q2=1;q2<=ez.es.length;q2++)for(var n2=1;n2<=3;n2++){var jz=await api('photo',{exam_id:ez.id,sid:rz[ri2].sid,q:q2,n:n2});if(jz&&jz.ok){fz.push({name:rz[ri2].name+'_과제서술형'+q2+'_'+n2+'.jpg',data:dataBytes(jz.src)})}}}
+  t.disabled=false;t.textContent=oldTx;
+  if(!fz.length){toast('저장할 사진이 없어요');return}
+  var bz=makeZip(fz),az=document.createElement('a');az.href=URL.createObjectURL(bz);az.download=String(ez.name).replace(/[\/:*?"<>|]/g,'_')+'_서술형사진.zip';document.body.appendChild(az);az.click();setTimeout(function(){URL.revokeObjectURL(az.href);az.remove()},4000);
+  toast(rz.length+'명 · 사진 '+fz.length+'장을 ZIP 파일 하나로 저장했어요 (다운로드 폴더)');return}
  if(t.dataset.dlall!==undefined){var rr=S.rows.rows[+t.dataset.dlall],ee=S.rows.exam,cnt=0;t.disabled=true;t.textContent='저장 중...';
   for(var qq=1;qq<=ee.es.length;qq++)for(var nn=1;nn<=3;nn++){var jp=await api('photo',{exam_id:ee.id,sid:rr.sid,q:qq,n:nn});if(jp&&jp.ok){var aa=document.createElement('a');aa.href=jp.src;aa.download=rr.name+'_과제서술형'+qq+'_'+nn+'.jpg';document.body.appendChild(aa);aa.click();aa.remove();cnt++;await new Promise(function(ok){setTimeout(ok,350)})}}
   t.disabled=false;t.textContent='⬇ 사진 저장';toast(cnt?cnt+'장을 다운로드 폴더에 저장했어요 (브라우저가 여러 파일 허용을 물으면 [허용])':'저장할 사진이 없어요');return}
