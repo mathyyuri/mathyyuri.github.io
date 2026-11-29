@@ -67,27 +67,36 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
     if (!j.ok) return shell(head('서술형 첨삭 보기') + '<div class="card"><div class="empty">' + esc(j.error) + '</div></div>');
     S.rows = j.rows || []; S.staff = !!j.staff;
     if (!S.staff && !S.rows.length) { return shell(head(exName(S.exam)) + '<div class="card"><div class="empty">아직 공개된 첨삭이 없어요.</div></div><p><button class="g" data-a="home">← 다른 시험</button></p>'); }
-    if (S.sid && S.staff) S.open[S.sid + ':auto'] = 1;
+    if (!S.staff) { byStudent().forEach(function (s) { S.open[s.sid] = 'all'; }); }
+    if (S.sid && S.staff) { S.open[S.sid] = 'all'; }
     view();
+    if (!S.staff) byStudent().forEach(function (s) { loadAll(s.sid); });
+    if (S.sid && S.staff) loadAll(S.sid);
   }
 
   /* ── 보기 ── */
   function byStudent() { var m = {}, o = []; S.rows.forEach(function (r) { if (!m[r.sid]) { m[r.sid] = { sid: r.sid, name: r.name, cls: r.cls, ks: [] }; o.push(m[r.sid]); } m[r.sid].ks.push(r); }); return o; }
   function view() {
-    var st = byStudent(), h = '<p><button class="g" data-a="home">← 다른 시험</button></p>' + head(exName(S.exam), S.staff ? '학생별 서술형 첨삭이에요. 비공개 첨삭은 학생에게 보이지 않아요.' : '문항 번호를 누르면 첨삭이 열려요. 그림을 누르면 크게 볼 수 있어요.');
+    var st = byStudent(), h = '<p><button class="g" data-a="home">← 다른 시험</button></p>' + head(exName(S.exam), S.staff ? '학생별 서술형 첨삭이에요. 비공개 첨삭은 학생에게 보이지 않아요.' : '전체 문항이 한꺼번에 보여요. 위의 번호를 누르면 그 문항만 볼 수 있어요. 그림을 누르면 크게 볼 수 있어요.');
     if (S.staff) h += '<div class="tabs"><button class="' + (S.tab === 'view' ? 'on' : '') + '" data-a="tab" data-v="view">첨삭 보기</button><button class="' + (S.tab === 'up' ? 'on' : '') + '" data-a="tab" data-v="up">첨삭 올리기</button></div>';
     if (S.staff && S.tab === 'up') return shell(h + upHtml());
     if (S.staff && st.length) h += '<div class="row"><button class="g" data-a="openall" data-v="1">전체 학생에게 공개</button><button class="g" data-a="openall" data-v="0">전체 비공개로</button></div>';
     if (!st.length) h += '<div class="card"><div class="empty">아직 올린 첨삭이 없어요. [첨삭 올리기]에서 올려 주세요.</div></div>';
     h += '<div class="card">' + st.map(function (s) {
       var anyOpen = s.ks.some(function (r) { return r.open; }), cur = S.open[s.sid];
-      return '<div class="stu" id="s' + s.sid + '"><div class="hd"><b>' + esc(s.name) + '</b>' + (S.staff ? '<span class="pill ' + (anyOpen ? 'o' : 'c') + '">' + (anyOpen ? '공개' : '비공개') + '</span>' : '') + '</div><div class="ks">' + s.ks.map(function (r) { return '<button class="' + (cur === r.k ? 'on' : '') + '" data-a="k" data-s="' + s.sid + '" data-k="' + r.k + '">서술형 ' + r.k + '번' + (S.staff && !r.open ? ' 🔒' : '') + '</button>'; }).join('') +
+      return '<div class="stu" id="s' + s.sid + '"><div class="hd"><b>' + esc(s.name) + '</b>' + (S.staff ? '<span class="pill ' + (anyOpen ? 'o' : 'c') + '">' + (anyOpen ? '공개' : '비공개') + '</span>' : '') + '</div><div class="ks">' + (s.ks.length > 1 ? '<button class="' + (cur === 'all' ? 'on' : '') + '" data-a="kall" data-s="' + s.sid + '">전체 한꺼번에 보기</button>' : '') + s.ks.map(function (r) { return '<button class="' + (cur === r.k ? 'on' : '') + '" data-a="k" data-s="' + s.sid + '" data-k="' + r.k + '">서술형 ' + r.k + '번' + (S.staff && !r.open ? ' 🔒' : '') + '</button>'; }).join('') +
         (S.staff ? '<button class="g" data-a="openone" data-s="' + s.sid + '" data-v="' + (anyOpen ? 0 : 1) + '">' + (anyOpen ? '비공개로' : '학생에게 공개') + '</button><button class="g w" style="color:var(--bad)" data-a="delone" data-s="' + s.sid + '">삭제</button>' : '') + '</div>' +
-        (cur ? '<div class="imgbox' + (S.zoom ? ' zoom' : '') + '" id="b' + s.sid + '">' + imgTag(s.sid, cur) + '</div>' : '') + '</div>';
+        (cur === 'all' ? s.ks.map(function (r) { return '<div class="imgbox' + (S.zoom ? ' zoom' : '') + '"><div class="sub" style="margin:6px 0 4px;font-weight:800;color:var(--acc)">서술형 ' + r.k + '번</div>' + imgTag(s.sid, r.k) + '</div>'; }).join('') : cur ? '<div class="imgbox' + (S.zoom ? ' zoom' : '') + '" id="b' + s.sid + '">' + imgTag(s.sid, cur) + '</div>' : '') + '</div>';
     }).join('') + '</div>' + (S.msg ? '<div class="msg ' + (S.msgc || '') + '">' + esc(S.msg) + '</div>' : '');
     shell(h);
   }
   function imgTag(sid, k) { var key = S.exam + sid + k, im = S.imgs[key]; if (im === undefined) return '<div class="empty">불러오는 중…</div>'; if (im === null) return '<div class="empty">이미지를 불러오지 못했어요</div>'; return '<img data-a="zoom" class="' + (S.zoom ? 'big' : '') + '" src="' + im + '" alt="서술형 ' + k + '번 첨삭">'; }
+  async function loadAll(sid) {
+    var ks = S.rows.filter(function (r) { return r.sid === sid; }).map(function (r) { return r.k; }), todo = ks.filter(function (k) { return S.imgs[S.exam + sid + k] === undefined; });
+    if (!todo.length) return;
+    await Promise.all(todo.map(async function (k) { var j = await rv('get', { exam_id: S.exam, sid: sid, k: k }); S.imgs[S.exam + sid + k] = j.ok ? j.img : null; }));
+    view();
+  }
   async function showK(sid, k) {
     S.open[sid] = (S.open[sid] === k) ? null : k; view();
     if (S.open[sid]) { var key = S.exam + sid + k; if (S.imgs[key] === undefined) { var j = await rv('get', { exam_id: S.exam, sid: sid, k: k }); S.imgs[key] = j.ok ? j.img : null; var b = $('#b' + sid); if (b && S.open[sid] === k) b.innerHTML = imgTag(sid, k); } }
@@ -141,6 +150,7 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
     if (a === 'goex2') { var v = $('#exsel').value; if (!v) return; S.exam = v; S.tab = 'view'; S.open = {}; return loadExam(); }
     if (a === 'home') { S.exam = ''; S.rows = []; var j = await rv('exams', {}); if (j.ok) S.exams = j.exams || []; return home(); }
     if (a === 'tab') { S.tab = b.getAttribute('data-v'); S.msg = ''; view(); return wireUp(); }
+    if (a === 'kall') { var sd0 = b.getAttribute('data-s'); S.open[sd0] = S.open[sd0] === 'all' ? null : 'all'; view(); if (S.open[sd0] === 'all') loadAll(sd0); return; }
     if (a === 'k') return showK(b.getAttribute('data-s'), +b.getAttribute('data-k'));
     if (a === 'zoom') { S.zoom = !S.zoom; return view(); }
     if (a === 'openall' || a === 'openone') {
