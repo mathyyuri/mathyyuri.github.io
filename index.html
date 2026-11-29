@@ -1437,8 +1437,8 @@ async function viewEnd(auto){
 function ordCls(a,b){const o={'S+':0,'S':1,'A+':2,'A':3,'B':4},f=x=>{const k=String(x).replace(/반$/,'');return o[k]==null?9:o[k];};return f(a)-f(b)||String(a).localeCompare(String(b));}
 function rateSt(p){return p==null?'color:#999':'background:'+(p>=80?'#d9f0e1;color:#1f6b45':p>=50?'#fff0bd;color:#7a5a00':'#fbd9d9;color:#a8323f')+';font-weight:800';}
 function clsBadge(k){k=String(k);return '<span class="badge" style="background:'+(MSC[k.replace(/반$/,'')]||'#a0a6b5')+';color:'+(/^(A\+|B)/.test(k)?'#2b2f3a':'#fff')+'">'+esc(k.replace(/반$/,''))+'</span>';}
-function msRateRows(R,cols,n){
- const st=list=>cols.map(q=>{let o=0,t=0;list.forEach(r=>{const c=r.ox[q];if(c==='O'||c==='X'||c==='T'){t++;if(c==='O')o++;}});return t?o/t:null;});
+function msRateRows(R,cols,n,ES){
+ const st=list=>cols.map(q=>{if(ES&&q>=n){let g=0,t=0;list.forEach(r=>{const v=ES.val(r,q-n);if(v!=null){g+=v/ES.max[q-n];t++;}});return t?g/t:null;}let o=0,t=0;list.forEach(r=>{const c=r.ox[q];if(c==='O'||c==='X'||c==='T'){t++;if(c==='O')o++;}});return t?o/t:null;});
  const avg=list=>{let o=0,t=0;list.forEach(r=>{for(let q=0;q<n;q++){const c=r.ox[q];if(c==='O'||c==='X'||c==='T'){t++;if(c==='O')o++;}}});return t?Math.round(o*100/t):null;};
  const row=(label,list)=>{const rates=st(list),a=avg(list);return '<tr class="rt"><td class="rk"></td><td class="nm">'+label+'</td><td class="sc" style="'+rateSt(a)+'">'+(a==null?'':a+'%')+'</td><td class="cl"></td>'+rates.map(r=>{const p=r==null?null:Math.round(r*100);return '<td style="'+rateSt(p)+'">'+(p==null?'-':p)+'</td>';}).join('')+'</tr>';};
  let h=row('전체 정답률',R);
@@ -1803,7 +1803,7 @@ const NOTE_URL=API_URL.replace('ac_api','ac_note');
 '.mdel{background:none;border:0;color:inherit;opacity:.75;font-size:11px;text-decoration:underline;cursor:pointer;margin-left:8px;padding:0}.mdel:hover{opacity:1}.chat .hh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}'+
 '.stamp{display:inline-block;border:2px solid #d4486a;color:#d4486a;border-radius:50%;width:44px;height:44px;line-height:40px;text-align:center;font-weight:900;font-size:10px;letter-spacing:-.3px;transform:rotate(-14deg);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #d4486a;background:rgba(212,72,106,.05)}.stamp.s{width:34px;height:34px;line-height:30px;font-size:8px}.stamp.xs{width:26px;height:26px;line-height:22px;font-size:6.5px;border-width:1.5px;box-shadow:inset 0 0 0 1.5px #fff,inset 0 0 0 2.5px #d4486a}'+
  '.mxg{border-collapse:separate;border-spacing:0;font-size:13px}.mxg th,.mxg td{min-width:28px;height:30px;padding:0 3px;text-align:center;border-bottom:1px solid #eee7d8;border-right:1px solid #f4efe4;background:var(--card)}.mxg th{position:sticky;top:0;z-index:2;background:#f4efe4;font-size:11.5px}.mxg .rk{position:sticky;left:0;z-index:3;min-width:42px;font-weight:800;background:var(--card)}.mxg th.rk{z-index:4;background:#f4efe4}.mxg .nm{position:sticky;left:42px;z-index:3;text-align:left;min-width:120px;font-weight:700;white-space:nowrap;background:var(--card);border-right:2px solid var(--line)}.mxg th.nm{z-index:4;background:#f4efe4}.mxg tr.me td{background:#fff3cf}.mxg tr.rt td{background:#faf6ee;font-size:11px;font-weight:700}'+
- '.mxg td.gO{color:#0b3d91;background:#cfe0ff;font-weight:900}.mxg td.gX{color:#b01030;background:#ffc9d2;font-weight:900}.mxg td.gT{color:#7a5200;background:#ffe27a;font-weight:900}.mxg td.gN{color:#c9c9c9}'+
+ '.mxg td.gO{color:#0b3d91;background:#cfe0ff;font-weight:900}.mxg td.gX{color:#b01030;background:#ffc9d2;font-weight:900}.mxg td.gT{color:#7a5200;background:#ffe27a;font-weight:900}.mxg td.gN{color:#c9c9c9}.mxg td.es{font-size:11px;letter-spacing:-.6px;padding:0 1px}.mxg th.es{font-size:12.5px;line-height:1.15}.mxg th.es small{font-size:10px;font-weight:600;opacity:.75}'+
  '.rtbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.rtbar button,.rtbar select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer}.rtbar .rtc{display:inline-flex;gap:4px}.rtbar .rtc button{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}'+
  '.rte{min-height:130px;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;line-height:1.7;outline:none}.rte:empty:before{content:attr(data-ph);color:#aaa}'+
  '#emopop{position:fixed;z-index:9999;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:40vh;overflow:auto}#emopop button{border:0;background:none;font-size:22px;padding:4px;cursor:pointer;border-radius:8px}#emopop button:hover{background:#f4efe4}'+
@@ -1820,11 +1820,13 @@ async function noteApi(action,args){
 }
 function shEnsure(){
  if(SH!==undefined||SHB)return;SHB=true;
- (async()=>{const h=await msApi('history',{});let n=await noteApi('mine');const H=(h&&h.ok)?h.list:[];
+ (async()=>{const h=histFix(await msApi('history',{}));let n=await noteApi('mine');const H=(h&&h.ok)?h.list:[];
   try{const L=H.filter(x=>x.tot>0&&x.score!=null&&!x.old&&String(x.date)>=GRAPH_FROM),last=n&&n.ok&&n.list&&n.list[0]?new Date(n.list[0].ts):null;
    if(L.length&&(!last||(Date.now()-last.getTime())/864e5>=6)){const st=stuOf();await noteApi('auto',{body:autoNote(st?st.name:'',H)});n=await noteApi('mine');}}catch(e){}
   SH={hist:H,note:(n&&n.ok&&n.body)?n:null};SHB=false;render();})();
 }
+function gsmFullTot(cat,tot){return (cat==='내모미션'||cat==='과제미션'||cat==='원본미션')?Math.max(+tot||0,100):tot;}   /* 공수내모 시험은 서술형까지 100점 만점인데 서버의 tot 은 객관식 합이라 %가 100을 넘었어요 */
+function histFix(j){if(j&&j.ok&&j.list)j.list.forEach(x=>{x.tot=gsmFullTot(x.cat,x.tot);});return j;}
 function pctOf(h){return h.tot>0&&h.score!=null?h.score*100/h.tot:null;}
 function hCnt(h){return msCnt(h.ox,h.n||String(h.ox||'').length,(typeof SKIPS!=='undefined'&&SKIPS)?SKIPS[h.id]:null);}
 const GRAPH_FROM='2026-10-22';   // 누적 성적 그래프·자동 한마디는 이 날짜 이후 기록부터
@@ -1882,7 +1884,7 @@ function rpKey(){if(!isStaff())return 'me';const L=stuList(curAc()).filter(x=>S.
 function rpEnsure(){
  const key=rpKey();if(RPB||(RP&&RPK===key))return;if(!key){RP={hist:[],notes:[]};RPK=key;return;}
  RPB=true;RPK=key;
- (async()=>{const a=isStaff()?{sid:key}:{},h=await msApi('history',a),n=await noteApi(isStaff()?'get':'mine',a),mn=await noteApi('mlist',a);RP={hist:(h&&h.ok)?h.list:[],notes:(n&&n.ok)?n.list:[],mn:(mn&&mn.ok)?mn.map:{},det:{}};RPB=false;render();rpLoadDet();})();
+ (async()=>{const a=isStaff()?{sid:key}:{},h=histFix(await msApi('history',a)),n=await noteApi(isStaff()?'get':'mine',a),mn=await noteApi('mlist',a);RP={hist:(h&&h.ok)?h.list:[],notes:(n&&n.ok)?n.list:[],mn:(mn&&mn.ok)?mn.map:{},det:{}};RPB=false;render();rpLoadDet();})();
 }
 function rpStudentBar(){
  if(!isStaff())return '';
@@ -2324,7 +2326,7 @@ document.addEventListener('click',async e=>{
  case 'nickview':{NICKV=!NICKV;try{localStorage.setItem(NICKK,NICKV?'1':'0');}catch(e){}render();break;}
  case 'msrefresh':await refreshAll();render();break;
  case 'vunit':PVU=v;homeRefresh();break;
- case 'ntauto':{const j=await msApi('history',{sid:id});const t=$('#nt_t');if(t)t.value=autoNote(U[id].name,(j&&j.ok)?j.list:[]);break;}
+ case 'ntauto':{const j=histFix(await msApi('history',{sid:id}));const t=$('#nt_t');if(t)t.value=autoNote(U[id].name,(j&&j.ok)?j.list:[]);break;}
  case 'ntsave':{const j=await noteApi('set',{sid:id,body:($('#nt_t').value||'').trim()});if(j&&j.ok){closeModal();RP=undefined;toast('기록에 저장했어요');render();}else toast((j&&j.error)||'저장하지 못했어요 (11_학생멘트_서버.sql 을 실행했는지 확인해 주세요)');break;}
  case 'ntdel':{if(!confirm('이 기록을 지울까요?'))break;const j=await noteApi('del',{sid:S.rpSid,id:t.dataset.id});if(j&&j.ok){RP=undefined;render();}else toast('지우지 못했어요');break;}
  case 'mnedit':openMNote(id);break;
@@ -2469,7 +2471,7 @@ function msStat(it){
  const n=rows.length;return {n:n,cl:cl,xs:xs,avg:n?sc/n:null,rows:rows,me:rows.find(x=>x.r.me)};
 }
 function msChart(it){
- const R=it.roster.slice().sort((a,b)=>b.score-a.score),n=R.length,tot=Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1;
+ const R=it.roster.slice().sort((a,b)=>b.score-a.score),n=R.length,tot=gsmFullTot(msCatOf(it),Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1);
  const BW=36,pl=36,W=Math.max(560,pl+n*BW+16),H=240,pt=20,pb=40,ih=H-pt-pb,Y=v=>pt+ih*(1-v/tot);
  const avg=n?R.reduce((a,r)=>a+(+r.score),0)/n:0;
  let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:'+W+'px;max-width:none;height:auto;display:block">';
@@ -2494,14 +2496,16 @@ function msDetail(it,st){
  const items=it.ex.items,n=items.length,SKI=skipIdx(items),R=it.roster.slice().sort((a,b)=>b.score-a.score),rk=msRanks(R);
  const rate=items.map((_,i)=>{let o=0,t=0;R.forEach(r=>{const c=r.ox[i];if(c==='O'||c==='X'||c==='T'){t++;if(c==='O')o++;}});return t?o/t:null;});
  const U=isStaff()&&it.all?it.all.filter(r=>!(r.ox&&r.score!=null)).sort((a,b)=>String(a.cls+a.name).localeCompare(b.cls+b.name)):[];
- const sym={O:'○',X:'✕',T:'△'},rg=chunkRange(it.m.id,n),cols=[];for(let q=rg[0];q<rg[1];q++)cols.push(q);
+ let EO=null;if(['내모미션','과제미션','원본미션'].indexOf(msCatOf(it))>=0&&window.gsmEssPeek){EO=window.gsmEssPeek(it.m.id);if(EO===undefined){EO=null;if(!window.__essBusy)window.__essBusy={};if(!window.__essBusy[it.m.id]){window.__essBusy[it.m.id]=1;window.gsmEssLoad(it).then(()=>{try{render();}catch(e){}});}}}
+ const ne=EO?EO.max.length:0,nt=n+ne,esv=(r,j)=>{if(!EO)return null;const row=isStaff()?EO.rows[r.k]:(r.me?EO.rows[Object.keys(EO.rows)[0]]:null),v=row&&row.es?row.es[j]:null;return v==null||v===''||isNaN(+v)?null:+v;};
+ const sym={O:'○',X:'✕',T:'△'},rg=chunkRange(it.m.id,nt),cols=[];for(let q=rg[0];q<rg[1];q++)cols.push(q);
  let h='<div class="kpi" style="margin:2px 0 10px"><div><b>'+st.n+'명</b><span>응시</span></div><div><b>'+(Math.round(st.avg*10)/10)+'</b><span>평균</span></div><div><b>'+st.cl+' / '+st.n+'</b><span>클리어</span></div><div><b>'+st.xs+'개</b><span>남은 오답</span></div>'+(U.some(r=>r.ns)?'<div><b>'+U.filter(r=>r.ns).length+'명</b><span>미시작</span></div>':'')+(U.some(r=>!r.ns)?'<div><b>'+U.filter(r=>!r.ns).length+'명</b><span>미기록</span></div>':'')+'</div>';
- h+='<div style="margin:0 0 6px"><b>전체 정오표</b> <span class="muted sm">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · 도장 = 클리어'+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></div>'+chunkBar(it.m.id,n);
- h+='<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(i=>'<th>'+(i+1)+'</th>').join('')+'</tr>';
- h+=msRateRows(R,cols,n);
+ h+='<div style="margin:0 0 6px"><b>전체 정오표</b> <span class="muted sm">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · 도장 = 클리어'+(ne?' · 서술형(맨 뒤 번호)은 <b>받은 점수</b>':'')+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></div>'+chunkBar(it.m.id,nt);
+ h+='<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(i=>i>=n?'<th class="es">'+(i+1)+'<br><small>/'+(Math.round(EO.max[i-n]*10)/10)+'</small></th>':'<th>'+(i+1)+'</th>').join('')+'</tr>';
+ h+=msRateRows(R,cols,n,ne?{max:EO.max,val:esv}:null);
  R.forEach((r,i)=>{const c=msCnt(r.ox,r._len||n,SKI),clear=c.x===0&&c.b===0&&c.o+c.t>0,nm=r.me?(r.name||'나')+'(나)':pn(r);
   h+='<tr class="'+(r.me?'me':'')+'"><td class="rk">'+rk[i]+'</td><td class="nm"><span class="badge" style="background:'+(MSC[String(r.cls).replace(/반$/,'')]||'#a0a6b5')+';color:'+(/^(A\+|B)/.test(String(r.cls))?'#2b2f3a':'#fff')+'">'+esc(String(r.cls).replace(/반$/,''))+'</span> '+esc(nm)+'</td><td class="sc">'+(Math.round(r.score*10)/10)+'</td><td class="cl">'+(clear?'<span class="stamp xs">CLEAR</span>':(c.x?'<span style="color:#b84a4a;font-size:11px">남은 '+c.x+' ('+Math.round(c.x*100/n)+'%)</span>':''))+'</td>'+
-   cols.map(q=>{const ch=r.ox[q];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+'">'+(sym[ch]||'')+'</td>';}).join('')+'</tr>';});
+   cols.map(q=>{if(q>=n){const j=q-n,m=EO.max[j],v=esv(r,j);if(v==null)return '<td class="gN"></td>';return '<td class="g'+(v>=m?'O':v<=0?'X':'T')+' es" title="서술형 '+(j+1)+'번 '+(Math.round(v*10)/10)+' / '+(Math.round(m*10)/10)+'점">'+(Math.round(v*10)/10)+'</td>';}const ch=r.ox[q];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+'">'+(sym[ch]||'')+'</td>';}).join('')+'</tr>';});
  U.forEach(r=>{h+='<tr class="'+(r.ns?'ns':'nr')+'"><td class="rk">-</td><td class="nm"><span class="badge" style="background:'+(MSC[String(r.cls).replace(/반$/,'')]||'#a0a6b5')+';color:'+(/^(A\+|B)/.test(String(r.cls))?'#2b2f3a':'#fff')+'">'+esc(String(r.cls).replace(/반$/,''))+'</span> '+esc(pn(r))+'</td><td class="sc">-</td><td class="cl">'+(r.ns?'<span class="nsb">미시작</span>':'<span class="nrb">미기록</span>')+'</td>'+cols.map(()=>'<td class="gN"></td>').join('')+'</tr>';});
  h+='</table></div>';
  if(it.notes)return h+'<div class="muted sm" style="margin-top:10px">오답노트는 학생마다 문제가 달라서 문제별 분석은 각 노트(교과서미션 화면 → 오답미션 탭)에서 봐요.</div>';
@@ -2521,7 +2525,7 @@ function msMergeNotes(L){
  const virt=Object.keys(by).map(Number).sort((a,b)=>a-b).map(r=>{
   const g=by[r],roster=[],all=[],date=g.map(x=>String(x.ex.date)).sort().slice(-1)[0],len=Math.max.apply(null,g.map(x=>x.ex.items.length));
   g.forEach(it=>{
-   const l=it.ex.items.length,tot=Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1,ab=l===1&&/미제출/.test((it.ex.items[0]||{}).src||'');
+   const l=it.ex.items.length,tot=gsmFullTot(msCatOf(it),Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1),ab=l===1&&/미제출/.test((it.ex.items[0]||{}).src||'');
    if(!ab)it.roster.forEach(q=>roster.push(Object.assign({},q,{_len:l,_tot:tot})));
    (it.all||[]).forEach(q=>{if(ab||!(q.ox&&q.score!=null))all.push(Object.assign({},q,{_len:l,ns:ab?true:q.ns}));});
   });
@@ -2537,7 +2541,7 @@ function msMatrix(L){
  const cols=L.filter(it=>it.roster.length).slice().sort((a,b)=>String(b.ex.date).localeCompare(String(a.ex.date))||0).slice(0,40);   /* 최신 기록이 왼쪽 */
  if(!cols.length)return '';
  const dgs=[];cols.forEach(it=>{const d=String(it.ex.date).slice(0,10),g=dgs[dgs.length-1];if(g&&g.date===d)g.n++;else dgs.push({date:d,n:1,dw:msDow(d),i:0});}); let _ci=0;dgs.forEach(g=>{g.i=_ci;_ci+=g.n;});const dcl=ci=>'dw'+msDow(String(cols[ci].ex.date).slice(0,10))+(dgs.some(g=>g.i===ci)?' gb':'');const dtag=(s,ci)=>s.replace(/^<td( class="([^"]*)")?/,(m,a,c)=>'<td class="'+(c?c+' ':'')+dcl(ci)+'"'); const R={},ord={'S+':0,'S':1,'A+':2,'A':3,'B':4};
- cols.forEach(it=>{const len=it.ex.items.length,sk=skipIdx(it.ex.items),tot=Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1;
+ cols.forEach(it=>{const len=it.ex.items.length,sk=skipIdx(it.ex.items),tot=gsmFullTot(msCatOf(it),Math.round(it.ex.items.reduce((a,x)=>a+(+x.pts||1),0)*10)/10||1);
   it.roster.forEach(r=>{const o=R[r.k]=R[r.k]||{k:r.k,nm:'',cls:r.cls,me:!!r.me,cells:{},clr:0,n:0,x:0,sp:0};
    o.nm=r.me?(r.name||'나'):(pn(r)||o.nm);o.cls=r.cls||o.cls;if(r.me)o.me=true;
    const c=msCnt(r.ox,r._len||len,sk),clear=c.x===0&&c.b===0&&c.o+c.t>0;o.cells[it.m.id]={clear:clear,x:c.x,sc:+r.score};o.n++;if(clear)o.clr++;o.x+=c.x;o.sp+=(+r.score)*100/(r._tot||tot);});

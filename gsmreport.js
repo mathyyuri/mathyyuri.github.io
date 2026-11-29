@@ -27,6 +27,7 @@
     if (j && j.ok && (j.es_max || []).length) { o = { max: j.es_max.map(Number), rows: {} }; (j.rows || []).forEach(function (r) { o.rows[r.sid] = r; }); }
     ESS[id] = o; return o;
   }
+  window.gsmEssLoad = essOf; window.gsmEssPeek = function (id) { return ESS[id]; };   /* 정오표(index.html)에서 서술형 부분점수를 보여 줄 때 써요 */
   async function notesOf(id) {
     if (NT[id] !== undefined) return NT[id];
     var j = await callApi('ac_rptn', 'get', { exam_id: id }), o = {};
