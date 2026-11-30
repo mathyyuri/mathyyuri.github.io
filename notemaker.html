@@ -391,7 +391,7 @@ function qaOf(o) {                                         // 빠른 정답 한 
  var has = String(o.an == null ? '' : o.an).replace(/\s/g, '') !== '';
  if (has && !isRefAn(o.an)) {
   var isMc = o.ch && o.ch.length && /^[1-5]$/.test(String(o.an));
-  if (isMc && o.hh && o.ch[+o.an - 1] != null) return { a: CIRC5.charAt(+o.an - 1) + ' ' + String(o.ch[+o.an - 1]) };      // 보기를 가린 문제는 번호 옆에 보기 내용도 (채점할 수 있게)
+  if (isMc && o.ch[+o.an - 1] != null && String(o.ch[+o.an - 1]).replace(/<[^>]*>|\s/g, '') !== '') return { a: CIRC5.charAt(+o.an - 1) + ' ' + String(o.ch[+o.an - 1]) };      // 보기를 가린 문제는 번호 옆에 보기 내용도 (채점할 수 있게)
   return { a: isMc ? CIRC5.charAt(+o.an - 1) : String(o.an) };
  }
  return { r: solOf(o.so) };
@@ -642,6 +642,8 @@ $('#hQuick').onclick = async function () {
 };
 function normAns(a) {                                      // 서버 정답의 &lt; 같은 HTML 글자를 되돌리고, \( \) 없는 수식은 감싸 줌
  a = String(a == null ? '' : a);
+ if (/&lt;\/?span\b/.test(a)) a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');   // 서버 정답에 수식 조각이 글자(&lt;span…)로 들어 있으면 되돌림
+ a = a.replace(/<span\s+class=["']eq["'][^>]*>/g, '<span class="eq">');   // 속성·따옴표가 달라도 같은 수식 조각으로
  if (/<span class="eq">/.test(a)) return a;
  a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
  if (/\\\(/.test(a) || !/\\[a-zA-Z]+|[\^_]\{|\{\\/.test(a)) return a;

@@ -23,6 +23,8 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  /* 정답 글자 다듬기: 서버 정답이 \( \) 없이 수식 그대로('1 \leq k&lt; {\dfrac{5}{4}}')거나 &lt; 같은 HTML 글자가 섞여 있으면 수식 조각으로 감싸 준다 */
  function normAns(a) {
   a = String(a == null ? '' : a);
+  if (/&lt;\/?span\b/.test(a)) a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');   /* 서버 정답에 수식 조각이 글자(&lt;span…)로 들어 있으면 되돌림 */
+  a = a.replace(/<span\s+class=["']eq["'][^>]*>/g, '<span class="eq">');   /* 속성·따옴표가 달라도 같은 수식 조각으로 */
   if (/<span class="eq">/.test(a)) return a;
   a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   if (/\\\(/.test(a) || !/\\[a-zA-Z]+|[\^_]\{|\{\\/.test(a)) return a;
@@ -360,8 +362,8 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
       qn++; var p = item(u), c = chsOf(u), has = p.an != null && String(p.an).replace(/\s/g, '') !== '' && !isRefAn(p.an);
       if (has) {
        var a = (c.length && /^[1-5]$/.test(String(p.an))) ? CIRC[+p.an - 1] : p.an;
-       var hid = c.length && /^[1-5]$/.test(String(p.an)) && c[+p.an - 1] != null && ((EL[u] && EL[u].classList.contains('hch')) || document.body.classList.contains('hideCh'));
-       if (hid) a = CIRC[+p.an - 1] + ' ' + String(c[+p.an - 1]);        /* 보기를 가린 문제는 채점할 수 있게 번호 옆에 그 보기의 내용도 같이 */
+       var hid = c.length && /^[1-5]$/.test(String(p.an)) && c[+p.an - 1] != null && String(c[+p.an - 1]).replace(/<[^>]*>|\s/g, '') !== '';
+       if (hid) a = CIRC[+p.an - 1] + ' ' + String(c[+p.an - 1]);        /* 객관식은 항상 번호 옆에 그 보기의 내용도 같이(보기를 가린 문제도 채점할 수 있게) */
        var ah = ansHtml(a);
        var apl = ah.replace(/<[^>]+>/g, '').replace(/\\[a-zA-Z]+/g, 'x').replace(/[{}\\()\s]/g, '').length;
        if (apl > 6) rows += '<div class="qa-row"><i>' + qn + '</i><span class="qs">' + esc(srcOf(u).replace(/^.*? — /, '').replace(/\s*\(\d+번 틀림[^)]*\)\s*$/, '')) + '</span><span class="qv ss tb2">' + ah + '</span></div>';   /* 긴 정답(정의역·치역 등)은 작은 칸에 안 들어가니 줄로 */
