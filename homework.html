@@ -28,9 +28,17 @@ button{font-family:inherit;cursor:pointer}input,select{font-family:inherit;font-
 .qh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.qh .no{font-family:var(--fk);font-size:19px;font-weight:700;color:var(--navy)}.qh .pt{font-size:12px;color:var(--rose)}.qh .mk{margin-left:auto;font-weight:700;font-size:13px}
 .q{font-size:15px;line-height:1.85;word-break:keep-all}.q p{margin:0 0 6px}.q img.fig{max-width:100%;max-height:260px;display:block;margin:6px auto}.q .cbox{border:1px solid #6f6450;padding:8px 12px;margin:8px 0;border-radius:4px}.q table.syn{margin:6px auto;border-collapse:collapse}
 .chs{display:grid;gap:7px;margin-top:10px}
-.chs button{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1.5px solid #d9d2c2;border-radius:12px;padding:10px 12px;font-size:15px;min-height:46px;color:var(--ink)}
+.chw{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;background:#fff;border:1.5px solid #d9d2c2;border-radius:12px;padding-right:6px}
+.chw.on{border-color:var(--navy);background:#eaf0fb}
+.chw>button[data-a]{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;padding:10px 6px 10px 12px;font-size:15px;min-height:46px;color:var(--ink)}
+.cfi{display:none;align-items:center;gap:4px;margin:0 0 0 auto;padding:6px 0;flex:0 0 auto}.chw.on .cfi{display:flex}
+.cfi .lb{display:none}
+.cfi button{border:1.5px solid #d9d2c2;background:#fff;border-radius:14px;padding:6px 8px;font-size:12px;font-weight:700;color:#6b6556;min-height:36px;white-space:nowrap}
+.cfi button.on.s{background:#dcefe5;border-color:#6fb08c;color:#1d6a47}.cfi button.on.u{background:#fbefcf;border-color:#d9b24f;color:#7a5a12}.cfi button.on.n{background:#f7dede;border-color:#d98c8c;color:#9a2f2f}
+.nok{margin-top:8px}.nok button{border:1.5px dashed #cfc6b2;background:#fff;border-radius:14px;padding:6px 12px;font-size:12.5px;font-weight:700;color:#7d7364}
+.nok button.on.n{background:#f7dede;border-color:#d98c8c;color:#9a2f2f;border-style:solid}
 .chs button b{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid #bdb5a3;display:flex;align-items:center;justify-content:center;font-size:13px;color:#7d7364}
-.chs button.on{border-color:var(--navy);background:#eaf0fb}.chs button.on b{background:var(--navy);border-color:var(--navy);color:#fff}
+.chs button.on b{background:var(--navy);border-color:var(--navy);color:#fff}
 .chs .ct{flex:1;min-width:0}.chs .ct p{margin:0}
 .cf{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}.cf .lb{font-size:12.5px;color:var(--mute);margin-right:2px}
 .cf button{border:1.5px solid #d9d2c2;background:#fff;border-radius:16px;padding:6px 13px;font-size:13px;font-weight:700;color:#6b6556}
@@ -122,7 +130,7 @@ async function boot(){if(!S.tok){S.view='login';render();return}
  $('#out').onclick=async function(){await call('ac_api',{p_action:'logout',p_token:S.tok,p_args:{}});S.tok=null;try{localStorage.removeItem(TK)}catch(e){}location.reload()};
  S.view='list';render();var want=qs.get('exam');if(want&&S.list.some(function(x){return x.id===want})){S.staff?openRows(want):openExam(want)}}
 /* ── 목록 ── */
-var GUIDE='<div class="card guide"><b>이렇게 제출해요</b><ol><li>문제를 읽고 <b>답(①~⑤)</b>을 눌러요.</li><li>그 답을 얼마나 <b>확신</b>하는지 눌러요 (확실 · 긴가민가 · 모름). 모르면 답은 비워 둬도 돼요.</li><li><b>서술형</b>은 노트에 푼 풀이를 <b>사진</b>으로 찍어 올려요 (한 문제에 3장까지).</li><li>맨 아래 <b>[제출하기]</b>를 눌러요. 마감 전에는 다시 제출할 수 있어요 (최대 5번).</li></ol><div class="muted sm" style="margin-top:6px"><b>서술형 점수는 마감 시간 이후에 선생님이 채점해서 올려요.</b> 그 전에는 객관식 점수만 보여요.<br>마감은 화요일·목요일 밤 11:59예요. 마감 전날과 당일에 알림이 와요.</div></div>';
+var GUIDE='<div class="card guide"><b>이렇게 제출해요</b><ol><li>문제를 읽고 <b>답(①~⑤)</b>을 눌러요.</li><li>답을 누르면 그 <b>바로 옆</b>에 <b>확신</b> 버튼이 나와요. 얼마나 확신하는지 눌러요 (확실 · 긴가민가 · 모름). 답을 모르겠으면 <b>[답을 모르겠어요]</b>를 눌러요.</li><li><b>서술형</b>은 노트에 푼 풀이를 <b>사진</b>으로 찍어 올려요 (한 문제에 3장까지).</li><li>맨 아래 <b>[제출하기]</b>를 눌러요. 마감 전에는 다시 제출할 수 있어요 (최대 5번).</li></ol><div class="muted sm" style="margin-top:6px"><b>서술형 점수는 마감 시간 이후에 선생님이 채점해서 올려요.</b> 그 전에는 객관식 점수만 보여요.<br>마감은 화요일·목요일 밤 11:59예요. 마감 전날과 당일에 알림이 와요.</div></div>';
 function status(e){var m=e.mine,t=nowMs(),due=Date.parse(e.due),open=e.open?Date.parse(e.open):0;
  if(t>due||e.lock)return m?{c:'ok',t:'제출함 · 마감'}:{c:'gr',t:'미제출 · 마감'};
  if(open&&t<open)return {c:'gold',t:'수업 후 열려요'};
@@ -155,8 +163,8 @@ function vSolve(){var e=S.ex,cl=closed(),ox=(S.mine&&S.mine.ox)||(S.res&&S.res.o
  for(var i=1;i<=e.n;i++){var pr=S.probs[i],mk=ox?ox[i-1]:'',a=S.ans[i-1],cf=S.conf[i-1];
   h+='<div class="qc'+(mk==='O'?' o':mk==='X'?' x':mk==='T'?' t':'')+'" data-q="'+i+'"><div class="qh"><span class="no">'+i+'</span><span class="mk">'+(mk==='O'?'<span style="color:var(--ok)">○ 정답</span>':mk==='X'?'<span style="color:var(--bad)">✕ 다시 생각해 봐요</span>':mk==='T'?'<span style="color:#b57c12">△ 고쳤어요 (점수는 처음 결과 그대로)</span>':'')+'</span></div>';
   h+=pr&&pr.stem?'<div class="q">'+fixStem(pr.stem)+'</div>':'<div class="muted sm">문제 내용을 불러오지 못했어요. 나눠 받은 시험지를 보고 풀어 주세요.</div>';
-  h+='<div class="chs">';for(var k=1;k<=5;k++){var ch=pr&&pr.ch&&pr.ch[k-1];h+='<button type="button" data-a="'+i+'" data-v="'+k+'" class="'+(String(a)===String(k)?'on':'')+'" '+(cl?'disabled':'')+'><b>'+CIRC[k-1]+'</b><span class="ct">'+(ch?fixStem(typeof ch==='string'?ch:(ch.html||'')):'')+'</span></button>'}h+='</div>';
-  h+='<div class="cf"><span class="lb">확신 정도</span>'+[['s','확실'],['u','긴가민가'],['n','모름']].map(function(x){return '<button type="button" data-c="'+i+'" data-v="'+x[0]+'" class="'+x[0]+(cf===x[0]?' on':'')+'" '+(cl?'disabled':'')+'>'+x[1]+'</button>'}).join('')+'</div></div>'}
+  h+='<div class="chs">';for(var k=1;k<=5;k++){var ch=pr&&pr.ch&&pr.ch[k-1],on=String(a)===String(k);h+='<div class="chw'+(on?' on':'')+'" data-w="'+k+'"><button type="button" data-a="'+i+'" data-v="'+k+'" class="'+(on?'on':'')+'" '+(cl?'disabled':'')+'><b>'+CIRC[k-1]+'</b><span class="ct">'+(ch?fixStem(typeof ch==='string'?ch:(ch.html||'')):'')+'</span></button><div class="cfi"><span class="lb">확신</span>'+[['s','확실'],['u','긴가민가'],['n','모름']].map(function(x){return '<button type="button" data-c="'+i+'" data-v="'+x[0]+'" class="'+x[0]+(cf===x[0]?' on':'')+'" '+(cl?'disabled':'')+'>'+x[1]+'</button>'}).join('')+'</div></div>'}h+='</div>';
+  h+='<div class="nok" data-nok="'+i+'"'+(a!==''&&a!=null?' style="display:none"':'')+'><button type="button" data-c="'+i+'" data-v="n" class="n'+((a===''||a==null)&&cf==='n'?' on':'')+'" '+(cl?'disabled':'')+'>답을 모르겠어요 (모름)</button></div></div>'}
  (S.ess||[]).forEach(function(es){var q=es.q;h+='<div class="qc"><div class="qh"><span class="no">'+esc(es.label)+'</span><span class="pt">서술형 · '+es.pts+'점 (선생님이 사진을 보고 채점해요)</span></div>'+(es.stem?'<div class="q">'+fixStem(es.stem)+'</div>':'<div class="muted sm">문제 내용을 불러오지 못했어요. 나눠 받은 시험지를 보고 풀어 주세요.</div>')+'<div class="muted sm" style="margin-top:8px">노트에 푼 풀이를 사진으로 찍어 올려요 (한 문제에 3장까지). 글씨가 잘 보이게 밝은 곳에서 찍어 주세요.</div><div class="ph" id="ph'+q+'">'+phHtml(q)+'</div></div>'});
  if(!cl)h+='<div class="sub"><div class="in"><div class="tx" id="stx"></div><button class="btn rose" id="subm" type="button">'+(S.mine?'다시 제출하기':'제출하기')+'</button></div></div>';
  return h}
@@ -214,9 +222,11 @@ document.addEventListener('click',async function(ev){var t=ev.target.closest('bu
  if(t.dataset.open){S.staff?openRows(t.dataset.open):openExam(t.dataset.open);return}
  if(t.dataset.back){S.view='list';S.ex=null;S.rows=null;render();return}
  if(t.dataset.again){S.view='solve';render();loadThumbs();return}
- if(t.dataset.a){var i=+t.dataset.a,v=t.dataset.v;S.ans[i-1]=S.ans[i-1]===v?'':v;var box=t.closest('.qc');[].forEach.call(box.querySelectorAll('.chs button'),function(b){b.className=b.dataset.v===S.ans[i-1]?'on':''});
-  if(S.ans[i-1]===''||S.conf[i-1]!=='')upd();else{upd()}return}
- if(t.dataset.c){var i2=+t.dataset.c,v2=t.dataset.v;S.conf[i2-1]=S.conf[i2-1]===v2?'':v2;[].forEach.call(t.closest('.cf').querySelectorAll('button'),function(b){b.className=b.dataset.v+(b.dataset.v===S.conf[i2-1]?' on':'')});upd();return}
+ if(t.dataset.a){var i=+t.dataset.a,v=t.dataset.v;S.ans[i-1]=S.ans[i-1]===v?'':v;var box=t.closest('.qc');[].forEach.call(box.querySelectorAll('.chw'),function(w){var on=w.dataset.w===S.ans[i-1];w.className='chw'+(on?' on':'');w.querySelector('button[data-a]').className=on?'on':''});
+  if(S.ans[i-1]===''){S.conf[i-1]='';[].forEach.call(box.querySelectorAll('button[data-c]'),function(b){b.className=b.dataset.v})}
+  var nk=box.querySelector('.nok');if(nk)nk.style.display=S.ans[i-1]===''?'':'none';
+  upd();return}
+ if(t.dataset.c){var i2=+t.dataset.c,v2=t.dataset.v;S.conf[i2-1]=S.conf[i2-1]===v2?'':v2;[].forEach.call(t.closest('.qc').querySelectorAll('button[data-c]'),function(b){b.className=b.dataset.v+(b.dataset.v===S.conf[i2-1]?' on':'')});upd();return}
  if(t.dataset.pd){delPhoto(t.dataset.pd);return}
  if(t.id==='subm'){submit();return}
  if(t.dataset.big){var src=t.getAttribute('src');$('#layer').innerHTML='<div class="modal" data-close="1"><div class="bx"><div class="row"><span class="sp"></span><button class="btn gh sm3" data-close="1" type="button">닫기</button></div><img src="'+src+'"></div></div>';return}
