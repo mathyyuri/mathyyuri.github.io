@@ -87,6 +87,13 @@
     return L.join(' ').replace(/[<>]/g, '');
   }
 
+  /* 선생님이 고쳐 저장한 글이 있으면 그 글(없으면 자동 문구) */
+  function savedFeed(c) { var hw = c.p && c.p.hw; if (!hw || !window.gsmNoteText) return null; var s = window.gsmNoteText(hw.m.id, c.key, 'hwd'); return s == null ? null : s; }
+  function feedText(c) { var s = savedFeed(c); return s != null ? s : genFeed(c); }
+  function ensureNotes(its, cb) {
+    if (!window.gsmNoteLoad || !window.gsmNoteText) return;
+    its.forEach(function (it) { if (!it) return; window.__cmpNt = window.__cmpNt || {}; if (window.__cmpNt[it.m.id]) return; window.__cmpNt[it.m.id] = 1; window.gsmNoteLoad(it.m.id).then(function () { try { if (cb) cb(); } catch (e) { } }); });
+  }
   /* ── 학생 카드 ── */
   function chip(txt, col, bg) { return '<span style="display:inline-block;margin:2px 3px 2px 0;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;color:' + col + ';background:' + bg + '">' + txt + '</span>'; }
   function dots(c) {
@@ -104,20 +111,20 @@
     return '<div class="card" style="border-left:4px solid ' + BR + ';background:#fbf8ef;margin-bottom:10px;padding:12px 16px">' +
       '<div class="row"><b>' + c.n + '회 동형 → 과제 변화' + (o.name ? ' · ' + esc(o.name) : '') + '</b><span class="sp"></span><span style="font-size:13px"><span class="muted">' + c.sc1 + '점 → ' + c.sc2 + '점</span> <b style="color:' + col + '">' + ar + Math.abs(d) + '점</b></span></div>' +
       bar + dots(c) + ut + es +
-      '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #eadfbf;font-size:13.5px;line-height:1.75"><b style="color:' + BR + '">과제 피드백</b><br>' + esc(genFeed(c)) + '</div></div>';
+      '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #eadfbf;font-size:13.5px;line-height:1.75"><b style="color:' + BR + '">과제 피드백</b><br>' + esc(feedText(c)) + '</div></div>';
   }
   window.gsmCmpCard = function (key, n, o) {
-    var p = pairOf(n); if (p.dh && p.hw) ensureEss([p.dh, p.hw], o && o.redraw);
+    var p = pairOf(n); if (p.dh && p.hw) { ensureEss([p.dh, p.hw], o && o.redraw); ensureNotes([p.hw], o && o.redraw); }
     var c = compare(n, key);
     if (!c) return (o && o.quiet) ? '' : '<div class="card muted sm" style="margin-bottom:10px">' + n + '회 동형과 과제가 모두 채점돼야 비교가 나와요.</div>';
     return cardHtml(c, o);
   };
-  window.gsmCmpFeed = function (key, n) { var c = compare(n, key); return c ? genFeed(c) : ''; };
+  window.gsmCmpFeed = function (key, n) { var c = compare(n, key); return c ? feedText(c) : ''; };
   /* 학생 본인(또는 key 학생)의 모든 회차 비교 */
   window.gsmCmpAll = function (key, o) {
     var ns = allSetNos(), cs = [], its = [];
     ns.forEach(function (n) { var p = pairOf(n); if (p.dh && p.hw) { its.push(p.dh, p.hw); var c = compare(n, key); if (c) cs.push(c); } });
-    ensureEss(its, o && o.redraw);
+    ensureEss(its, o && o.redraw); ensureNotes(its.filter(function (it, i) { return i % 2 === 1; }), o && o.redraw);
     if (!cs.length) return '';
     var tw = cs.reduce(function (a, c) { return a + c.w; }, 0), tr = cs.reduce(function (a, c) { return a + c.rec.length; }, 0), tl = cs.reduce(function (a, c) { return a + c.late.length; }, 0);
     var h = '<div class="card" style="border-left:4px solid ' + BR + ';background:#fbf5e4;margin-bottom:10px;padding:12px 16px"><b>동형 → 과제 변화</b> <span class="muted sm">틀렸던 문제를 과제에서 얼마나 맞혔나</span>' +
@@ -167,7 +174,7 @@
     return classHtml(n, cr);
   };
   /* 성적표(A4) 쪽 안에 들어가는 본문 — 성적표 글꼴·상자 모양(rp-) 사용 */
-  window.gsmCmpRpt = function (key, n) {
+  window.gsmCmpRpt = function (key, n, fb) {
     var c = compare(n, key); if (!c) return '';
     var d = r1(c.sc2 - c.sc1), arr = d > 0 ? '▲' : d < 0 ? '▼' : '–', col = d > 0 ? '#6b7a5e' : d < 0 ? '#a63d40' : '#5d604f';
     var kpi = '<div class="rp-kpi" style="grid-template-columns:1fr 1fr 1fr 1fr"><div><small>동형 ' + c.n + '회</small><b>' + c.sc1 + '</b></div><div><small>과제 ' + c.n + '회 (처음 답)</small><b>' + c.sc2 + '</b></div><div><small>점수 변화</small><b style="color:' + col + '">' + arr + ' ' + Math.abs(d) + '</b></div><div><small>틀린 문제 회복</small><b>' + (c.w ? pct(c.rec.length + c.late.length, c.w) + '%' : '-') + '</b></div></div>';
@@ -180,7 +187,7 @@
     var es = c.essay.length ? '<div class="rp-sec"><h4>서술형 변화</h4><div class="rp-note">' + c.essay.map(function (e) { return '서술형 ' + e.no + '번 ' + (e.av) + '점(' + (e.a == null ? '-' : e.a) + '%) → ' + e.bv + '점(' + (e.b == null ? '-' : e.b) + '%)'; }).join(' · ') + '</div></div>' : '';
     return '<div class="rp-sec"><h4>동형 → 과제 한눈에<small>같은 번호 문제끼리 비교 · 과제는 처음 낸 답 기준</small></h4>' + kpi + '</div>' +
       '<div class="rp-sec"><h4>틀렸던 문제, 과제에서는?</h4>' + tb + '</div>' + ut + es +
-      '<div class="rp-sec rp-fin"><h4>과제 피드백</h4><div class="rp-note fin" style="white-space:pre-wrap">' + esc(genFeed(c)) + '</div><div class="rp-sig"><span class="sk">수학 강사</span><span class="sn">전유리</span><span class="sg">Mathy Yuri</span></div></div>';
+      '<div class="rp-sec rp-fin"><h4>과제 피드백' + (fb && staff() ? '<small class="nocap ed">✎ 글을 눌러 수정 → 위쪽 [코멘트 저장]</small>' : '') + '</h4><div class="rp-note fin" style="white-space:pre-wrap">' + (fb ? fb(genFeed(c)) : esc(feedText(c))) + '</div><div class="rp-sig"><span class="sk">수학 강사</span><span class="sn">전유리</span><span class="sg">Mathy Yuri</span></div></div>';
   };
   /* 선생님 과제미션 첫머리: 비교가 가능한 모든 회차 */
   window.gsmCmpClassAll = function (o) {

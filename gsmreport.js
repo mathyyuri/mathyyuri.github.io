@@ -11,7 +11,7 @@
   var SCHC = { '태원고': 'tw', '한솔고': 'hs', '서현고': 'sh', '야탑고': 'yt', '돌마고': 'dm', '수내고': 'sn' };
   var GSM_LV = {"tw1": "11121211121323233333123", "tw1h": "11121211121323233333123", "hs2": "11112123313222333333233", "hs2h": "11112123313222333333233", "sh3": "1111122222233333333333", "sh3h": "1111122222233333333333", "yt4": "111122232333333333333", "yt4h": "111122232333333333333", "dm5": "111112222333333333323", "dm5h": "111112222333333333323", "sn6": "11111223233333333332", "sn6h": "11111223233333333332"};
   var LVN = ['', '하', '중', '상'], LVC = ['', '#6b7a5e', '#a8904f', '#a63d40'];
-  var FIELDS = { und: 'AI 이해도 분석', rx: '학습 처방', cmp: '지난 회차 대비', fin: '선생님 최종 한마디', cum: '누적 분석' };
+  var FIELDS = { und: 'AI 이해도 분석', rx: '학습 처방', cmp: '지난 회차 대비', fin: '선생님 최종 한마디', cum: '누적 분석', hwd: '과제 피드백' };
 
   var ESS = {}, NT = {}, DR = {}, TAGS = [['skip', '풀이 과정 생략', '풀이 과정을 한 줄씩 빠짐없이 쓰는 연습이 필요해요(과정 점수가 따로 있어요).'],
     ['calc', '계산 실수', '계산 과정을 줄 맞춰 쓰고 마지막에 반드시 검산하세요.'], ['cond', '조건 누락', '문제의 조건을 먼저 표시하고, 풀이에서 모두 사용했는지 확인하세요.'],
@@ -47,6 +47,8 @@
     if (j && j.ok) (j.rows || []).forEach(function (r) { o[r.sid] = r.f || {}; });
     NT[id] = o; return o;
   }
+  window.gsmNoteLoad = function (id) { return notesOf(id); };
+  window.gsmNoteText = function (id, key, f) { return savedF(id, key, f); };
   function savedF(id, key, f) { var o = NT[id] || {}, row = key ? o[key] : o[Object.keys(o)[0]]; return row && row[f] != null ? row[f] : null; }
   function r1(v) { return Math.round(v * 10) / 10; }
   function pc(g, t) { return t ? Math.round(g / t * 100) : null; }
@@ -514,7 +516,7 @@
   /* ───────── 동형 → 과제 변화 쪽(과제 성적표에만) ───────── */
   function cmpPage(name, key, d) {
     if (!window.gsmCmpRpt || !d.nn) return '';
-    var body = window.gsmCmpRpt(key, d.nn); if (!body) return '';
+    var body = window.gsmCmpRpt(key, d.nn, function (auto) { return edBox(d, 'hwd', auto); }); if (!body) return '';
     return '<section class="rp pg">' + hdr(name, '동형 → 과제 변화', true, d) + exbar(d) + body +
       '<div class="rp-ft">같은 회차의 동형(수업)과 과제(동형의 또 동형)를 같은 번호끼리 비교해 자동으로 쓴 글이에요.</div></section>';
   }
