@@ -30,7 +30,7 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
 <script>
 (function () {
   var qs = new URLSearchParams(location.search), SBU = qs.get('sb') && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(qs.get('sb')) ? qs.get('sb') : 'https://eqllmvfbcdtzercliicy.supabase.co/', RPC = SBU.replace(/\/?$/, '/') + 'rest/v1/rpc/', KEY = 'sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK = 'acadapp_tok_v1';
-  var S = { tok: null, staff: false, exam: qs.get('exam') || '', sid: qs.get('sid') || '', exams: [], rows: [], tab: 'view', open: {}, imgs: {}, files: [], zoom: false, busy: false, msg: '', exlist: null, sc: [], scInfo: null, keep: true };
+  var S = { tok: null, staff: false, exam: qs.get('exam') || '', sid: qs.get('sid') || '', exams: [], rows: [], tab: qs.get('tab') === 'up' ? 'up' : 'view', open: {}, imgs: {}, files: [], zoom: false, busy: false, msg: '', exlist: null, sc: [], scInfo: null, keep: true };
   try { S.tok = localStorage.getItem(TK); } catch (e) { }
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
