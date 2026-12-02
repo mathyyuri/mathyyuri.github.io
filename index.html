@@ -558,7 +558,8 @@ function renderLogin(){
  if(!L.ac){
   h+='<div class="lgrid"><button class="lcard ds" data-a="lac" data-v="ds"><div class="t">대치에스플러스</div><div class="cl">'+AC.ds.classes.map(c=>'<span class="badge">'+esc(c)+'</span>').join('')+'</div></button>'+
    '<button class="lcard bd" data-a="lac" data-v="bd"><div class="t">분당미래탐구</div><div class="cl">'+AC.bd.classes.map(c=>'<span class="badge">'+esc(c)+'</span>').join('')+'</div>'+(TEMP_OMR_LINK?'<span class="omrb" data-a="omr" role="link">✍️ 10모 수학<br class="m"><span class="nm"> </span>답안지제출 <small>(외부생)</small></span>':'')+'</button></div>'+
-   '<div class="mclink"><button type="button" data-a="lmc" aria-label="MATHY CLASS 수강생 입구"><span class="mcl"></span><span class="mcw">MATHY&nbsp;CLASS</span><span class="mcl r"></span></button></div>';
+   '<div class="mclink"><button type="button" data-a="lmc" aria-label="MATHY CLASS 수강생 입구"><span class="mcl"></span><span class="mcw">MATHY&nbsp;CLASS</span><span class="mcl r"></span></button></div>'+
+   '<div style="margin-top:16px;text-align:center;font-size:14px"><a href="store.html" style="color:var(--acc);text-decoration:none;border-bottom:1px solid currentColor">📘 공수내모 교재 상품 안내 · 구매 방법</a></div>';
  }else{
   const a=AC[L.ac],role=L.role==='parent'?'parent':'student';
   const mc=!!L.mc;
@@ -2524,6 +2525,7 @@ function msDetail(it,st){
  const ne=EO?EO.max.length:0,nt=n+ne,esv=(r,j)=>{if(!EO)return null;const row=isStaff()?EO.rows[r.k]:(r.me?EO.rows[Object.keys(EO.rows)[0]]:null),v=row&&row.es?row.es[j]:null;return v==null||v===''||isNaN(+v)?null:+v;};
  const sym={O:'○',X:'✕',T:'△'},rg=chunkRange(it.m.id,nt),cols=[];for(let q=rg[0];q<rg[1];q++)cols.push(q);
  let h='<div class="kpi" style="margin:2px 0 10px"><div><b>'+st.n+'명</b><span>응시</span></div><div><b>'+(Math.round(st.avg*10)/10)+'</b><span>평균</span></div><div><b>'+st.cl+' / '+st.n+'</b><span>클리어</span></div><div><b>'+st.xs+'개</b><span>남은 오답</span></div>'+(U.some(r=>r.ns)?'<div><b>'+U.filter(r=>r.ns).length+'명</b><span>미시작</span></div>':'')+(U.some(r=>!r.ns)?'<div><b>'+U.filter(r=>!r.ns).length+'명</b><span>미기록</span></div>':'')+'</div>';
+ if(msCatOf(it)==='과제미션'&&window.gsmCmpCard){const nn=gsmInfo(it).n,rd=()=>{if(S.open&&S.open['ms'+it.m.id])render();};if(nn)h+=isStaff()?window.gsmCmpClass(nn,{quiet:true,redraw:rd}):window.gsmCmpCard(null,nn,{quiet:true,redraw:rd});}
  if(['내모미션','과제미션','원본미션'].indexOf(msCatOf(it))>=0)h+='<div style="margin:0 0 10px"><a class="btn sec sm3" href="essay_review.html?exam='+it.m.id+'" target="_blank" rel="noopener" style="text-decoration:none">✍ 서술형 첨삭 '+(isStaff()?'올리기 · 보기':'보기')+'</a></div>';
  h+='<div style="margin:0 0 6px"><b>전체 정오표</b> <span class="muted sm">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · 도장 = 클리어'+(ne?' · 서술형(맨 뒤 번호)은 <b>받은 점수</b> · 빨간 테두리 = 오답'+(isStaff()?' (<b>눌러서 오답 완료</b> 표시)':'')+' · 테두리 없음 = 고침 완료':'')+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></div>'+chunkBar(it.m.id,nt);
  h+='<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(i=>i>=n?'<th class="es">'+(i+1)+'<br><small>/'+(Math.round(EO.max[i-n]*10)/10)+'</small></th>':'<th>'+(i+1)+'</th>').join('')+'</tr>';
@@ -2666,6 +2668,7 @@ function vMission(){
  const stu=!isStaff();let _ld='';L.sort((a,b)=>String(b.ex.date).localeCompare(String(a.ex.date)));   /* 최신 미션이 먼저, 같은 날짜는 묶음 줄 아래에 */
  if(g==='chart')return h+msMatrix(L);
  const gx=(g==='nemo'||g==='hw'||g==='orig');if((g==='nemo'||g==='hw')&&stu)h+=gsmTrendCard();
+ if(g==='hw'&&window.gsmCmpAll){const rd=()=>{if(S.sub&&S.sub.mission==='hw')render();};h+=stu?window.gsmCmpAll(null,{redraw:rd}):window.gsmCmpClassAll({redraw:rd});}
  h+='<div class="note">'+(gx?'<b>시험지마다 그 학교 기준으로 백분위·등급</b>을 계산해요(학교별 예상 등급컷·평균·표준편차). ':'')+'미션을 누르면 <b>정오표</b>와 <b>분석</b>이 펼쳐져요. 클리어 = 틀린 문제를 모두 고친 상태(남은 오답 0개)예요.</div><div class="card" style="padding:8px 4px"><table class="tbl"><tr><th style="text-align:left">미션</th><th>응시</th><th>평균</th><th>클리어</th><th>남은 오답</th>'+(stu?'<th>내 상태</th>':'')+(gx?'<th>'+(stu?'내 성적':'평균 성적')+'</th>':'')+'</tr>';
  L.forEach(it=>{
   const st=msStat(it),op=!!S.open['ms'+it.m.id],id=it.m.id,dd=String(it.ex.date).slice(0,10);if(dd!==_ld){_ld=dd;h+='<tr class="dgr"><td colspan="'+((stu?6:5)+(gx?1:0))+'" class="dw'+msDow(dd)+'">'+msDay(dd)+(gx&&gsmWeekOf(dd)?' <span style="font-weight:600">· '+gsmWeekOf(dd)+'주차</span>':'')+'</td></tr>';}
@@ -2843,8 +2846,11 @@ async function boot(){
 </script>
 <script src="shop.js"></script>
 <script src="gsmreport.js"></script>
+<script src="gsmcmp.js"></script>
 <script src="scoredetail.js?v=8"></script>
 <script src="sinfo.js"></script>
 <script src="mcclass.js"></script>
+<script src="bizinfo.js"></script>
+<script src="site-footer.js" data-only-login></script>
 </body>
 </html>

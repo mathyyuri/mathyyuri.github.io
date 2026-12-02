@@ -511,9 +511,16 @@
       '<div class="rp-ft">단원·영역·난이도별 정답률은 그 세트의 동형과 과제 문항을 모두 합쳐 계산해요. 문항 수가 적은 단원은 한 문제로도 크게 움직일 수 있어요.</div></section>';
     return [p1, p2];
   }
+  /* ───────── 동형 → 과제 변화 쪽(과제 성적표에만) ───────── */
+  function cmpPage(name, key, d) {
+    if (!window.gsmCmpRpt || !d.nn) return '';
+    var body = window.gsmCmpRpt(key, d.nn); if (!body) return '';
+    return '<section class="rp pg">' + hdr(name, '동형 → 과제 변화', true, d) + exbar(d) + body +
+      '<div class="rp-ft">같은 회차의 동형(수업)과 과제(동형의 또 동형)를 같은 번호끼리 비교해 자동으로 쓴 글이에요.</div></section>';
+  }
   function pagesHtml(name, key, d) {
     var w = function (x) { return x ? '<div class="pgw">' + x + '</div>' : ''; }, h = '', m = V.mode;
-    if (m !== 'cum') { h += w(pageHtml(name, key, d)) + w(page2Html(name, key, d)) + w(page3Html(name, key, d)); if (d.es && d.es.has && d.es.graded) h += w(essPage(name, d)); }
+    if (m !== 'cum') { h += w(pageHtml(name, key, d)) + w(page2Html(name, key, d)) + w(page3Html(name, key, d)); if (d.kind === '과제') h += w(cmpPage(name, key, d)); if (d.es && d.es.has && d.es.graded) h += w(essPage(name, d)); }
     if (m !== 'ex') cumPages(name, key, d).forEach(function (x) { h += w(x); });
     return h;
   }
