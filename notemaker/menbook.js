@@ -7,7 +7,9 @@
   'S': { cream: '#FBF3E7', cream2: '#F4ECDD', navy: '#0F325D', teal: '#5FB5A3', tealDeep: '#3E8F79', orange: '#E6977D', citebar: '#CFE3E0' },
   'S+': { cream: '#FBF3E7', cream2: '#F5E8DC', navy: '#5C1F3D', teal: '#C9A15A', tealDeep: '#A67F3D', orange: '#B23A3A', citebar: '#F0DEC4' },
   'A+': { cream: '#F7F4E8', cream2: '#EFEBD9', navy: '#1F4D3A', teal: '#8DB36B', tealDeep: '#5E8A3F', orange: '#D9A441', citebar: '#DCE7CF' },
-  'A': { cream: '#F8F1EA', cream2: '#F1E6DB', navy: '#5A3A24', teal: '#C98F5A', tealDeep: '#A06A38', orange: '#C9633F', citebar: '#EBD9C6' }
+  'A': { cream: '#F8F1EA', cream2: '#F1E6DB', navy: '#5A3A24', teal: '#C98F5A', tealDeep: '#A06A38', orange: '#C9633F', citebar: '#EBD9C6' },
+ // 공수내모(분당미래탐구 S-DAY): 성적표·해설집과 같은 짙은 숲 초록 + 금빛 올리브
+ '공수내모': { cream: '#F6F2E4', cream2: '#EEE8D4', navy: '#2F4A3C', teal: '#9A8450', tealDeep: '#7C6B3A', orange: '#C4602A', citebar: '#E4DCC6', gsm: 1 }
  };
  var REF = CLASS_THEMES['S'];            // 뒤표지 원본 그림이 만들어진 기준 색(S반)
  function key(cls) { return String(cls || '').replace(/\s+/g, '').replace(/반$/, ''); }
@@ -74,8 +76,19 @@ table.sumTbl tr:nth-child(even) td{background:rgba(95,181,163,.08)}
 .statBarPct{flex:0 0 34mm;font-size:8px;font-weight:700;white-space:nowrap}
 .statBarPct small{font-weight:500;color:rgba(26,26,26,.55)}
 .statEmpty{font-size:9px;color:rgba(26,26,26,.5)}
+.lvb{display:inline-block;min-width:6mm;padding:0 1.4mm;border-radius:2mm;color:#fff;font-weight:700;font-size:8px;line-height:1.5}
+table.sumTbl.g{table-layout:fixed}table.sumTbl.g td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.sumOrig td{background:rgba(154,132,80,.14)!important}.sumTagO{color:#fff;background:#7C6B3A;border-radius:1.4mm;padding:0 1.4mm;font-size:7.5px}.sumTagD{color:#fff;background:#2F4A3C;border-radius:1.4mm;padding:0 1.4mm;font-size:7.5px}
+table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
+.gsmMine{font-size:9.5px;line-height:1.7;background:rgba(47,74,60,.07);border-left:1.2mm solid var(--mb-navy);padding:2mm 3.4mm;margin:0 0 2mm}
 
 `;
+ // 안쪽 쪽 CSS(note_style.css)의 갈색·금색 포인트를 공수내모 색으로 (다른 반은 그대로)
+ function recolor(cssText, t) {
+  if (!t || !t.gsm) return cssText;
+  var map = { '#9c5530': t.navy, '#c79b63': t.teal, '#c9a55d': t.teal, '#a8853f': t.teal, '#b8863a': t.teal, '#7a4a1c': t.tealDeep, '#f3e9d2': '#ece8d6', '#f7f1e3': t.cream };
+  return String(cssText).replace(/#[0-9a-fA-F]{6}\b/g, function (m) { var k = m.toLowerCase(); return map[k] || m; });
+ }
  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
  function css(t) {
   return ':root{--mb-cream:' + t.cream + ';--mb-cream2:' + t.cream2 + ';--mb-navy:' + t.navy + ';--mb-teal:' + t.teal + ';--mb-teal-deep:' + t.tealDeep + ';--mb-orange:' + t.orange + ';--mb-citebar:' + t.citebar + ';--mb-ink:#1A1A1A;--mb-line:#E3D9C8;--kserif:"Noto Serif KR",serif;--sans:"Noto Sans KR",sans-serif}'
@@ -120,16 +133,25 @@ table.sumTbl tr:nth-child(even) td{background:rgba(95,181,163,.08)}
   });
  }
  async function backHtml(t, url) { var src = await tintBack(t, url || 'notemaker/menbook_back.jpg'); return '<img class="mbBackcoverImg" src="' + src + '" alt="MEN BOOK">'; }
- function banner(name) {
+ function banner(info) {
+  var name = info.name, credit = info.gsm ? 'MATHY YURI &nbsp;|&nbsp; 분당미래탐구 · 공수내모' : 'MATHY YURI &nbsp;|&nbsp; DAECHI S+ ACADEMY';
   return '<div class="sumBanner"><div class="sumBannerIcon">◎</div><div class="sumBannerMid"><div class="sumBannerTitle"><span class="men">MEN</span> <span class="book">BOOK</span></div><div class="sumBannerSub">Math Error Note Book</div></div><div class="sumBannerYear">' + new Date().getFullYear() + '</div></div>'
-   + '<div class="sumVol ed">VOL. ' + esc(name) + '</div><div class="sumCredit">MATHY YURI &nbsp;|&nbsp; DAECHI S+ ACADEMY</div>';
+   + '<div class="sumVol ed">VOL. ' + esc(name) + '</div><div class="sumCredit">' + credit + '</div>';
  }
  // 오답현황: rows = [{n, mission, num, round, hist}]  (예전 MEN BOOK 2쪽: 순번 · 미션 · 문제번호 · 차시도 · 정오기록)
+ var LVCOL = { '하': '#6b7a5e', '중': '#a8904f', '상': '#a63d40', '킬러': '#3a2a2a' };
+ function lvBadge(l) { return l ? '<span class="lvb" style="background:' + (LVCOL[l] || '#888') + '">' + esc(l) + '</span>' : '<span style="color:#aaa">–</span>'; }
  function summaryHtml(info, rows, part, parts) {
-  var tr = rows.map(function (r) { return '<tr><td>' + r.n + '</td><td style="text-align:left">' + esc(r.mission) + '</td><td>' + esc(r.num) + '번</td><td>' + r.round + '차시도</td><td style="text-align:left">' + esc(r.hist) + '</td></tr>'; }).join('');
-  return '<div class="sumWrap">' + banner(info.name) + '<h1 class="sumTitle ed">' + esc(info.name) + '의 ' + info.round + '번째 오답노트 현황' + (parts > 1 ? ' <small style="font-weight:500;font-size:10px">(' + part + '/' + parts + ')</small>' : '') + '</h1>'
-   + '<table class="sumTbl"><thead><tr><th style="width:9mm">순번</th><th>교재(미션)</th><th style="width:16mm">문제번호</th><th style="width:18mm">차시도</th><th style="width:62mm">정오기록</th></tr></thead><tbody>' + tr + '</tbody></table>'
-   + '<div class="sumCredit" style="margin-top:3mm;text-align:left">※ 차시도 = 이 문제를 몇 번째 푸는지 (예: 2차시도 = 처음 틀린 뒤 두 번째로 푸는 것) · 정오기록 O 맞음 · X 틀림 · T 고쳐서 맞힘</div></div>';
+  var ttl = '<h1 class="sumTitle ed">' + esc(info.name) + '의 ' + info.round + '번째 오답노트 현황' + (parts > 1 ? ' <small style="font-weight:500;font-size:10px">(' + part + '/' + parts + ')</small>' : '') + '</h1>';
+  var note = '<div class="sumCredit" style="margin-top:3mm;text-align:left">※ 차시도 = 이 문제를 몇 번째 푸는지 (예: 2차시도 = 처음 틀린 뒤 두 번째로 푸는 것) · 정오기록 O 맞음 · X 틀림 · T 고쳐서 맞힘' + (info.gsm ? ' · 난이도 하·중·상은 공수내모 시험 기준(원본·킬러는 반 정답률로 정함)' : '') + '</div>';
+  if (info.gsm) {
+   var trg = rows.map(function (r) { return '<tr' + (r.pr === 'b' ? ' class="sumOrig"' : '') + '><td>' + r.n + '</td><td style="text-align:left">' + (r.pr === 'b' ? '<b class="sumTagO">원본</b> ' : r.pr === 'a' ? '<b class="sumTagD">동형</b> ' : '') + esc(r.mission) + '</td><td>' + esc(r.num) + (r.num ? '번' : '') + '</td><td style="text-align:left">' + esc(r.unit || '') + '</td><td>' + lvBadge(r.lv) + '</td><td>' + r.round + '차</td><td style="text-align:left">' + esc(r.hist) + '</td></tr>'; }).join('');
+   return '<div class="sumWrap">' + banner(info) + ttl
+    + '<table class="sumTbl g"><colgroup><col style="width:9mm"><col><col style="width:13mm"><col style="width:27mm"><col style="width:12mm"><col style="width:11mm"><col style="width:31mm"></colgroup><thead><tr><th>순번</th><th>교재(미션)</th><th>번호</th><th>단원</th><th>난이도</th><th>시도</th><th>정오기록</th></tr></thead><tbody>' + trg + '</tbody></table>' + note + '</div>';
+  }
+  var tr = rows.map(function (r) { return '<tr><td>' + r.n + '</td><td style="text-align:left">' + esc(r.mission) + '</td><td>' + (r.num ? esc(r.num) + '번' : '') + '</td><td>' + r.round + '차시도</td><td style="text-align:left">' + esc(r.hist) + '</td></tr>'; }).join('');
+  return '<div class="sumWrap">' + banner(info) + ttl
+   + '<table class="sumTbl"><thead><tr><th style="width:9mm">순번</th><th>교재(미션)</th><th style="width:16mm">문제번호</th><th style="width:18mm">차시도</th><th style="width:62mm">정오기록</th></tr></thead><tbody>' + tr + '</tbody></table>' + note + '</div>';
  }
  function bars(list, cls, labelCls) {
   return list.length ? list.map(function (b) {
@@ -138,11 +160,25 @@ table.sumTbl tr:nth-child(even) td{background:rgba(95,181,163,.08)}
  }
  // stats = { batch:[{label,pct,text}], round:[...], unit:[...] }
  function statsHtml(info, st) {
-  return '<div class="sumWrap">' + banner(info.name) + '<h1 class="sumTitle ed">' + esc(info.name) + '의 학습 통계</h1>'
+  return '<div class="sumWrap">' + banner(info) + '<h1 class="sumTitle ed">' + esc(info.name) + '의 학습 통계</h1>'
    + '<h2 class="sumSubTitle">미션 · 시험 회차별 정답률 <small>(처음 푼 것만 · 푼 순서대로)</small></h2><div class="statChart">' + bars(st.batch, 'statBarBatch') + '</div>'
    + '<h2 class="sumSubTitle">오답노트 회차별 · 틀렸던 문제를 얼마나 고쳤나 <small>(오답노트를 푼 순서대로)</small></h2><div class="statChart">' + bars(st.note, 'statBarNote') + '</div>'
    + '<h2 class="sumSubTitle">몇 번째 푸는지(회독)별 <small>(2번째부터는 직전에 틀렸던 문제만 · 처음 푼 정답률과 바로 비교하지 마세요 · 10문항 미만은 참고만)</small></h2><div class="statChart">' + bars(st.round) + '</div>'
    + '<h2 class="sumSubTitle">단원 · 유형별 정답률 <small>(처음 푼 시험 기준 · 틀린 문제가 많은 순)</small></h2><div class="statChart">' + bars(st.unit, 'statBarUnit', 'statUnitLabel') + '</div></div>';
  }
- window.MB = { themes: CLASS_THEMES, themeFor: themeFor, css: css, coverHtml: coverHtml, backHtml: backHtml, summaryHtml: summaryHtml, statsHtml: statsHtml };
+ // 공수내모 오답 분석 쪽: g = { lv:[{label,pct,text}], unit:[…], typ:[…], matrix:{rows:[{label,w,t,cells:[{w,t}×3]}]}, mine:'이번 노트 한 줄 요약' }
+ function gsmStatsHtml(info, g) {
+  var mx = g.matrix.rows.map(function (r) {
+   return '<tr><td style="text-align:left">' + esc(r.label) + '</td>' + r.cells.map(function (c) { return '<td>' + (c.t ? '<b style="color:' + (c.w ? '#a63d40' : '#3E7A55') + '">' + c.w + '</b> / ' + c.t : '<span style="color:#bbb">–</span>') + '</td>'; }).join('') + '<td><b>' + r.w + '</b> / ' + r.t + '</td></tr>';
+  }).join('');
+  return '<div class="sumWrap">' + banner(info) + '<h1 class="sumTitle ed">' + esc(info.name) + '의 오답 분석 · 단원 · 난이도</h1>'
+   + (g.mine ? '<div class="gsmMine">' + g.mine + '</div>' : '')
+   + '<h2 class="sumSubTitle">난이도별 정답률 <small>(공수내모 시험·과제·원본 · 처음 푼 것만 · 이번 오답노트에 실린 문항 수 표시)</small></h2><div class="statChart">' + bars(g.lv, 'statBarBatch') + '</div>'
+   + '<h2 class="sumSubTitle">단원별 오답 <small>(틀린 문제가 많은 순 · 이번 오답노트에 실린 문항 수 표시)</small></h2><div class="statChart">' + bars(g.unit, 'statBarUnit', 'statUnitLabel') + '</div>'
+   + '<h2 class="sumSubTitle">단원 × 난이도 <small>(<b style="color:#a63d40">틀림</b> / 푼 문항 · 어느 난이도에서 무너지는지)</small></h2>'
+   + (mx ? '<table class="sumTbl gsmMx"><thead><tr><th style="text-align:left">단원</th><th>하</th><th>중</th><th>상</th><th>합계</th></tr></thead><tbody>' + mx + '</tbody></table>' : '<div class="statEmpty">기록이 아직 없어요.</div>')
+   + (g.typ && g.typ.length ? '<h2 class="sumSubTitle">자주 틀린 유형 <small>(같은 유형을 틀린 횟수)</small></h2><div class="statChart">' + bars(g.typ, 'statBarNote', 'statUnitLabel') + '</div>' : '')
+   + '</div>';
+ }
+ window.MB = { gsmStatsHtml: gsmStatsHtml, recolor: recolor, lvBadge: lvBadge, themes: CLASS_THEMES, themeFor: themeFor, css: css, coverHtml: coverHtml, backHtml: backHtml, summaryHtml: summaryHtml, statsHtml: statsHtml };
 })();

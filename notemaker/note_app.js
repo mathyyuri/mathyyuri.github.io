@@ -200,13 +200,15 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   var rt =p.rt != null ? '<span class="rt ' + (p.rt < 50 ? 'lo' : p.rt >= 80 ? 'hi' : '') + '" title="처음 푼 결과만 센 정답률 · ' + p.rn + '명 중 ' + p.rk + '명 정답 (노트를 만든 때의 채점 기록)">정답률 ' + p.rt + '%</span>' : '';
   var hcTag = chs.length ? '<span class="ui hchTag' + (p.hh ? '' : ' off') + '" title="누르면 이 문제의 객관식 보기를 가렸다 보였다 해요(이 노트에서만, 자리는 그대로). 가린 채로 PDF·PNG 를 저장하면 보기가 빠져요">' + (p.hh ? '보기 숨김' : '보기 보임') + '</span>' : '';
   if (p.hh && chs.length) el.className += ' hch';
-  var h = '<div class="ph2"><i class="no"></i>' + rt + hcTag + '<span class="srcl ed"></span></div><div class="q ed"></div>';
+  var G = !!window.NOTE_GSM;
+  var tg = (p.pl ? '<span class="ptag ' + (p.pl === '원본 문제' ? 'o' : p.pl === '동형' ? 'd' : 'k') + '">' + p.pl + '</span>' : '') + (G && p.lv ? '<span class="ptag l" data-l="' + p.lv + '">' + (p.lv === '킬러' ? 'KILLER' : '난이도 ' + p.lv) + '</span>' : '') + (G && p.un ? '<span class="ptag u">' + p.un + '</span>' : '');
+  var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hcTag + '<span class="srcl ed"></span></div>' + (G ? WHY5 : '') + '<div class="q ed"></div>';
   if (chs.length) {
    var L = 0, fg = false; chs.forEach(function (c) { L = Math.max(L, plen(c)); if (/<img/.test(c)) fg = true; });
    var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
    h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
   } else if (!t) h += '<div class="ans">답 <u></u></div>';
-  h += '<div class="sol"><span>풀이</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + WHY5 + TOOLS_P;
+  h += '<div class="sol"><span>풀이</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + (G ? '' : WHY5) + TOOLS_P;
   el.innerHTML = h;
   var q = el.querySelector('.q'); q.innerHTML = e.stem != null ? e.stem : p.st; prepare(q);
   qa(el, '.ch .cv').forEach(function (cv, i) { cv.innerHTML = chs[i]; prepare(cv); });
@@ -270,6 +272,11 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   if (over(c) && c.children.length > 1) { c.removeChild(el); nextCol(); col().appendChild(el); }
   cur.cnt += np;
  }
+ function padRight() {                                  /* 지금 쪽의 오른쪽 칸을 MEMO 칸으로 채우고 새 쪽 왼쪽부터 시작 */
+  if (cur.ci === 0 && cur.cnt >= 1) nextCol();
+  var c = col(); if (c && !c.children.length) { var m = document.createElement('div'); m.className = 'memo fixed'; m.style.height = (c.clientHeight - 4) + 'px'; m.innerHTML = '<span>MEMO</span>'; c.appendChild(m); }
+  nextCol();
+ }
  function breakCol() { if (cur.pg && cur.cnt > 0) nextCol(); }
  function closeSection() {
   if (!cur || !cur.pg) { cur = null; return; }
@@ -303,7 +310,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    S.mk.forEach(function (g) { nM += g.uids.filter(item).length; });
    qa(document, '.n-tb').forEach(function (e) { e.textContent = nT; }); qa(document, '.n-mk').forEach(function (e) { e.textContent = nM; });
    function fullPg(id) { var e = TEL[id]; if (!e) return; st.appendChild(e); pages.push(e); }
-   ['cover'].concat(TH.filter(function (b) { return /^sum[0-9]*$/.test(b.id); }).map(function (b) { return b.id; }), ['stat']).forEach(fullPg);
+   ['cover'].concat(TH.filter(function (b) { return /^sum[0-9]*$/.test(b.id); }).map(function (b) { return b.id; }), ['stat'], TH.filter(function (b) { return b.id === 'gstat'; }).map(function (b) { return b.id; })).forEach(fullPg);
    [1, 2, 3].forEach(function (pn) {
     fullPg('gj-p' + pn);
     var bl = TH.filter(function (b) { return b.part === pn && S.thDel.indexOf(b.id) < 0; });
@@ -335,6 +342,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
     gh.querySelector('.gt').textContent = g.title; w.appendChild(gh);
     us.forEach(function (u, k) {
      var el = EL[u]; j++; el.querySelector('.no').textContent = j; resetPb(el);
+     if (item(u).pr === 'a' && ((cur.ci === 1 && cur.cnt === 0) || (cur.ci === 0 && cur.cnt >= 1))) padRight();     // 짝(동형+원본)이 쪽 사이에서 갈라지지 않게
      if (k === 0) { w.appendChild(el); put(w, 1); } else put(el, 1);
     });
    });
