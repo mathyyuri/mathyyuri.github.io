@@ -105,7 +105,7 @@ tr.exr:hover{background:#fbf6ea}
     <label class="lab" title="동형 모의고사에서 틀린 문제가 오답노트에 처음 실릴 때, 짝이 되는 학교 시험 원본 문제를 바로 옆(한 쪽 왼쪽·오른쪽)에 같이 넣어요. 같은 문제가 다음 오답노트에 또 나올 때는 원본을 다시 넣지 않아요"><input type="checkbox" id="gsmOrig" checked> 동형에서 <b>처음</b> 오답노트에 실리는 문제는 <b>원본 시험 문제</b>도 같이 (동형|원본이 한 쪽에 나란히)</label>
    </div>
    <details id="killBox"><summary class="tog" id="killSum">MATHY KILLER 추가 (오답이 부족할 때 골라서 덧붙이기)</summary>
-    <div class="muted" style="margin:6px 0">KILLER 한 세트 = 시험 원문제 · 기출 원본 · 변형 ① · 변형 ② (4문항, 2쪽). 고른 세트는 오답노트 맨 뒤에 <b>KILLER</b> 구역으로 붙고, 채점용 미션에도 같이 들어가요.</div>
+    <div class="muted" style="margin:6px 0">KILLER 한 세트 = 시험 원문제 · 기출 원본 · 변형 ① · 변형 ② (4문항). <b>문제마다 따로 눌러서</b> 고를 수 있어요 (세트 이름을 누르면 4문항 전체). 고른 문제는 오답노트 맨 뒤에 <b>KILLER</b> 구역으로 붙고, 채점용 미션에도 같이 들어가요.</div>
     <div id="killList" class="muted"></div>
    </details>
   </div>
@@ -129,7 +129,7 @@ tr.exr:hover{background:#fbf6ea}
   </div>
 
   <div class="bar2">
-   <span class="sumtxt" id="sum">학생을 골라 주세요</span>
+   <span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="sumtxt" id="sum">학생을 골라 주세요</span><span id="plan" style="font-size:12.5px;line-height:1.6;color:#6b5a3a"></span></span>
    <span class="row"><span id="status" class="muted"></span><label class="lab" title="비워 두면 이 학생의 다음 회차로 자동 번호가 붙어요. 다시 만들 때 원래 회차로 맞추려면 직접 적으세요"><b>회차</b> <input id="roundIn" type="number" min="1" max="99" style="width:70px" placeholder="자동"></label><button id="chk" disabled title="고른 문제 중 서버 문제 DB에 아직 없는 문제가 있는지 만들기 전에 미리 확인해요 (노트는 만들지 않아요)">DB 확인</button><button id="make" disabled>오답노트 만들기</button></span>
   </div>
  </div>
@@ -343,6 +343,7 @@ function render() {
  var tot = Object.keys(SEL).length, ne = ROWS.filter(function (r) { return r.its.some(function (it) { return SEL[r.id + '|' + it.i]; }); }).length;
  $('#sum').textContent = STU ? ('교재 ' + ne + '개 · 문제 ' + tot + '개 선택' + (function () { var dg = dupGroups(), less = 0; dg.forEach(function (g) { less += g.list.length - 1; }); return $('#dedupe').checked && less ? ' → 겹친 ' + less + '문항을 빼면 노트는 ' + (tot - less) + '문제 (겹친 문제는 DB 확인 버튼으로 봐요)' : ''; })()) : '학생을 골라 주세요';
  $('#make').disabled = !tot; $('#chk').disabled = !tot;
+ planShow();
 }
 $('#tbl').onclick = function (e) {
  var t = e.target;
@@ -807,18 +808,18 @@ $('#make').onclick = async function () {
     });
    }
   }
-  /* ── MATHY KILLER 세트 덧붙이기 (오답이 부족할 때 고른 것) ── */
+  /* ── MATHY KILLER 덧붙이기 (오답이 부족할 때 문제별로 고른 것) ── */
   if (!reb) {
-   var ksets = killSets().filter(function (k) { return KSEL[k.key]; }), kg = null;
+   var ksets = killSets().map(function (k) { return { k: k, sel: k.idx.map(function (i, pos) { return { i: i, pos: pos }; }).filter(function (x) { return KSEL[k.ex.id + '|' + x.i]; }) }; }).filter(function (x) { return x.sel.length; }), kg = null;
    for (var ki = 0; ki < ksets.length; ki++) {
-    var K = ksets[ki]; st.textContent = 'KILLER 문제를 가져오는 중… (' + (ki + 1) + ' / ' + ksets.length + ') KILLER ' + K.no;
-    var jk = await ms('problems', { exam_id: K.ex.id, nos: K.idx.map(function (i) { return i + 1; }) });
+    var K = ksets[ki].k, SL = ksets[ki].sel; st.textContent = 'KILLER 문제를 가져오는 중… (' + (ki + 1) + ' / ' + ksets.length + ') KILLER ' + K.no;
+    var jk = await ms('problems', { exam_id: K.ex.id, nos: SL.map(function (x) { return x.i + 1; }) });
     if (!jk || !jk.ok) throw new Error((jk && jk.error) || 'KILLER 문제를 가져오지 못했어요');
     Object.keys(jk.figs || {}).forEach(function (k) { FIGS[k] = jk.figs[k]; });
     var byK = {}; (jk.items || []).forEach(function (pp) { byK[pp.no] = pp; });
     if (!kg) { kg = { id: 'gK', sub: 'KILLER', title: 'MATHY KILLER · 추가 문제', uids: [] }; groups.push(kg); }
-    K.idx.forEach(function (i, pos) {
-     var pp = byK[i + 1], ki2 = K.ex.items[i] || {}; if (!pp) { gsmWarn.push('KILLER ' + K.no + ' ' + (pos + 1) + '번째 문제가 문제 DB에 없어요'); return; }
+    SL.forEach(function (x) {
+     var i = x.i, pos = x.pos, pp = byK[i + 1], ki2 = K.ex.items[i] || {}; if (!pp) { gsmWarn.push('KILLER ' + K.no + ' ' + (pos + 1) + '번째 문제가 문제 DB에 없어요'); return; }
      var lab = (/·\s*([^(·]+?)\s*(?:\(|$)/.exec(ki2.src || '') || [0, ''])[1].replace('변형 ', '변형 ').trim();
      seq++; var o3 = { u: 'N' + seq, k: 'm', n: seq, src: (ki2.src || K.ex.n), src2: '', sub: 'KILLER', ty: K.ex.n, pt: 0, st: pp.stem || '', ch: (pp.ch || []).map(String), an: pp.an == null ? '' : String(pp.an), so: pp.so || '', h: ki2.h, un: ki2.sub || ki2.unit || '', tp: ki2.typ || '', lv: '킬러', pr: pos % 2 ? 'b' : 'a', pl: lab || 'KILLER' };
      POOL.push(o3); kg.uids.push(o3.u);
@@ -985,7 +986,7 @@ function gsmStatsData(POOL, FR) {
  var mine = '이번 오답노트 <b>' + POOL.length + '문항</b> — 동형 ' + kinds.동형 + ' · 원본 ' + kinds.원본 + (kinds.KILLER ? ' · KILLER ' + kinds.KILLER : '') + (kinds.그밖 ? ' · 그 밖 ' + kinds.그밖 : '') + ' &nbsp;|&nbsp; 난이도 하 ' + nowL['하'] + ' · 중 ' + nowL['중'] + ' · 상 ' + nowL['상'] + (worst ? ' &nbsp;|&nbsp; 가장 많이 틀린 단원 <b>' + worst + '</b>' : '');
  return { lv: lvB, unit: unB, typ: tyB, matrix: { rows: rows }, mine: mine };
 }
-/* MATHY KILLER 세트(= 'KILLER 01' 처럼 번호가 같은 문항 묶음) 목록 */
+/* MATHY KILLER 세트(= 'KILLER 01' 처럼 번호가 같은 문항 묶음) 목록 — 선택은 문제 하나씩(KSEL['시험id|문항번호']) */
 var KSEL = {};
 function killSets() {
  var out = [];
@@ -997,19 +998,68 @@ function killSets() {
  });
  return out;
 }
+function killItemLabel(it) { var m = /·\s*([^(·]+?)\s*(?:\(|$)/.exec((it && it.src) || ''); return m ? m[1].trim() : 'KILLER'; }
+function killCount() { var n = 0; killSets().forEach(function (k) { k.idx.forEach(function (i) { if (KSEL[k.ex.id + '|' + i]) n++; }); }); return n; }
 function killRender() {
  var box = $('#killList'); if (!box) return; var ks = killSets();
- if (!ks.length) { box.innerHTML = '서버에 MATHY KILLER 미션이 아직 없어요. (미션올리기 → 준비된 미션의 <b>MATHY KILLER</b> 를 먼저 만들어 주세요)'; $('#killSum').textContent = 'MATHY KILLER 추가 (서버에 KILLER 미션 없음)'; return; }
+ if (!ks.length) { box.innerHTML = '서버에 MATHY KILLER 미션이 아직 없어요. (미션올리기 → 준비된 미션의 <b>MATHY KILLER</b> 를 먼저 만들어 주세요)'; $('#killSum').textContent = 'MATHY KILLER 추가 (서버에 KILLER 미션 없음)'; planShow(); return; }
  var solved = STU ? attempts(STU.id).byH : {};
- box.innerHTML = '<div class="row" style="margin-bottom:6px"><label class="lab">앞에서부터 <input type="number" id="kN" value="3" min="1" max="99" style="width:56px"> 세트 <button class="g" type="button" id="kPick">선택</button></label><button class="g" type="button" id="kNone">전체 해제</button><span id="kCnt" class="muted"></span></div><div class="chips">' + ks.map(function (k) {
-  var done = k.idx.filter(function (i) { var h = (k.ex.items[i] || {}).h; return h && solved[h] && solved[h].length; }).length;
-  return '<span class="chip' + (KSEL[k.key] ? ' on' : '') + '" data-k="' + esc(k.key) + '" title="' + esc(k.ex.n) + '">KILLER ' + k.no + (k.from ? ' · ' + esc(k.from) : '') + (k.unit ? ' · ' + esc(k.unit) : '') + ' · ' + k.idx.length + '문항' + (done ? ' <span style="opacity:.8">(푼 적 ' + done + ')</span>' : '') + '</span>';
- }).join('') + '</div>';
- var n = Object.keys(KSEL).length; $('#kCnt').textContent = n ? ('선택 ' + n + '세트') : ''; $('#killSum').textContent = 'MATHY KILLER 추가' + (n ? ' — ' + n + '세트 선택됨' : ' (오답이 부족할 때 골라서 덧붙이기)');
- box.querySelectorAll('.chip').forEach(function (c) { c.onclick = function () { var k = c.dataset.k; if (KSEL[k]) delete KSEL[k]; else KSEL[k] = 1; killRender(); }; });
- $('#kPick').onclick = function () { var m = Math.max(1, parseInt($('#kN').value, 10) || 1); KSEL = {}; ks.slice(0, m).forEach(function (k) { KSEL[k.key] = 1; }); killRender(); };
+ box.innerHTML = '<div class="row" style="margin-bottom:6px"><label class="lab">앞에서부터 <input type="number" id="kN" value="3" min="1" max="99" style="width:56px"> 세트 <button class="g" type="button" id="kPick">전체 선택</button></label><button class="g" type="button" id="kNone">전체 해제</button><span id="kCnt" class="muted"></span></div>' + ks.map(function (k) {
+  var nsel = k.idx.filter(function (i) { return KSEL[k.ex.id + '|' + i]; }).length;
+  var head = '<span class="chip' + (nsel === k.idx.length ? ' on' : '') + '" data-set="' + esc(k.key) + '" title="' + esc(k.ex.n) + ' — 누르면 이 세트 ' + k.idx.length + '문항을 한꺼번에 고르거나 빼요">KILLER ' + k.no + (k.unit ? ' · ' + esc(k.unit) : '') + ' <b>세트 전체</b>' + (nsel && nsel < k.idx.length ? ' (' + nsel + '/' + k.idx.length + ')' : '') + '</span>';
+  var its = k.idx.map(function (i) {
+   var it = k.ex.items[i] || {}, kk = k.ex.id + '|' + i, d = it.h && solved[it.h] && solved[it.h].length, pm = /\(([^)]*)\)/.exec(it.src || '');
+   return '<span class="chip' + (KSEL[kk] ? ' on' : '') + '" data-ki="' + esc(kk) + '" title="' + esc(it.src || '') + '">' + esc(killItemLabel(it)) + (pm ? ' <span style="opacity:.75">' + esc(pm[1]) + '</span>' : '') + (d ? ' <span style="opacity:.8">(푼 적 ' + d + ')</span>' : '') + '</span>';
+  }).join('');
+  return '<div style="margin:6px 0 10px"><div class="chips" style="margin:0 0 2px">' + head + '</div><div class="chips" style="margin:2px 0 0 14px">' + its + '</div></div>';
+ }).join('');
+ var n = killCount(); $('#kCnt').textContent = n ? ('선택 ' + n + '문항') : ''; $('#killSum').textContent = 'MATHY KILLER 추가' + (n ? ' — ' + n + '문항 선택됨' : ' (오답이 부족할 때 골라서 덧붙이기)');
+ box.querySelectorAll('.chip[data-ki]').forEach(function (c) { c.onclick = function () { var k = c.dataset.ki; if (KSEL[k]) delete KSEL[k]; else KSEL[k] = 1; killRender(); }; });
+ box.querySelectorAll('.chip[data-set]').forEach(function (c) { c.onclick = function () { var k = ks.filter(function (x) { return x.key === c.dataset.set; })[0]; if (!k) return; var all = k.idx.every(function (i) { return KSEL[k.ex.id + '|' + i]; }); k.idx.forEach(function (i) { if (all) delete KSEL[k.ex.id + '|' + i]; else KSEL[k.ex.id + '|' + i] = 1; }); killRender(); }; });
+ $('#kPick').onclick = function () { var m = Math.max(1, parseInt($('#kN').value, 10) || 1); KSEL = {}; ks.slice(0, m).forEach(function (k) { k.idx.forEach(function (i) { KSEL[k.ex.id + '|' + i] = 1; }); }); killRender(); };
  $('#kNone').onclick = function () { KSEL = {}; killRender(); };
+ planShow();
 }
+/* 이 노트에 진짜 실리는 문제 수 미리 계산 (만들 때와 같은 규칙: 겹친 문제 빼기 · 동형에서 처음 실리는 문제의 원본 짝 · 고른 KILLER) */
+function planInfo() {
+ var r = { dong: 0, hw: 0, etc: 0, orig: 0, kill: 0, total: 0, pages: 0, warn: [], gsm: false };
+ if (!STU || !DATA) return r;
+ var gsm = !!($('#gsmOn') && $('#gsmOn').checked), useO = gsm && !!($('#gsmOrig') && $('#gsmOrig').checked), dedupe = $('#dedupe').checked, AT = attempts(STU.id), seen = {}, added = [], warned = {};
+ r.gsm = gsm;
+ var rows = ROWS.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+ rows.forEach(function (rw) {
+  var inf = exInfo(rw.name);
+  rw.its.forEach(function (it) {
+   if (!SEL[rw.id + '|' + it.i]) return; if (dedupe && seen[it.h]) return; seen[it.h] = 1;
+   if (inf.kind === '동형') r.dong++; else if (inf.kind === '과제') r.hw++; else r.etc++;
+   added.push({ rw: rw, it: it, inf: inf });
+  });
+ });
+ if (useO) {
+  added.forEach(function (x) {
+   if (x.inf.kind !== '동형') return;
+   var oe = findOrig(x.inf), exFull = (DATA.exams || []).filter(function (e) { return e.id === x.rw.id; })[0], nm = shortName(x.rw.name);
+   if (!oe) { if (!warned[x.rw.id]) { warned[x.rw.id] = 1; r.warn.push(nm + ': 서버에 짝이 되는 \'공수내모 원본 ' + x.inf.n + '회\' 미션이 없어 원본 없이 실려요'); } return; }
+   if (exFull && exFull.items.length !== oe.items.length) { if (!warned[x.rw.id]) { warned[x.rw.id] = 1; r.warn.push(nm + ': 원본 문항 수가 달라 짝을 못 맞춰요'); } return; }
+   if ((AT.byH[x.it.h] || []).some(function (a) { return a.note; })) return;             // 이미 오답노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
+   var oi = oe.items[x.it.i]; if (oi && oi.h && !seen[oi.h]) { seen[oi.h] = 1; r.orig++; }
+  });
+ }
+ r.kill = killCount();
+ r.total = r.dong + r.hw + r.etc + r.orig + r.kill;
+ r.pages = Math.ceil((r.dong + r.hw + r.etc + r.orig) / 2) + Math.ceil(r.kill / 2);
+ return r;
+}
+function planShow() {
+ var el = $('#plan'); if (!el) return;
+ if (!STU) { el.innerHTML = ''; return; }
+ var r = planInfo(); if (!r.total) { el.innerHTML = ''; return; }
+ var parts = [];
+ if (r.dong) parts.push('동형 오답 ' + r.dong); if (r.hw) parts.push('과제 오답 ' + r.hw); if (r.etc) parts.push('그 밖 오답 ' + r.etc);
+ if (r.orig) parts.push('원본(동형 짝) ' + r.orig); if (r.kill) parts.push('KILLER ' + r.kill);
+ el.innerHTML = '📘 <b style="color:#8a4a1c">노트에 실릴 문제 ' + r.total + '문항</b> (한 쪽 2문제 · 문제 쪽 약 ' + r.pages + '쪽)' + (parts.length > 1 ? ' = ' + parts.join(' + ') : '') + (r.warn.length ? '<br><span style="color:#c0392b">⚠ ' + r.warn.map(esc).join(' / ') + '</span>' : '');
+}
+['gsmOn', 'gsmOrig', 'dedupe'].forEach(function (id) { var el = $('#' + id); if (el) el.addEventListener('change', planShow); });
 /* 문제별 "최초 정답률": 학생마다 그 문제를 처음 푼 결과 하나씩만 셈 (오답노트 재풀이는 빼요) · ○ = 정답, ✕·△(고침) = 오답 · 지금 불러온 채점 기록 기준 */
 function firstRates() {
  var ex = (DATA.exams || []).filter(function (e) { return e.ox && e.items && e.items.length && !/^오답노트/.test(e.n || '') && String(e.cls || '').indexOf('note:') !== 0; })
