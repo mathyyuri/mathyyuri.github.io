@@ -167,17 +167,18 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
    + '<h2 class="sumSubTitle">단원 · 유형별 정답률 <small>(처음 푼 시험 기준 · 틀린 문제가 많은 순)</small></h2><div class="statChart">' + bars(st.unit, 'statBarUnit', 'statUnitLabel') + '</div></div>';
  }
  // 공수내모 오답 분석 쪽: g = { lv:[{label,pct,text}], unit:[…], typ:[…], matrix:{rows:[{label,w,t,cells:[{w,t}×3]}]}, mine:'이번 노트 한 줄 요약' }
- function gsmStatsHtml(info, g) {
-  var mx = g.matrix.rows.map(function (r) {
+ function gsmStatsHtml(info, g, st) {
+  var mx = g.matrix.rows.slice(0, 8).map(function (r) {
    return '<tr><td style="text-align:left">' + esc(r.label) + '</td>' + r.cells.map(function (c) { return '<td>' + (c.t ? '<b style="color:' + (c.w ? '#a63d40' : '#3E7A55') + '">' + c.w + '</b> / ' + c.t : '<span style="color:#bbb">–</span>') + '</td>'; }).join('') + '<td><b>' + r.w + '</b> / ' + r.t + '</td></tr>';
   }).join('');
   return '<div class="sumWrap">' + banner(info) + '<h1 class="sumTitle ed">' + esc(info.name) + '의 오답 분석 · 단원 · 난이도</h1>'
    + (g.mine ? '<div class="gsmMine">' + g.mine + '</div>' : '')
    + '<h2 class="sumSubTitle">난이도별 정답률 <small>(공수내모 시험·과제·원본 · 처음 푼 것만 · 이번 오답노트에 실린 문항 수 표시)</small></h2><div class="statChart">' + bars(g.lv, 'statBarBatch') + '</div>'
-   + '<h2 class="sumSubTitle">단원별 오답 <small>(틀린 문제가 많은 순 · 이번 오답노트에 실린 문항 수 표시)</small></h2><div class="statChart">' + bars(g.unit, 'statBarUnit', 'statUnitLabel') + '</div>'
+   + '<h2 class="sumSubTitle">단원별 오답 <small>(틀린 문제가 많은 순 · 이번 오답노트에 실린 문항 수 표시)</small></h2><div class="statChart">' + bars(g.unit.slice(0, 7), 'statBarUnit', 'statUnitLabel') + '</div>'
    + '<h2 class="sumSubTitle">단원 × 난이도 <small>(<b style="color:#a63d40">틀림</b> / 푼 문항 · 어느 난이도에서 무너지는지)</small></h2>'
    + (mx ? '<table class="sumTbl gsmMx"><thead><tr><th style="text-align:left">단원</th><th>하</th><th>중</th><th>상</th><th>합계</th></tr></thead><tbody>' + mx + '</tbody></table>' : '<div class="statEmpty">기록이 아직 없어요.</div>')
-   + (g.typ && g.typ.length ? '<h2 class="sumSubTitle">자주 틀린 유형 <small>(같은 유형을 틀린 횟수)</small></h2><div class="statChart">' + bars(g.typ, 'statBarNote', 'statUnitLabel') + '</div>' : '')
+   + (g.typ && g.typ.length ? '<h2 class="sumSubTitle">자주 틀린 유형 <small>(같은 유형을 틀린 횟수)</small></h2><div class="statChart">' + bars(g.typ.slice(0, 6), 'statBarNote', 'statUnitLabel') + '</div>' : '')
+   + (st && st.note && st.note.length ? '<h2 class="sumSubTitle">오답노트 회차별 · 틀렸던 문제를 얼마나 고쳤나 <small>(최근 5회)</small></h2><div class="statChart">' + bars(st.note.slice(-5), 'statBarNote') + '</div>' : '')
    + '</div>';
  }
  window.MB = { gsmStatsHtml: gsmStatsHtml, recolor: recolor, lvBadge: lvBadge, themes: CLASS_THEMES, themeFor: themeFor, css: css, coverHtml: coverHtml, backHtml: backHtml, summaryHtml: summaryHtml, statsHtml: statsHtml };
