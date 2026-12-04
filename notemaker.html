@@ -828,11 +828,14 @@ $('#make').onclick = async function () {
   }
   /* 한 구역 안에서는 짝(동형|원본, KILLER 2개씩)을 먼저, 나머지를 뒤에 두고 번호를 새로 매겨요 (짝이 한 쪽의 왼쪽·오른쪽에 나란히 놓이도록) */
   (function () {
-   var by = {}; POOL.forEach(function (q) { by[q.u] = q; }); var np = [], sq = 0;
+   var by = {}; POOL.forEach(function (q) { by[q.u] = q; }); var np = [], sq = 0, slot = 0;     // slot = 지금까지 놓은 문제 수 (짝수면 새 쪽의 왼쪽부터)
    groups.forEach(function (g) {
     var its = g.uids.map(function (u) { return by[u]; }), pairs = [], singles = [];
     for (var k = 0; k < its.length; k++) { if (its[k].pr === 'a' && its[k + 1] && its[k + 1].pr === 'b') { pairs.push(its[k], its[k + 1]); k++; } else { its[k].pr = its[k].pr === 'a' || its[k].pr === 'b' ? '' : its[k].pr; if (its[k].pr === '') { its[k].pl = its[k].pl === '원본 문제' || its[k].pl === '동형' ? '' : its[k].pl; } singles.push(its[k]); } }
-    var ord = pairs.concat(singles); g.uids = ord.map(function (q) { sq++; q.n = sq; q.u = 'N' + sq; return q.u; }); np = np.concat(ord);
+    var ord = pairs.concat(singles);
+    if (slot % 2 === 1 && pairs.length && singles.length) ord = [singles[0]].concat(pairs, singles.slice(1));      // 앞 구역이 홀수로 끝났으면 낱개 하나를 먼저 놓아 짝이 쪽 사이에서 갈라지지 않게 (쪽마다 문제는 항상 2개)
+    slot += ord.length;
+    g.uids = ord.map(function (q) { sq++; q.n = sq; q.u = 'N' + sq; return q.u; }); np = np.concat(ord);
    });
    POOL = np; seq = sq;
   })();
@@ -913,7 +916,7 @@ function buildTheory(nm, per, today, groups, POOL, coverHtml, backInner, AT, rou
  var info = { name: nm, round: round, gsm: !!G };
  var rows = POOL.map(function (o) {
   var km = /KILLER\s*(\d+)/i.exec(o.src || ''), isK = o.lv === '킬러';
-  return { n: o.n, mission: G ? (isK ? 'MATHY KILLER · ' + String(o.pl || '') : o.pl === '원본 문제' ? shortName(String(o.src).split(' · ')[0]) : shortName(o.ty)) : o.ty, num: isK ? (km ? 'K' + km[1] : '') : (o.src.match(/ · (\d+)번/) || [0, ''])[1], round: o.round, hist: o.hist, unit: o.un || '', lv: o.lv || '', pr: o.pl === '원본 문제' ? 'b' : o.pl === '동형' ? 'a' : '' };
+  return { u: o.u, n: o.n, mission: G ? (isK ? 'MATHY KILLER · ' + String(o.pl || '') : o.pl === '원본 문제' ? shortName(String(o.src).split(' · ')[0]) : shortName(o.ty)) : o.ty, num: isK ? (km ? 'K' + km[1] : '') : (o.src.match(/ · (\d+)번/) || [0, ''])[1], round: o.round, hist: o.hist, unit: o.un || '', lv: o.lv || '', pr: o.pl === '원본 문제' ? 'b' : o.pl === '동형' ? 'a' : '' };
  });
  var CH = 34, parts = Math.max(1, Math.ceil(rows.length / CH)), sumItems = [];
  for (var pi = 0; pi < parts; pi++) sumItems.push({ id: 'sum' + (pi + 1), kind: 'pg', cls: 'pg full mbsum ' + ((pi + 2) % 2 === 0 ? 'even' : 'odd'), html: MB.summaryHtml(info, rows.slice(pi * CH, (pi + 1) * CH), pi + 1, parts) });

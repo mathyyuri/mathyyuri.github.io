@@ -327,7 +327,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    fullPg('gj-mk');
    section('오답', 2, 'mk', 1);
    if (TEL['mk-intro']) put(TEL['mk-intro'], 0);
-   var j = 0, lastSub = null, subs = [], subCnt = {};
+   var j = 0, lastSub = null, subs = [], subCnt = {}, jmap = {};
    S.mk.forEach(function (g) { subCnt[g.sub] = (subCnt[g.sub] || 0) + g.uids.filter(item).length; });
    S.mk.forEach(function (g, gi) {
     var us = g.uids.filter(item); if (!us.length) return;
@@ -342,11 +342,14 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
     gh.querySelector('.gt').textContent = g.title; w.appendChild(gh);
     us.forEach(function (u, k) {
      var el = EL[u]; j++; el.querySelector('.no').textContent = j; resetPb(el);
-     if (item(u).pr === 'a' && ((cur.ci === 1 && cur.cnt === 0) || (cur.ci === 0 && cur.cnt >= 1))) padRight();     // 짝(동형+원본)이 쪽 사이에서 갈라지지 않게
+     jmap[u] = j;
      if (k === 0) { w.appendChild(el); put(w, 1); } else put(el, 1);
     });
    });
    closeSection();
+   qa(document, '.sumTbl tbody tr[data-u]').forEach(function (tr) {      /* 오답현황 순번 = 실제 문제 번호 (문제를 지우거나 옮겨도 항상 일치) */
+    var n = jmap[tr.dataset.u]; if (n) { tr.cells[0].textContent = n; tr.style.display = ''; } else tr.style.display = 'none';
+   });
    while ((pages.length + 1) % 4 !== 0) {
     var m = document.createElement('div'); m.className = 'pg mempg';
     m.innerHTML = '<div class="pgh"><b>MATHY YURI</b><span>MEMO</span></div><div class="cols" style="grid-template-columns:1fr"><div class="col" style="gap:0"></div></div><div class="pgf"><em>Wrong-answer note</em><span class="pn"></span><em>' + esc(window.NOTE_NAME || '') + '</em></div>';
