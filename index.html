@@ -715,6 +715,31 @@ function railHtml(){const ev=upcoming(5);const st=stuOf();
   h+='<div class="card"><h3>남은 미션</h3>'+(ms.length?ms.map(m=>'<div class="li"><div class="tx">'+esc(m.title)+'<div class="muted sm">마감 '+m.due.slice(5).replace('-','/')+'</div></div></div>').join(''):'<div class="empty">모두 완료 </div>')+'</div>';}
  return h;}
 
+/* ── 수업 탭 캘린더: 일정을 누르면 그 회차의 성적·분석(미션 탭 정오표)으로 ── */
+function calTarget(e,ds){
+ const n=String(e.n||'');let m;
+ if((m=/과제\s*(\d+)\s*회/.exec(n)))return {t:'hw',v:m[1]};
+ if((m=/(\d+)\s*주차/.exec(n)))return {t:'wk',v:m[1]};
+ if(e.dow!=null&&String(e.cls||'')==='공수내모'){const w=gsmWeekOf(ds);if(w)return {t:'wk',v:String(w)};}
+ if(e.date&&MS&&MS.items&&MS.items.some(it=>String(it.ex.date||'').slice(0,10)===e.date&&msCatOf(it)!=='오답미션'))return {t:'dt',v:e.date};
+ return null;}
+function calEv(e,ds,staff,seen){
+ let tg=calTarget(e,ds);if(tg){const k=tg.t+tg.v;if(seen[k])tg=null;else seen[k]=1;}
+ return '<div class="li"'+(tg?' data-a="calgo" data-t="'+tg.t+'" data-v="'+esc(tg.v)+'" style="cursor:pointer"':'')+'><div class="tm">'+(e.time||'종일')+'</div><div class="tx"><b>'+esc(e.n)+'</b>'+comBadge(e)+'<div class="muted sm">'+(e.cls&&e.cls!=='all'?e.cls:AC[e.ac==='all'?curAc():e.ac].name)+' · '+esc(e.kind||'')+(e.dow!=null?' · 매주':'')+'</div>'+(tg?'<div style="margin-top:6px"><span class="badge" style="background:#1f3a6e;color:#fff">'+(tg.t==='hw'?'과제':'수업')+' 성적 · 분석 보기 ›</span></div>':'')+'</div>'+(staff&&e.id?'<button class="btn sm3 dng" data-a="cdel" data-id="'+e.id+'">삭제</button>':'')+'</div>';}
+function calGoResolve(){
+ const c=S.calgo;S.calgo=null;if(!c||!MS||!MS.items)return;
+ const dd=it=>String(it.ex.date||'').slice(0,10);
+ let L=MS.items.filter(it=>msVis(it)&&gsmShow2(it));
+ if(c.t==='hw')L=L.filter(it=>msCatOf(it)==='과제미션'&&gsmInfo(it).n===+c.v);
+ else if(c.t==='wk')L=L.filter(it=>msCatOf(it)==='내모미션'&&gsmWeekOf(dd(it))===+c.v);
+ else L=L.filter(it=>dd(it)===c.v&&msCatOf(it)!=='오답미션');
+ if(!L.length){toast('이 일정에 연결된 성적이 아직 없어요');return;}
+ const grp=MS_GROUPS.find(x=>x[2]&&x[2].indexOf(msCatOf(L[0]))>=0);
+ S.sub.mission=grp?grp[0]:'nemo';
+ L.forEach(it=>{S.open['ms'+it.m.id]=1;});
+ const id='ms'+L[0].m.id;
+ setTimeout(()=>{const el=document.querySelector('[data-a="open"][data-id="'+id+'"]');if(el)el.scrollIntoView({block:'start'});},80);}
+
 /* ── 수업 ── */
 function vLesson(){
  const s=S.sub.lesson,staff=isStaff();
@@ -727,7 +752,7 @@ function vLesson(){
    h+='<button class="d'+(ev.length?' hasev':'')+(d.getMonth()!==m?' o':'')+(ds===TODAY?' t':'')+(ds===S.csel?' sel':'')+'" data-a="csel" data-v="'+ds+'"><span class="n">'+d.getDate()+'</span>'+ev.slice(0,3).map(e=>'<span class="e '+(e.kind==='행사'||e.kind==='시험'?'ev':e.kind==='클리닉'?'cl':'')+'">'+(e.time?e.time.slice(0,5)+' ':'')+esc(e.n)+'</span>').join('')+(ev.length>3?'<span class="e">+'+(ev.length-3)+'</span>':'')+'</button>';}
   h+='</div>';
   const sel=eventsOn(S.csel);const sd=new Date(S.csel+'T00:00');
-  h+='<div class="card" style="margin-top:14px"><h3>'+(sd.getMonth()+1)+'월 '+sd.getDate()+'일 ('+DOW[sd.getDay()]+')</h3>'+(sel.length?sel.map(e=>'<div class="li"><div class="tm">'+(e.time||'종일')+'</div><div class="tx"><b>'+esc(e.n)+'</b>'+comBadge(e)+'<div class="muted sm">'+(e.cls&&e.cls!=='all'?e.cls:AC[e.ac==='all'?curAc():e.ac].name)+' · '+esc(e.kind||'')+(e.dow!=null?' · 매주':'')+'</div></div>'+(staff&&e.id?'<button class="btn sm3 dng" data-a="cdel" data-id="'+e.id+'">삭제</button>':'')+'</div>').join(''):'<div class="empty">일정이 없어요</div>')+'</div>';
+  h+='<div class="card" style="margin-top:14px"><h3>'+(sd.getMonth()+1)+'월 '+sd.getDate()+'일 ('+DOW[sd.getDay()]+')</h3>'+(sel.length?(()=>{const seen={};return sel.map(e=>calEv(e,S.csel,staff,seen)).join('')})():'<div class="empty">일정이 없어요</div>')+'</div>';
  }else if(s==='content'){
   const L=DB.lessons.filter(l=>inAc(l)&&clsOk(l)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   h+=(staff?'<div class="row wrap" style="margin-bottom:12px"><button class="btn" data-a="cform" data-k="lesson">수업내용 추가</button><button class="btn sec" data-a="write" data-t="수업결과">수업결과 글쓰기</button></div>':'')+'<div class="grid g2">'+(L.length?L.map(l=>'<div class="card"><h3>'+(l.no?l.no+'회차 · ':'')+esc(l.title)+'<span class="badge" style="margin-left:auto">'+(l.cls==='all'?AC[l.ac==='all'?curAc():l.ac].short:l.cls)+'</span></h3><div class="muted sm">'+(l.date?l.date.slice(5).replace('-','/')+' ('+DOW[new Date(l.date+'T00:00').getDay()]+')':'')+(l.range?' · '+esc(l.range):'')+'</div><p style="margin:10px 0">'+esc(l.sum||'')+'</p>'+(l.hw||[]).map(x=>'<div class="sm"><span class="dot"></span>'+esc(x)+'</div>').join('')+(staff?'<div style="margin-top:10px"><button class="btn sm3 dng" data-a="cdel" data-id="'+l.id+'">삭제</button></div>':'')+'</div>').join(''):'<div class="empty card">아직 수업 내용이 없어요</div>')+'</div>';
@@ -2316,6 +2341,7 @@ document.addEventListener('click',async e=>{
  case 'mon':S.cm+=+v;if(S.cm<0){S.cm=11;S.cy--;}if(S.cm>11){S.cm=0;S.cy++;}render();break;
  case 'today':S.cy=DEMO_TODAY.getFullYear();S.cm=DEMO_TODAY.getMonth();S.csel=TODAY;render();break;
  case 'csel':S.csel=v;render();break;
+ case 'calgo':S.calgo={t:t.dataset.t,v:v};S.tab='mission';S.thread=null;render(0);window.scrollTo(0,0);break;
  case 'video':openVideo(id);break;
  case 'res':{const r=DB.resources.find(x=>x.id===id);if(r&&r.url&&/^https?:\/\//.test(r.url))window.open(r.url,'_blank','noopener');else toast('자료 링크가 아직 없어요');break;}
  case 'mdone':await mut('mission_toggle',{id:id,sid:t.dataset.sid||null});break;
@@ -2670,6 +2696,7 @@ function pvBanner(){const nw=pvNewWeeks();if(!nw.length)return '';return '<div c
 function pvCard(){const st=isStaff();return '<div class="card" style="border-left:4px solid #1f3a6e;background:#eef2fa;margin-bottom:12px"><div class="row"><div><b>'+(st?'예습영상 · 수강 등록 관리':'수업 전 예습영상')+'</b><div class="muted sm">'+(st?'영상 올리기 · 학생별 부분수강(등록한 수업) · 시청 기록':'토요일 수업 전에 원문제 풀이·해설 영상을 보고 와요. 내가 등록한 수업만 보여요.')+'</div></div><span class="sp"></span><a class="btn" style="text-decoration:none" href="preview.html">'+(st?'관리하기':'영상 보러 가기')+'</a></div>'+pvStatus()+'</div>';}
 function vMission(){
  let g=S.sub.mission;
+ if(S.calgo){if(MS){calGoResolve();g=S.sub.mission;}else if(!MS_BUSY)msEnsure();}
  const gonly=gsmOnly();if(gonly&&GSM_ONLY.indexOf(g)<0){g='nemo';S.sub.mission='nemo';}
  const chips='<div class="chips">'+gsmGroups().map(x=>'<button class="chip '+((g===x[0]||(g==='chart'&&x[0]==='chart'))?'on':'')+'" data-a="sub" data-k="mission" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+(gonly?'':'<button class="chip '+(g==='공통'?'on':'')+'" data-a="sub" data-k="mission" data-v="공통">공통과제</button>')+'</div>';
  if(g==='공통'){const o=vMissionOld();return chips+o.slice(o.indexOf('</div>')+6);}
