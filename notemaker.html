@@ -78,7 +78,7 @@ tr.exr:hover{background:#fbf6ea}
    <details style="margin-bottom:8px"><summary id="ovsum" class="tog">불러온 미션·시험</summary><div id="ovlist" class="muted" style="margin-top:6px;line-height:1.8"></div></details>
    <div class="row" style="margin-bottom:8px">
     <label class="lab">기간 <input id="d1" type="date"> ~ <input id="d2" type="date"></label>
-    <span class="row" style="gap:6px"><button class="g" data-p="30">최근 1개월</button><button class="g" data-p="90">최근 3개월</button><button class="g" data-p="0">전체</button></span>
+    <span class="row" style="gap:6px"><button class="g" data-p="t" title="오늘 날짜의 미션만 골라요">오늘 미션</button><button class="g" data-p="30">최근 1개월</button><button class="g" data-p="90">최근 3개월</button><button class="g" data-p="0">전체</button></span>
    </div>
    <div class="row" style="margin-bottom:8px">
     <label class="lab"><input type="radio" name="wr" value="X"> 틀린 것(X)만</label>
@@ -190,9 +190,11 @@ function fillStudents() {
  var cur = $('#stu').value; $('#stu').innerHTML = o; if (cur && list.some(function (s) { return s.id === cur; })) $('#stu').value = cur;
 }
 $('#q').oninput = fillStudents;
-$('#stu').onchange = function () { STU = (DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; compute(true); histRender(); roundHint(); killRender(); };
+$('#stu').onchange = function () { STU = (DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } compute(true); histRender(); roundHint(); killRender(); };
 
 /* ───────── 틀린 문제 모으기 ───────── */
+var AUTOD = false;
+function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function wrongSet() { return document.querySelector('input[name=wr]:checked').value === 'XT' ? 'XT' : 'X'; }
 function compute(selectAll) {
  ROWS = []; OTH = []; if (!STU) { render(); return; }
@@ -359,12 +361,13 @@ $('#tbl').onchange = function (e) {
 $('#allBtn').onclick = function () { ROWS.forEach(function (r) { r.its.forEach(function (it) { SEL[r.id + '|' + it.i] = 1; }); }); render(); };
 $('#noneBtn').onclick = function () { SEL = {}; render(); };
 document.querySelectorAll('input[name=wr]').forEach(function (x) { x.onchange = function () { compute(true); }; });
-$('#d1').onchange = $('#d2').onchange = function () { compute(true); };
+$('#d1').onchange = $('#d2').onchange = function () { AUTOD = false; compute(true); };
 $('#dedupe').onchange = render;
 $('#skipFixed').onchange = function () { compute(true); };
 document.querySelectorAll('[data-p]').forEach(function (b) {
  b.onclick = function () {
-  var n = +b.dataset.p, t = new Date(), f = function (d) { return d.toISOString().slice(0, 10); };
+  if (b.dataset.p === 't') { $('#d1').value = $('#d2').value = todayIso(); AUTOD = false; compute(true); return; }
+  AUTOD = false; var n = +b.dataset.p, t = new Date(), f = function (d) { return d.toISOString().slice(0, 10); };
   $('#d2').value = ''; if (!n) $('#d1').value = ''; else { t.setDate(t.getDate() - n); $('#d1').value = f(t); }
   compute(true);
  };
