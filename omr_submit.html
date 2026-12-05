@@ -394,7 +394,7 @@ function blobsIn(n,w,h,x0,y0,x1,y1,thr){var vis=new Uint8Array((x1-x0)*(y1-y0)),
  return out}
 function validBlob(b,w,h){var r=b.bw/b.bh;return r>.6&&r<1.7&&b.a/(b.bw*b.bh)>.7&&b.a>w*h*.00002&&b.a<w*h*.004}
 function findFid(n,w,h){var thr=80,rx=Math.round(w*.3),ry=Math.round(h*.3),R=[[0,0,rx,ry],[w-rx,0,w,ry],[w-rx,h-ry,w,h],[0,h-ry,rx,h]],cn=[[0,0],[w,0],[w,h],[0,h]],res=[];
- for(var k=0;k<4;k++){var bl=blobsIn(n,w,h,R[k][0],R[k][1],R[k][2],R[k][3],thr).filter(function(b){return validBlob(b,w,h)});
+ for(var k=0;k<4;k++){var bl=[];for(var ti=0;ti<4&&!bl.length;ti++){bl=blobsIn(n,w,h,R[k][0],R[k][1],R[k][2],R[k][3],[thr,110,140,170][ti]).filter(function(b){return validBlob(b,w,h)})}
   bl.sort(function(a,b){return Math.hypot(a.cx-cn[k][0],a.cy-cn[k][1])-Math.hypot(b.cx-cn[k][0],b.cy-cn[k][1])});if(!bl.length)throw new Error('모서리 표식을 찾지 못했어요 (사진 네 모서리의 검은 네모가 모두 보여야 해요)');
   var a=bl[0],pair=null;for(var j=1;j<bl.length;j++){var d=Math.hypot(bl[j].cx-a.cx,bl[j].cy-a.cy),s=Math.sqrt(a.a);if(d<s*3.4&&d>s*.9&&bl[j].a>a.a*.5&&bl[j].a<a.a*2){pair=bl[j];break}}
   res.push({x:pair?(a.cx+pair.cx)/2:a.cx,y:pair?(a.cy+pair.cy)/2:a.cy,pair:!!pair,s:Math.sqrt(a.a)})}
