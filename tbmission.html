@@ -623,6 +623,7 @@ async function saveOx(){
  if(!rows.length&&!wdn&&!esd.length){alert('바뀐 입력이 없어요');return}
  var j=rows.length?await ms('ox',{exam_id:S.ex.id,rows:rows}):{ok:true,n:0};
  if(!j||!j.ok){alert((j&&j.error)||'저장하지 못했어요');return}
+ if(String(S.ex.cls||'').indexOf('note:')===0&&S.ex.date!==ymd()&&rows.some(function(x){return x.ox&&/[OXT]/.test(x.ox)})){var dj=await ms('create',{id:S.ex.id,ac:S.ex.ac,name:S.ex.name,date:ymd(),cat:S.ex.cat,items:S.ex.items});if(dj&&dj.ok){S.ex.date=ymd();S.list.forEach(function(m){if(m.id===S.ex.id)m.date=S.ex.date})}}
  var nclr=rows.filter(function(x){return x.clear}).length;
  if(nclr&&j.cleared===undefined){alert('채점 지우기를 저장하려면 서버에 15_채점지우기_서버.sql 을 먼저 실행해 주세요');return}
  if(rows.some(function(x){return x.ns!==undefined})&&j.nsn===undefined){alert('미시작 표시를 저장하려면 서버에 18_미시작구분_서버.sql 을 먼저 실행해 주세요');return}
