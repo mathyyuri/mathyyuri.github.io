@@ -383,12 +383,14 @@
     return L.filter(function (r) { return isStaff() ? (!sid || r.sid === sid) : true; }).sort(function (a, b) { return a.k - b.k; });
   }
   function revPages(name, d) {
-    var L = revRows(d), out = [], i; if (!L.length) return out;
+    var L = revRows(d), out = [], i, E = d.es; if (!L.length) return out;
+    var tot = (E && E.graded) ? '<br>서술형 <b>' + E.total + ' / ' + E.mx + '점 (' + (E.mx ? Math.round(E.total / E.mx * 100) : 0) + '%)</b>' : '';
+    var sc = function (k) { return (E && E.graded && E.got[k - 1] != null && E.max[k - 1] != null) ? ' · <span style="font-weight:600">' + E.got[k - 1] + ' / ' + E.max[k - 1] + '점</span>' : ''; };
     for (i = 0; i < L.length; i += 2) {
       var part = L.slice(i, i + 2);
       out.push('<section class="rp pg">' + hdr(name, '서술형 첨삭', true, d) + exbar(d) +
-        '<div class="rp-note" style="margin-top:1mm">선생님이 서술형 답안을 줄마다 살펴본 첨삭이에요. <b>초록 체크</b>는 맞게 쓴 줄, <b>주황 X·번호</b>는 고칠 곳이고, 아래 <b>‘이렇게 쓰면 만점’</b>의 모범 풀이와 비교해 다음에는 끝까지 써 봐요.</div>' +
-        '<div class="rp-rvs">' + part.map(function (r) { return '<div class="rp-rv"><div class="rp-rvn">서술형 ' + r.k + '번 첨삭</div><img class="rp-rvimg" alt="서술형 ' + r.k + '번 첨삭" data-ex="' + d.it.m.id + '" data-sid="' + esc(r.sid) + '" data-k="' + r.k + '"></div>'; }).join('') + '</div>' +
+        '<div class="rp-note" style="margin-top:1mm">선생님이 서술형 답안을 줄마다 살펴본 첨삭이에요. <b>초록 체크</b>는 맞게 쓴 줄, <b>주황 X·번호</b>는 고칠 곳이고, 아래 <b>‘이렇게 쓰면 만점’</b>의 모범 풀이와 비교해 다음에는 끝까지 써 봐요.' + tot + '</div>' +
+        '<div class="rp-rvs">' + part.map(function (r) { return '<div class="rp-rv"><div class="rp-rvn">서술형 ' + r.k + '번 첨삭' + sc(r.k) + '</div><img class="rp-rvimg" alt="서술형 ' + r.k + '번 첨삭" data-ex="' + d.it.m.id + '" data-sid="' + esc(r.sid) + '" data-k="' + r.k + '"></div>'; }).join('') + '</div>' +
         '<div class="rp-ft">첨삭 이미지는 선생님이 학생별로 올린 자료예요. 서술형은 정답만큼 <b>풀이 과정</b>이 점수가 돼요.</div></section>');
     }
     return out;
@@ -545,7 +547,7 @@
   }
   function pagesHtml(name, key, d) {
     var w = function (x) { return x ? '<div class="pgw">' + x + '</div>' : ''; }, h = '', m = V.mode;
-    if (m !== 'cum') { h += w(pageHtml(name, key, d)) + w(page2Html(name, key, d)) + w(page3Html(name, key, d)); if (d.kind === '과제') h += w(cmpPage(name, key, d)); if (d.es && d.es.has && d.es.graded) h += w(essPage(name, d)); revPages(name, d).forEach(function (x) { h += w(x); }); }
+    if (m !== 'cum') { h += w(pageHtml(name, key, d)) + w(page2Html(name, key, d)) + w(page3Html(name, key, d)); if (d.kind === '과제') h += w(cmpPage(name, key, d)); var rvp = revPages(name, d); if (d.es && d.es.has && d.es.graded && !rvp.length) h += w(essPage(name, d)); rvp.forEach(function (x) { h += w(x); }); }
     if (m !== 'ex') cumPages(name, key, d).forEach(function (x) { h += w(x); });
     return h;
   }
