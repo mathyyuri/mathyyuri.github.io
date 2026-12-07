@@ -502,7 +502,7 @@ function histRender() {
  var list = all.filter(function (h) { return !only || h.sid === only; }).slice().reverse();
  var h = '';
  list.forEach(function (x) {
-  h += '<tr class="exr"><td><input type="checkbox" data-h="' + esc(x.id) + '"' + (HSEL[x.id] ? ' checked' : '') + '></td><td><b>' + esc(x.name) + '</b><span class="badge">' + esc(x.cls || '') + '</span></td><td><b>' + (x.est ? '약 ' : '') + x.round + '회차</b>' + (x.est ? '<span class="badge">복원</span>' : '') + '</td><td>' + esc(x.date) + '</td><td>' + x.n + '문항</td><td class="muted">' + esc(x.per || '') + '</td><td>' + gradeCell(x) + '<br><span class="tog" data-rb="' + esc(x.id) + '" title="서버에 저장된 이 회차의 채점용 미션에서 문제를 다시 가져와 노트를 새로 만들어요">노트 다시 받기</span></td></tr>';
+  h += '<tr class="exr"><td><input type="checkbox" data-h="' + esc(x.id) + '"' + (HSEL[x.id] ? ' checked' : '') + '></td><td><b>' + esc(x.name) + '</b><span class="badge">' + esc(x.cls || '') + '</span></td><td><b>' + (x.est ? '약 ' : '') + x.round + '회차</b>' + (x.est ? '<span class="badge">복원</span>' : '') + '</td><td>' + esc(x.date) + '</td><td>' + x.n + '문항</td><td class="muted">' + esc(x.per || '') + '</td><td>' + gradeCell(x) + '<br><span class="tog" data-rb="' + esc(x.id) + '" title="서버에 저장된 이 회차의 채점용 미션에서 문제를 다시 가져와 노트를 새로 만들어요">노트 다시 받기</span>' + (x.mid ? ' <span class="tog" data-sy="' + esc(x.id) + '" title="노트에서 문제를 지우거나 순서를 바꿨을 때, 서버 채점용 미션의 문항을 지금 노트 그대로 맞춰요">채점 문항 맞추기</span>' : '') + '</td></tr>';
  });
  $('#htbl tbody').innerHTML = h;
  $('#hEmpty').textContent = list.length ? ('기록 ' + list.length + '건' + (only ? ' (이 학생)' : '')) : (all.length ? '이 학생의 기록이 없어요' : '아직 이 컴퓨터에서 만든 기록이 없어요. 지금부터 만드는 노트부터 쌓여요.');
@@ -511,6 +511,35 @@ function histRender() {
 }
 $('#htbl').onchange = function (e) { var t = e.target; if (!t.dataset.h) return; if (t.checked) HSEL[t.dataset.h] = 1; else delete HSEL[t.dataset.h]; histRender(); };
 $('#hOnlyStu').onchange = histRender;
+$('#htbl').addEventListener('click', async function (e) {         // [채점 문항 맞추기]: 노트에서 문제를 지우거나 옮긴 뒤, 서버 채점용 미션을 지금 노트의 문제·번호 순서 그대로 다시 올려요
+ var b = e.target.closest && e.target.closest('[data-sy]'); if (!b || b.dataset.busy) return;
+ var x = histLoad().filter(function (h) { return h.id === b.dataset.sy; })[0]; if (!x) return;
+ if (!tok || !DATA) { alert('먼저 위에서 비밀번호로 연결해 주세요'); return; }
+ var ex = (DATA.exams || []).filter(function (t) { return t.id === x.mid; })[0];
+ if (!ex || !ex.items || !ex.items.length) { alert('서버에서 이 회차의 채점용 미션을 찾지 못했어요. 위에서 [새로고침]한 뒤 다시 눌러 주세요.'); return; }
+ var S = null; try { S = JSON.parse(localStorage.getItem(x.id) || 'null'); } catch (er) { }
+ if (!S || !S.mk) { alert('이 노트의 고친 내용이 이 컴퓨터에 없어요.\n노트를 만들고 고친 그 컴퓨터·그 브라우저에서 눌러 주세요.'); return; }
+ var items = [], skipped = 0, bad = 0;
+ S.mk.forEach(function (g) {
+  (g.uids || []).forEach(function (u) {
+   var m = /^N(\d+)$/.exec(u), it = m ? ex.items[+m[1] - 1] : null;
+   if (!it) { skipped++; return; }                                  // 노트에서 직접 추가한 문제 등 (서버 문제 연결 없음)
+   items.push({ unit: it.unit || '오답', sub: it.sub || '오답', typ: it.typ || '', src: it.src || '', h: it.h || '', pts: it.pts || 1 }); if (!it.h) bad++;
+  });
+ });
+ if (!items.length) { alert('노트에서 문제를 찾지 못했어요.'); return; }
+ if (items.length === ex.items.length && items.every(function (it, i) { return it.h === (ex.items[i] || {}).h; })) { alert('서버 채점 문항(' + items.length + '문항)이 이미 노트와 똑같아요. 맞출 것이 없어요.'); return; }
+ var done = Object.keys(ex.ox || {}).filter(function (k) { return /[OXT]/.test(String(ex.ox[k] || '')); }).length;
+ if (!confirm('"' + ex.n + '"\n서버 채점 문항 ' + ex.items.length + '개 → 지금 노트 ' + items.length + '개로 맞출까요?\n(노트에 보이는 번호 1~' + items.length + '번 그대로 채점할 수 있게 돼요)' + (done ? '\n\n※ 이미 채점한 기록이 ' + done + '명 있어요. 번호가 달라져서 채점 결과가 어긋날 수 있으니, 채점 전이면 괜찮고 채점 후면 다시 채점해야 해요.' : '') + (skipped ? '\n※ 서버 문제와 연결되지 않은 ' + skipped + '개(직접 추가한 문제)는 빠져요.' : '') + (bad ? '\n※ 문제 연결이 없는 ' + bad + '개는 채점은 되지만 문제 보기는 안 돼요.' : ''))) return;
+ b.dataset.busy = '1'; var old = b.textContent; b.textContent = '맞추는 중…';
+ var args = { id: ex.id, ac: x.ac || ex.ac || 'ds', cls: 'note:' + x.sid, name: ex.n, short: ex.short || '오답', cat: ex.cat || '오답미션', date: ex.date || new Date().toISOString().slice(0, 10), items: items };
+ var j = await ms('create', args);
+ b.dataset.busy = ''; b.textContent = old;
+ if (!j || !j.ok) { alert('맞추지 못했어요: ' + ((j && j.error) || '')); return; }
+ var all = histLoad(); all.forEach(function (h) { if (h.id === x.id) h.n = items.length; }); histSave(all);
+ await refreshData(false); histRender();
+ alert('서버 채점 문항을 ' + items.length + '개로 맞췄어요. 이제 [채점하기]에서 1~' + items.length + '번으로 채점하세요.');
+});
 $('#htbl').addEventListener('click', function (e) {              // [노트 다시 받기]: 서버의 이 회차 채점용 미션에서 문제를 다시 가져와 같은 노트를 새로 만들어요
  var b = e.target.closest && e.target.closest('[data-rb]'); if (!b) return;
  var x = histLoad().filter(function (h) { return h.id === b.dataset.rb; })[0]; if (!x) return;
