@@ -106,7 +106,27 @@
   }
 
   /* ───── 정오표 입력 화면: 틀린 문항 원인 상자 ───── */
-  function wrongList(k) { var a = []; (S.G[k] || []).forEach(function (c, i) { if (c === 'X' || c === 'T') a.push({ no: i + 1, c: c }); }); return a; }
+  /* 서술형: 번호 1001~ (= 서술형 1번~). 만점보다 낮으면 ✕, 오답 완료를 눌렀으면 △ (정오표와 같은 기준) */
+  function essWrong(k) {
+    var a = [];
+    if (typeof S === 'undefined' || !S.ES || !S.ES.max) return a;
+    var typed = S.ESV && S.ESV[k] !== undefined ? S.ESV[k] : null;
+    var cur = typed || (S.ES.cur && S.ES.cur[k]) || [], fix = (S.ES.fix && S.ES.fix[k]) || [];
+    var graded = typed ? typed.some(function (v) { return String(v).trim() !== '' && !isNaN(+v); }) : (S.ES.tot && S.ES.tot[k] != null);
+    if (!graded) return a;
+    S.ES.max.forEach(function (m, j) {
+      var v = cur[j]; if (v == null || String(v).trim() === '' || isNaN(+v)) return;
+      if (+v < m) a.push({ no: 1001 + j, c: fix[j] ? 'T' : 'X' });
+    });
+    return a;
+  }
+  function chOf(k, no) {
+    if (no > 1000) { var e = essWrong(k).filter(function (x) { return x.no === no; })[0]; return e ? e.c : ''; }
+    return (S.G && S.G[k] || [])[no - 1];
+  }
+  function noLbl(no) { return no > 1000 ? '서술형 ' + (no - 1000) + '번' : no + '번'; }
+  function unitOf(no) { return no > 1000 ? '서술형' : (((S.ex && S.ex.items) || [])[no - 1] || {}).unit || ''; }
+  function wrongList(k) { var a = []; (S.G[k] || []).forEach(function (c, i) { if (c === 'X' || c === 'T') a.push({ no: i + 1, c: c }); }); return a.concat(essWrong(k)); }
   function missing(k) { var n = 0; wrongList(k).forEach(function (x) { if (x.c === 'X' && !cur(k, x.no)) n++; }); return n; }
   function missingAll() {
     if (!S.G) return 0; var n = 0; Object.keys(S.G).forEach(function (k) { n += missing(k); }); return n;
@@ -121,8 +141,7 @@
       var m = missing(r.k); tot += m;
       h += '<div style="margin:10px 0"><div class="row" style="gap:8px"><b>' + esc(r.name) + '</b>' + badge(r.cls) + (m ? '<span class="tag hard">원인 미체크 ' + m + '개</span>' : '<span class="tag" style="background:#eaf6ee;color:#2d6a43">모두 체크 ✓</span>') + '</div>' +
         L.map(function (x) {
-          var it = (S.ex.items || [])[x.no - 1] || {};
-          return '<div class="wrow"><span class="no">' + x.no + '번 ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '<small style="color:#b76e79">✕</small>') + '</span><span class="un">' + esc(it.unit || '') + '</span>' + chips(r.k, x.no, 'in', x.c === 'X') + '</div>';
+          return '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '<small style="color:#b76e79">✕</small>') + '</span><span class="un">' + esc(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'in', x.c === 'X') + '</div>';
         }).join('') + '</div>';
     });
     var head = '<div class="muted sm" style="margin-bottom:6px"><b>틀린(✕) 문제마다 왜 틀렸는지 1개를 꼭 골라 주세요.</b> 고른 뒤 위쪽 <b>저장</b>을 누르면 정오표와 함께 저장돼요. (△ 는 선택)</div>';
@@ -147,7 +166,7 @@
       var c = S.W[sid] || {}, o = S.W0[sid] || {}, rows = [], seen = {};
       Object.keys(c).concat(Object.keys(o)).forEach(function (no) {
         if (seen[no]) return; seen[no] = 1;
-        var ch = (S.G[sid] || [])[no - 1], v = c[no], ov = o[no];
+        var ch = chOf(sid, +no), v = c[no], ov = o[no];
         if (v) {
           if (ch !== 'X' && ch !== 'T') return;
           if (!ov || ov.c !== v.c || (ov.sub || null) !== (v.sub || null)) rows.push({ no: +no, c: v.c, sub: v.sub || '' });
@@ -174,6 +193,7 @@
   function myInner(r) {
     var rows = [], miss = 0;
     String(r.ox || '').split('').forEach(function (c, i) { if (c === 'X' || c === 'T') rows.push({ no: i + 1, c: c }); });
+    essWrong(r.k).forEach(function (x) { rows.push(x); });
     rows.forEach(function (x) { if (x.c === 'X' && !cur(r.k, x.no)) miss++; });
     var h = '<h3 style="margin-top:0">틀린 문제, 왜 틀렸나요? <span class="tag hard">꼭 체크</span></h3>';
     if (!rows.length) return h + '<div class="empty">틀린 문제가 없어요 🎉</div>';
@@ -182,8 +202,7 @@
     else if (S.Wmsg === 'ok') h += miss ? '<div class="wwarn">⚠ 아직 안 고른 문제가 <b>' + miss + '개</b> 있어요.</div>' : '<div class="wok">✓ 모두 체크했어요!</div>';
     h += legend();
     rows.forEach(function (x) {
-      var it = (S.ex.items || [])[x.no - 1] || {};
-      h += '<div class="wrow"><span class="no">' + x.no + '번 ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '') + '</span><span class="un">' + esc2(it.unit || '') + '</span>' + chips(r.k, x.no, 'my', x.c === 'X') + '</div>';
+      h += '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '') + '</span><span class="un">' + esc2(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'my', x.c === 'X') + '</div>';
     });
     return h;
   }
@@ -200,6 +219,12 @@
       W5.map(function (w) { return '<span style="margin-left:2.2mm;white-space:nowrap">□ ' + CIRC.charAt(w.n - 1) + ' ' + w.nm + '</span>'; }).join('') +
       '<span style="margin-left:2.2mm;color:#7d7364;white-space:nowrap">(⑤ 는 □ 해설 보면 이해 □ 해설 봐도 모름)</span></div>';
   };
+
+  var essTimer = null;
+  document.addEventListener('input', function (ev) {
+    var t = ev.target; if (!t || !t.getAttribute || !t.getAttribute('data-es')) return;
+    clearTimeout(essTimer); essTimer = setTimeout(function () { if (S.view === 'input') paint(); }, 500);
+  });
 
   /* ───── 칩 누르기 ───── */
   document.addEventListener('click', function (ev) {
@@ -293,7 +318,7 @@
     if (!items || !items.length) return '<div class="muted sm">이 기간에 틀린 문제가 없어요.</div>';
     return '<table class="wtb"><tr><th>날짜</th><th>미션</th><th>번호</th><th>단원</th><th>이유</th></tr>' + items.map(function (x) {
       var w = x.c ? W5[x.c - 1] : null;
-      return '<tr><td>' + esc2(String(x.d).slice(5).replace('-', '/')) + '</td><td class="l"><a href="#" data-w="item" data-id="' + esc2(x.eid) + '" style="color:var(--navy,#17284d)">' + esc2(x.name) + '</a></td><td><b>' + x.no + '</b>' + (x.ch === 'T' ? ' <small style="color:#b7791f">△</small>' : '') + '</td><td class="l sm">' + esc2(x.unit || '') + '</td><td>' +
+      return '<tr><td>' + esc2(String(x.d).slice(5).replace('-', '/')) + '</td><td class="l"><a href="#" data-w="item" data-id="' + esc2(x.eid) + '" style="color:var(--navy,#17284d)">' + esc2(x.name) + '</a></td><td><b>' + (x.no > 1000 ? '서술형 ' + (x.no - 1000) : x.no) + '</b>' + (x.ch === 'T' ? ' <small style="color:#b7791f">△</small>' : '') + '</td><td class="l sm">' + esc2(x.unit || '') + '</td><td>' +
         (w ? '<span style="color:' + w.col + ';font-weight:700">' + CIRC.charAt(x.c - 1) + ' ' + w.nm + '</span>' + (x.c === 5 && x.sub ? ' <small class="muted">(' + SUB[x.sub] + ')</small>' : '') : (x.ch === 'X' ? '<span class="tag hard">미체크</span>' : '<span class="muted">-</span>')) + '</td></tr>';
     }).join('') + '</table>' + (items.length >= 80 ? '<div class="muted sm" style="margin-top:4px">최근 80개까지만 보여요.</div>' : '');
   }
