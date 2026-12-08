@@ -15,9 +15,17 @@ self.addEventListener('fetch', e => {
   }).catch(() => caches.match(r).then(x => x || new Response('인터넷에 연결되어 있지 않아요. 연결을 확인하고 다시 열어 주세요.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))));
 });
 
+/* 알림 주소(url)에 ?go=msg&k=<학생:종류>&m=<메시지번호> 가 들어 있으면 그 대화·그 메시지로 바로 가요.
+   (서버가 보내는 url 안에 넣어 두었기 때문에 알림 보내는 함수(Edge Function)는 고치지 않아도 돼요.) */
+function parseUrl(u) {
+  try { const x = new URL(u || '/', self.location.origin); return { go: x.searchParams.get('go') || '', k: x.searchParams.get('k') || '', m: x.searchParams.get('m') || '' }; }
+  catch (_) { return { go: '', k: '', m: '' }; }
+}
 /* 알림 내용으로 눌렀을 때 열 화면을 정해요: 메시지 / 지시사항 / 소식 (앱 안 탭 이름) */
 function goOf(d) {
   if (d.go) return d.go;
+  const p = parseUrl(d.url);
+  if (p.go) return p.go;
   const t = String(d.title || '');
   if (/지시사항/.test(t)) return 'todo';
   if (/메시지/.test(t)) return 'msg';
@@ -27,24 +35,30 @@ function goOf(d) {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (_) { d = { title: 'MATHY YURI', body: e.data ? e.data.text() : '' }; }
+  const p = parseUrl(d.url);
   e.waitUntil(self.registration.showNotification(d.title || 'MATHY YURI', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || '/', go: goOf(d) }, tag: d.tag || undefined
+    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png',
+    data: { url: d.url || '/', go: goOf(d), k: p.k, m: p.m }, tag: d.tag || undefined
   }));
 });
 self.addEventListener('notificationclick', e => {
-  e.notification.close();
+  e.notification.close();   // 누른 알림은 목록에서 사라져요
   const data = e.notification.data || {};
-  const go = data.go || '';
-  const url = go ? '/?go=' + go : (data.url || '/');
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+  const go = data.go || '', k = data.k || '', m = data.m || '';
+  let url = data.url || '/';
+  if (go && !/[?&]go=/.test(url)) url = '/?go=' + encodeURIComponent(go);
+  e.waitUntil((async () => {
+    // 같은 대화에서 쌓인 다른 알림도 함께 지워요 (그 대화를 열어서 이미 다 보게 되니까요)
+    if (k) { try { (await self.registration.getNotifications()).forEach(n => { if (n.data && n.data.k === k) n.close(); }); } catch (_) {} }
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {
       if ('focus' in c) {
-        if (go) { try { c.postMessage({ type: 'go', go }); } catch (_) {} }
+        if (go) { try { c.postMessage({ type: 'go', go, k, m }); } catch (_) {} }
         return c.focus();
       }
     }
     return clients.openWindow(url);
-  }));
+  })());
 });
 
 /* ── 알림 주소가 만료돼 바뀌었을 때(로그인이 풀려 있어도) 자동으로 서버에 이어 주기 ── */

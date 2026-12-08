@@ -234,6 +234,34 @@ select.sel{border:1px solid var(--line);border-radius:20px;padding:9px 14px;back
 .b.you{align-self:flex-start;background:var(--bg2);border-bottom-left-radius:6px}
 .b small{display:block;opacity:.6;font-size:11px;margin-top:2px}
 .chat .in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+/* 메시지 사진 묶음(앨범) · 크게 보기 · 첨부 미리보기 · 알림 카드 */
+.alb{display:grid;gap:3px;margin-top:6px;border-radius:12px;overflow:hidden;width:264px;max-width:100%}
+.alb.n1{grid-template-columns:1fr}.alb.n2,.alb.n4{grid-template-columns:1fr 1fr}.alb.n3,.alb.n5,.alb.n6{grid-template-columns:1fr 1fr 1fr}
+.alb .ph{position:relative;aspect-ratio:1/1;background:var(--bg2,#eee);overflow:hidden;cursor:zoom-in}
+.alb.n1 .ph{aspect-ratio:auto;min-height:80px}
+.alb .ph img.mimg{margin:0;width:100%;height:100%;max-width:none;min-height:0;object-fit:cover;border-radius:0;display:block}
+.alb.n1 .ph img.mimg{height:auto;max-height:340px;object-fit:contain}
+.alb .albm{position:absolute;inset:0;background:rgba(0,0,0,.52);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.albc{display:inline-block;font-size:11px;opacity:.65;margin-top:3px}
+#lb{position:fixed;inset:0;z-index:10000;background:rgb(10,12,18);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+#lb .lbt{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));color:#fff}
+#lb .lbc{flex:1;font-size:15px;font-weight:700;letter-spacing:.02em}
+#lb .lbb{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit}
+#lb .lbb.dl{background:#fff;color:#17284d;border-color:#fff;font-weight:700}
+#lb .lbs{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden;touch-action:pan-y pinch-zoom}
+#lb .lbs img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#lb .lbw{position:absolute;color:#fff;opacity:.8;font-size:14px;pointer-events:none}
+#lb .lbn{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+#lb .lbn.p{left:10px}#lb .lbn.x{right:10px}
+#lb .lbf{color:#fff;opacity:.7;font-size:12px;text-align:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.attt{position:relative;display:inline-block;margin:0 8px 8px 0;vertical-align:top}
+.attt img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.attt button{position:absolute;top:-6px;right:-6px;border:0;background:#17284d;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;padding:0;cursor:pointer;font-size:13px}
+.chat .in .inb{display:contents}.chat .in .inb .btn{white-space:nowrap}@media(max-width:700px){.chat .in{flex-wrap:wrap}.chat .in .inb{display:flex;gap:6px;flex:0 0 100%}.chat .in textarea.mta{flex:1 1 0}}
+.b.hit{box-shadow:0 0 0 3px var(--acc,#c9856b)}.b.hitn{animation:bhit 1.6s ease-out}
+@keyframes bhit{0%,35%{box-shadow:0 0 0 7px var(--acc,#c9856b)}100%{box-shadow:0 0 0 3px var(--acc,#c9856b)}}
+.nfc .nfi{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-top:1px solid var(--line);padding:11px 2px;cursor:pointer;font:inherit;color:inherit}
+.nfc .nfi:first-of-type{border-top:0}.nfc .nfi .av{flex:none}.nfc .nfi .tx{flex:1;min-width:0}.nfc .nfi .tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat .in textarea.mta{flex:1;border:1px solid var(--line);border-radius:20px;padding:11px 18px;min-width:0;background:#fff;font:inherit;line-height:1.5;resize:none;max-height:160px;overflow-y:auto;display:block}
 .chat .in{align-items:flex-end}
 .chat .in input{flex:1;border:1px solid var(--line);border-radius:24px;padding:11px 18px;min-width:0;background:#fff}
@@ -541,7 +569,7 @@ function render(y){
  if(!S.uid){document.body.dataset.ac=S.L.ac||'';renderLogin();}
  else{document.body.dataset.ac=inMc()?'mc':curAc();renderMain();}
  window.scrollTo(0,keep);
- setTimeout(loadImages,0);setTimeout(loadMsgFiles,0);setTimeout(loadPostMedia,0);setTimeout(loadReacts,0);paintViewBar();setTimeout(()=>{if(typeof shopAfter==='function')shopAfter();if(typeof sinfoAfter==='function')sinfoAfter();if(typeof mcAfter==='function')mcAfter();},0);
+ setTimeout(loadImages,0);setTimeout(loadMsgFiles,0);setTimeout(msgAfter,0);setTimeout(loadPostMedia,0);setTimeout(loadReacts,0);paintViewBar();setTimeout(()=>{if(typeof shopAfter==='function')shopAfter();if(typeof sinfoAfter==='function')sinfoAfter();if(typeof mcAfter==='function')mcAfter();},0);
 }
 function saveSession(){}
 
@@ -665,7 +693,7 @@ function recentCard(){
 }
 function vHome(){if(!isStaff())return vHomeStu();if(isDir())return vHomeDir();
  const u=me(),st=stuOf(),a=AC[curAc()],staff=isStaff();
- let h=seasonHero()+seasonTimeline()+recentCard()+landingExtras()+'<div class="grid g3">';
+ let h=msgNotifCard()+seasonHero()+seasonTimeline()+recentCard()+landingExtras()+'<div class="grid g3">';
  const ev=upcoming(5);
  h+='<div class="card"><h3>오늘·다가오는 일정<button class="more" data-a="tab" data-v="lesson">스케줄 ›</button></h3>'+(ev.length?ev.map(x=>'<div class="li"><div class="tm">'+(x.ds===TODAY?'오늘':x.ds.slice(5).replace('-','/'))+'</div><div class="tx"><b>'+esc(x.e.n)+'</b><div class="muted sm">'+(x.e.time||'종일')+(x.e.kind==='클리닉'?' · 클리닉':'')+'</div></div></div>').join(''):'<div class="empty">예정된 일정이 없어요</div>')+'</div>';
  const pins=DB.posts.filter(p=>postVis(p)).sort((a,b)=>(b.pin||0)-(a.pin||0)||b.ts.localeCompare(a.ts)).slice(0,3);
@@ -1061,8 +1089,8 @@ function chatHtml(key,title,subt){
  const a=DB.msgs[key]||[],[sid,k]=key.split(':'),s=U[sid],staff=isStaff();
  const mark=staff?'rdS':'rdU';let ch=false;a.forEach(m=>{if((staff&&m.f==='u'&&!m.rdS)||(!staff&&m.f==='s'&&!m.rdU)){m[mark]=true;ch=true;}});if(ch)markMsg(key);
  return '<div class="chat"><div class="hh">'+(staff?'<button class="btn sm3 gh back" data-a="thread" data-v="">‹</button>'+esc(s.name)+(k==='parent'?' 학부모':'')+' <span class="muted sm" style="font-weight:500">'+s.cls+'</span>'+delAllBtn(sid,k):esc(title)+' <span class="muted sm" style="font-weight:500">'+subt+'</span>')+'</div>'+
- '<div class="msgs" id="msgs">'+(a.length?a.map(m=>{const mine=staff?m.f==='s':m.f==='u';return '<div class="b '+(mine?'me':'you')+'">'+nl(m.t)+attHtml(m)+(m.id?rxHtml('msg',m.id):'')+'<small>'+(m.f==='s'?'선생님':(k==='parent'?'학부모':'학생'))+' · '+fmtTs(m.ts)+msgDelBtn(m)+'</small></div>';}).join(''):'<div class="empty">아직 대화가 없어요</div>')+'</div>'+
- '<div id="attbar">'+attBar()+'</div><div class="in"><button class="btn sm3 gh" type="button" data-a="attpick">첨부</button><button class="btn sm3 gh" type="button" data-a="emo" data-t="min">이모티콘</button><textarea id="min" rows="1" class="mta" placeholder="메시지 입력 (Shift+Enter 줄바꿈 · 사진·파일은 끌어다 놓거나 붙여넣기)" data-enter="send" data-key="'+key+'"></textarea><button class="btn" data-a="send" data-key="'+key+'">보내기</button></div></div>';
+ '<div class="msgs" id="msgs">'+(a.length?a.map(m=>{const mine=staff?m.f==='s':m.f==='u';return '<div class="b '+(mine?'me':'you')+'"'+(m.id?' data-mid="'+m.id+'"':'')+'>'+nl(m.t)+attHtml(m,key)+(m.id?rxHtml('msg',m.id):'')+'<small>'+(m.f==='s'?'선생님':(k==='parent'?'학부모':'학생'))+' · '+fmtTs(m.ts)+msgDelBtn(m)+'</small></div>';}).join(''):'<div class="empty">아직 대화가 없어요</div>')+'</div>'+
+ '<div id="attbar">'+attBar()+'</div><div class="in"><div class="inb"><button class="btn sm3 gh" type="button" data-a="attpick" data-k="img">사진</button><button class="btn sm3 gh" type="button" data-a="attpick">파일</button><button class="btn sm3 gh" type="button" data-a="emo" data-t="min">이모티콘</button></div><textarea id="min" rows="1" class="mta" placeholder="메시지 입력 (Shift+Enter 줄바꿈 · 사진·파일은 끌어다 놓거나 붙여넣기)" data-enter="send" data-key="'+key+'"></textarea><button class="btn" data-a="send" data-key="'+key+'">보내기</button></div></div>';
 }
 
 function cutWhite(cv){
@@ -1805,19 +1833,20 @@ function pushBar(){
 }
 function pushBarOff(){const b=document.getElementById('pushbar');if(b)b.remove();}
 /* 알림을 눌러 앱을 열면 그 화면(소식·메시지·지시사항)으로 */
-function handleGo(go){
+function handleGo(go,k,m){
  if(!go||!S.uid)return;
- try{const q=new URLSearchParams(location.search);if(q.has('go')){q.delete('go');const qs=q.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:''));}}catch(e){}
+ try{const q=new URLSearchParams(location.search);if(q.has('go')||q.has('k')||q.has('m')){q.delete('go');q.delete('k');q.delete('m');const qs=q.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:''));}}catch(e){}
+ if(go==='msg'&&k){openMsg(k,m);return;}   // 알림에 대화·메시지 번호가 들어 있으면 그 메시지로 바로
  if(typeof tabsNow==='function'&&tabsNow().some(x=>x[0]===go)){S.tab=go;S.thread=null;render(0);}
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='go')handleGo(e.data.go);});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='go')handleGo(e.data.go,e.data.k,e.data.m);});
 function afterLogin(){
  if(!TOKEN||!S.uid||(typeof VIEW!=='undefined'&&VIEW))return;
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}   // 폰이 저장소를 함부로 지우지 않도록 요청
  sessRefresh();pushAuto();setTimeout(pushBar,2500);
- try{handleGo(new URLSearchParams(location.search).get('go'));}catch(e){}
+ try{const q=new URLSearchParams(location.search);handleGo(q.get('go'),q.get('k'),q.get('m'));}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&S.uid){sessRefresh();pushAuto();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&S.uid){sessRefresh();pushAuto();if(S.tab==='msg')notifClear();}});
 function localLogout(){
  TOKEN=null;TODO=undefined;PR=undefined;TODOD=null;TODOE=null;ATD=undefined;ATDR={};ATDD=null;ATDC='';PRF={cls:'',only:false};tokClear();S.uid=null;S.L={ac:null,role:null};TOOLS=undefined;TOOLS_BUSY=false;MS=null;MS_BUSY=false;RMS=null;RMSG={};RME=null;RDRAFT={};S.room=null;PUSH_ON=undefined;SH=undefined;SHB=false;RP=undefined;RPK=null;RPB=false;pushBarOff();render(0);
 }
@@ -2089,11 +2118,11 @@ function missionStatusCard(){
    return '<tr data-a="tab" data-v="mission" style="cursor:pointer"><td style="text-align:left"><b>'+esc(it.ex.name)+'</b><div class="muted sm">'+esc(String(it.ex.date).slice(5).replace('-','/'))+' · '+esc(msCatOf(it))+'</div></td><td>'+(st.n?st.n+'명':'-')+'</td><td>'+(st.avg==null?'-':Math.round(st.avg*10)/10)+'</td><td>'+(st.n?'<div class="bar"><i style="width:'+Math.round(st.cl*100/st.n)+'%"></i></div><span class="sm">'+st.cl+' / '+st.n+'</span>':'-')+'</td><td>'+(ns?'<span class="nsb">'+ns+'명</span>':'-')+'</td><td>'+(nr?'<span class="nrb">'+nr+'명</span>':'-')+'</td></tr>';}).join('')+'</table></div></div>';
 }
 function vHomeDir(){
- return '<div class="hgrid" style="margin-top:6px"><div>'+newsCard()+missionStatusCard()+'</div><aside class="hside">'+sideCal()+'</aside></div>';
+ return msgNotifCard()+'<div class="hgrid" style="margin-top:6px"><div>'+newsCard()+missionStatusCard()+'</div><aside class="hside">'+sideCal()+'</aside></div>';
 }
 function vHomeStu(){
  shEnsure();
- return pvBanner()+seasonHero()+seasonTimeline()+'<div class="hgrid"><div>'+newsCard()+noteCard()+cumChart()+clearCard()+landingExtras(true)+'</div><aside class="hside">'+sideCal()+'</aside></div>';
+ return pvBanner()+msgNotifCard()+seasonHero()+seasonTimeline()+'<div class="hgrid"><div>'+newsCard()+noteCard()+cumChart()+clearCard()+landingExtras(true)+'</div><aside class="hside">'+sideCal()+'</aside></div>';
 }
 /* ── 선생님: 학생별 한마디 쓰기 (직접 쓰거나 자동 작성) ── */
 async function openNote(sid){
@@ -2361,7 +2390,8 @@ document.addEventListener('click',async e=>{
  case 'newmission':openNewMission();break;
  case 'msave':{const tt=$('#nt').value.trim();if(!tt){toast('제목을 입력하세요');return;}const k=$('#nk').value;const j=await mut('mission_create',{ac:curAc(),cls:$('#nc').value,kind:k,title:tt,desc:$('#nd').value,due:$('#ndu').value},{render:false});if(j&&j.ok){closeModal();S.sub.mission=k;render();toast('미션을 추가했어요');}break;}
  case 'thread':S.thread=v||null;ATT=[];render(0);break;
- case 'attpick':FIN.click();break;
+ case 'gomsg':await openMsg(t.dataset.k,t.dataset.m);break;
+ case 'attpick':(t.dataset.k==='img'?PFIN:FIN).click();break;
  case 'attdel':ATT.splice(+t.dataset.i,1);{const b=$('#attbar');if(b)b.innerHTML=attBar();}break;
  case 'dlfile':{const j=await fileApi(t.dataset.fid);if(!j||!j.ok){toast((j&&j.error)||'파일을 받지 못했어요');break;}const a=document.createElement('a');a.href=dataBlobUrl(j.data);a.download=t.dataset.n||j.name;document.body.appendChild(a);a.click();a.remove();break;}
  case 'send':await sendMsg(t.dataset.key);break;
@@ -2793,39 +2823,51 @@ function vPastVideos(){
 }
 
 /* ── 메시지: 사진 · 파일 (끌어다 놓기 · 붙여넣기 · 첨부 버튼) ── */
-let ATT=[];const MIMG={};
+let ATT=[];const MIMG={};const ATT_MAX=10;
 const FILE_URL=API_URL.replace('ac_api','ac_file');
 const FIN=document.createElement('input');FIN.type='file';FIN.multiple=true;FIN.style.display='none';FIN.accept='.jpg,.jpeg,.png,.gif,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.zip';
 document.body.appendChild(FIN);FIN.onchange=()=>{addFiles(FIN.files);FIN.value='';};
+const PFIN=document.createElement('input');PFIN.type='file';PFIN.multiple=true;PFIN.accept='image/*';PFIN.style.display='none';document.body.appendChild(PFIN);PFIN.onchange=()=>{addFiles(PFIN.files);PFIN.value='';};   // [사진] 버튼: 사진첩에서 여러 장 한꺼번에
 function fmtSize(n){return n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';}
-function attBar(){return ATT.map((a,i)=>'<span class="attc">'+esc(a.name)+' <small>'+fmtSize(a.size)+'</small><button type="button" data-a="attdel" data-i="'+i+'">×</button></span>').join('');}
-function attHtml(m){
+function attBar(){
+ if(!ATT.length)return '';
+ const th=ATT.map((a,i)=>/^data:image\/(jpeg|png|webp|gif)/.test(a.data)?'<span class="attt"><img src="'+a.data+'" alt="'+esc(a.name)+'"><button type="button" data-a="attdel" data-i="'+i+'" aria-label="빼기">×</button></span>':'<span class="attc">'+esc(a.name)+' <small>'+fmtSize(a.size)+'</small><button type="button" data-a="attdel" data-i="'+i+'">×</button></span>').join('');
+ return th+'<div class="muted sm" style="margin:0 0 4px">'+ATT.length+'개 선택됨 (한 번에 '+ATT_MAX+'개까지) · 보내면 한 묶음으로 가요</div>';
+}
+function isImgF(f){return /^image\//.test(f.m)&&!/heic/.test(f.m);}
+function attHtml(m,key){
  if(!m.a||!m.a.length)return '';
- return m.a.map(f=>/^image\//.test(f.m)&&!/heic/.test(f.m)?'<img class="mimg" data-fid="'+f.id+'" src="'+(MIMG[f.id]||BLANK)+'" alt="'+esc(f.n)+'">':'<button type="button" class="mfile" data-a="dlfile" data-fid="'+f.id+'" data-n="'+esc(f.n)+'">'+esc(f.n)+' <small>'+fmtSize(f.z)+'</small> · 받기</button>').join('');
+ const imgs=m.a.filter(isImgF),oth=m.a.filter(f=>!isImgF(f));let h='';
+ if(imgs.length){
+  const N=imgs.length,show=Math.min(N,6);
+  h+='<div class="alb n'+show+'">'+imgs.slice(0,show).map((f,i)=>'<div class="ph" data-key="'+esc(key||'')+'" data-mid="'+(m.id||'')+'" data-i="'+i+'" role="button" tabindex="0" aria-label="사진 '+(i+1)+'번 크게 보기"><img class="mimg" data-fid="'+f.id+'" src="'+(MIMG[f.id]||BLANK)+'" alt="'+esc(f.n)+'">'+(i===show-1&&N>show?'<div class="albm">+'+(N-show)+'</div>':'')+'</div>').join('')+'</div>'+(N>1?'<span class="albc">사진 '+N+'장 · 눌러서 크게 보기</span>':'');
+ }
+ return h+oth.map(f=>'<button type="button" class="mfile" data-a="dlfile" data-fid="'+f.id+'" data-n="'+esc(f.n)+'">'+esc(f.n)+' <small>'+fmtSize(f.z)+'</small> · 받기</button>').join('');
 }
 async function fileApi(id){
  try{const r=await fetch(FILE_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:API_KEY,Authorization:'Bearer '+API_KEY},body:JSON.stringify({p_token:TOKEN,p_id:+id})});return r.ok?await r.json():null;}catch(e){return null;}
 }
 async function loadMsgFiles(){
- for(const el of [...document.querySelectorAll('img.mimg[data-fid]')]){
-  const id=el.dataset.fid;if(MIMG[id]){el.src=MIMG[id];continue;}
-  const j=await fileApi(id);if(j&&j.ok){MIMG[id]=j.data;el.src=j.data;el.style.minHeight='0';}
- }
+ const els=[...document.querySelectorAll('img.mimg[data-fid]')];let k=0;
+ const work=async()=>{while(k<els.length){const el=els[k++],id=el.dataset.fid;if(MIMG[id]){el.src=MIMG[id];continue;}
+  const j=await fileApi(id);if(j&&j.ok){MIMG[id]=j.data;el.src=j.data;el.style.minHeight='0';const ph=el.closest('.ph');if(ph)ph.style.minHeight='0';}}};
+ await Promise.all([work(),work(),work()]);   // 3장씩 동시에 받아와요
+ if(els.length)msgSettle();
 }
 function dataBlobUrl(d,type){const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:type||'application/octet-stream'}));}
 function readFile(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f);});}
 async function prepImage(f){
  const d=await readFile(f);if(!d)return null;
  if(!/^image\/(jpeg|png|webp)$/.test(f.type))return {name:f.name,data:d,size:f.size};
- return new Promise(res=>{const im=new Image();im.onload=()=>{const M=1600,w=im.width,h=im.height;if(w<=M&&h<=M&&f.size<900000){res({name:f.name,data:d,size:f.size});return;}
+ return new Promise(res=>{const im=new Image();im.onload=()=>{const M=1500,w=im.width,h=im.height;if(w<=M&&h<=M&&f.size<900000){res({name:f.name,data:d,size:f.size});return;}
   const k=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-  const out=c.toDataURL('image/jpeg',0.85);res({name:f.name.replace(/\.\w+$/,'')+'.jpg',data:out,size:Math.round(out.length*3/4)});};
+  const out=c.toDataURL('image/jpeg',0.82);res({name:f.name.replace(/\.\w+$/,'')+'.jpg',data:out,size:Math.round(out.length*3/4)});};
   im.onerror=()=>res({name:f.name,data:d,size:f.size});im.src=d;});
 }
 async function addFiles(list){
  const ok=/\.(jpe?g|png|gif|webp|heic|pdf|docx?|xlsx?|pptx?|hwpx?|txt|csv|zip)$/i;
  for(const f of [].slice.call(list)){
-  if(ATT.length>=5){toast('파일은 한 번에 5개까지예요');break;}
+  if(ATT.length>=ATT_MAX){toast('사진·파일은 한 번에 '+ATT_MAX+'개까지예요');break;}
   const nm=f.name||('붙여넣은 사진.'+((f.type||'image/png').split('/')[1]||'png'));
   if(!ok.test(nm)){toast('보낼 수 없는 파일이에요: '+nm);continue;}
   if(f.size>3*1048576&&!/^image\//.test(f.type)){toast('파일이 너무 커요 (3MB까지): '+nm);continue;}
@@ -2833,6 +2875,7 @@ async function addFiles(list){
   if(!a||!a.data){toast('파일을 읽지 못했어요: '+nm);continue;}
   if(a.data.length>4200000){toast('사진이 너무 커요 (3MB까지): '+nm);continue;}
   if(!a.name||a.name==='image.png')a.name=nm;
+  if(ATT.reduce((n,x)=>n+x.data.length,0)+a.data.length>13000000){toast('한 번에 보내는 용량이 너무 커요. 나눠서 보내 주세요');break;}
   ATT.push(a);
  }
  const b=$('#attbar');if(b)b.innerHTML=attBar();
@@ -2842,7 +2885,108 @@ document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.chat');if(c&&!c.contains(e.relatedTarget))c.classList.remove('dz');});
 document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.chat');if(!c)return;c.classList.remove('dz');if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
 document.addEventListener('paste',e=>{if(e.target&&e.target.id==='min'&&e.clipboardData&&e.clipboardData.files&&e.clipboardData.files.length){e.preventDefault();addFiles(e.clipboardData.files);}});
-document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('img.mimg');if(im&&MIMG[im.dataset.fid]){window.open(dataBlobUrl(MIMG[im.dataset.fid]),'_blank');}});
+document.addEventListener('click',e=>{const ph=e.target.closest&&e.target.closest('.alb .ph[data-mid]');if(!ph)return;lbOpen(msgImgs(ph.dataset.key,ph.dataset.mid),+ph.dataset.i||0);});
+document.addEventListener('keydown',e=>{if(LB.on)return;if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.alb .ph[data-mid]')){e.preventDefault();e.target.click();}});
+/* ── 사진 크게 보기(라이트박스): 좌우로 넘기기 · 몇 장 중 몇 번째 · 다운로드는 버튼으로만 ── */
+const LB={l:[],i:0,on:false,pop:false,sx:0,sy:0,t0:0};
+function msgImgs(key,mid){const m=(DB.msgs[key]||[]).find(x=>String(x.id)===String(mid));return m&&m.a?m.a.filter(isImgF):[];}
+async function lbData(f){if(MIMG[f.id])return MIMG[f.id];const j=await fileApi(f.id);if(j&&j.ok){MIMG[f.id]=j.data;return j.data;}return null;}
+function lbOpen(list,i){
+ if(!list||!list.length)return;
+ LB.l=list;LB.i=Math.max(0,Math.min(i||0,list.length-1));
+ let el=document.getElementById('lb');if(el)el.remove();
+ el=document.createElement('div');el.id='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','사진 크게 보기');
+ el.innerHTML='<div class="lbt"><span class="lbc" aria-live="polite"></span><button type="button" class="lbb dl" data-lb="dl">다운로드</button><button type="button" class="lbb" data-lb="x" aria-label="닫기">✕ 닫기</button></div>'+
+  '<div class="lbs"><div class="lbw">불러오는 중…</div><img alt="" draggable="false">'+(list.length>1?'<button type="button" class="lbn p" data-lb="p" aria-label="이전 사진">‹</button><button type="button" class="lbn x" data-lb="n" aria-label="다음 사진">›</button>':'')+'</div><div class="lbf"></div>';
+ document.body.appendChild(el);
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(b){const a=b.dataset.lb;if(a==='x')lbClose();else if(a==='p')lbGo(-1);else if(a==='n')lbGo(1);else if(a==='dl')lbDown();return;}if(!e.target.closest('img'))lbClose();});   // 사진 바깥(검은 곳)을 누르면 닫혀요
+ el.addEventListener('touchstart',e=>{if(e.touches.length!==1){LB.t0=0;return;}LB.sx=e.touches[0].clientX;LB.sy=e.touches[0].clientY;LB.t0=Date.now();},{passive:true});
+ el.addEventListener('touchend',e=>{if(!LB.t0||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-LB.sx,dy=e.changedTouches[0].clientY-LB.sy;LB.t0=0;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4){lbGo(dx<0?1:-1);}else if(dy>90&&Math.abs(dy)>Math.abs(dx)*1.6){lbClose();}},{passive:true});   // 옆으로 밀면 넘기기 · 아래로 쭉 내리면 닫기
+ LB.on=true;document.body.style.overflow='hidden';
+ try{history.pushState({lb:1},'');LB.pop=true;}catch(e){LB.pop=false;}   // 휴대폰 '뒤로' 버튼으로 닫을 수 있게
+ lbShow();
+}
+function lbShow(){
+ const el=document.getElementById('lb');if(!el)return;const f=LB.l[LB.i],img=el.querySelector('.lbs img'),w=el.querySelector('.lbw');
+ el.querySelector('.lbc').textContent=(LB.i+1)+' / '+LB.l.length;el.querySelector('.lbf').textContent=f.n||'';
+ const cached=MIMG[f.id];img.style.visibility=cached?'visible':'hidden';w.style.display=cached?'none':'block';img.src=cached||BLANK;
+ if(!cached)lbData(f).then(d=>{if(LB.l[LB.i]!==f||!document.getElementById('lb'))return;if(d){img.src=d;img.style.visibility='visible';w.style.display='none';}else{w.textContent='사진을 불러오지 못했어요';}});
+ [1,-1].forEach(k=>{const n=LB.l[LB.i+k];if(n&&!MIMG[n.id])lbData(n);});   // 다음·이전 사진은 미리 받아 둬요
+}
+function lbGo(d){if(!LB.on||LB.l.length<2)return;LB.i=(LB.i+d+LB.l.length)%LB.l.length;lbShow();}
+function lbClose(fromPop){
+ const el=document.getElementById('lb');if(el)el.remove();
+ if(!LB.on)return;LB.on=false;document.body.style.overflow='';
+ if(LB.pop&&!fromPop){LB.pop=false;try{if(history.state&&history.state.lb)history.back();}catch(e){}}else LB.pop=false;
+}
+window.addEventListener('popstate',()=>{if(LB.on)lbClose(true);});
+document.addEventListener('keydown',e=>{if(!LB.on)return;if(e.key==='Escape'){e.preventDefault();lbClose();}else if(e.key==='ArrowLeft'){e.preventDefault();lbGo(-1);}else if(e.key==='ArrowRight'){e.preventDefault();lbGo(1);}},true);
+async function lbDown(){
+ const f=LB.l[LB.i];if(!f)return;const d=await lbData(f);if(!d){toast('사진을 받지 못했어요');return;}
+ const u=dataBlobUrl(d,f.m||'image/jpeg'),a=document.createElement('a');a.href=u;a.download=f.n||'사진.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('다운로드했어요');
+}
+
+/* ── 새 메시지 알림 카드 · 알림 눌러 그 대화·그 메시지로 바로 가기 · 읽으면 알림 지우기 ── */
+function msgPrev(m){
+ const t=String(m.t||'').replace(/\s+/g,' ').trim(),im=(m.a||[]).filter(isImgF).length,fl=(m.a||[]).length-im,at=[];
+ if(im)at.push('사진 '+im+'장');if(fl)at.push('파일 '+fl+'개');
+ const a=at.join(' · ');return t?(a?t.slice(0,60)+' ('+a+')':t.slice(0,80)):(a||'');
+}
+function unreadThreads(){
+ const out=[],stf=isStaff();
+ Object.keys(DB.msgs||{}).forEach(k=>{const p=k.split(':'),st=U[p[0]];if(!st||!DB.msgs[k])return;let un;
+  if(stf){if(me().role!=='admin'&&(st.ac!==curAc()||!scopeOk(st.cls)))return;un=DB.msgs[k].filter(m=>m.f==='u'&&!m.rdS);}   // 원장은 두 학원 것을 모두 모아서 보여줘요
+  else{const my=stuOf(me());if(!my||my.id!==p[0]||(me().role==='student'?'student':'parent')!==p[1])return;un=DB.msgs[k].filter(m=>m.f==='s'&&!m.rdU);}
+  if(un.length)out.push({k,st,kind:p[1],un,first:un[0],last:un[un.length-1]});});
+ out.sort((a,b)=>String(b.last.ts).localeCompare(String(a.last.ts)));return out;
+}
+function msgNotifCard(){
+ let L;try{L=unreadThreads();}catch(e){return '';}if(!L.length||!tabsNow().some(x=>x[0]==='msg'))return '';
+ const stf=isStaff(),tot=L.reduce((n,x)=>n+x.un.length,0);
+ return '<div class="card nfc" style="margin-bottom:14px"><h3>새 메시지 <span class="badge new">'+tot+'</span></h3><div class="muted sm" style="margin:-4px 0 6px">누르면 그 대화로 바로 가요 · 읽으면 여기서 사라져요</div><div class="tl">'+L.slice(0,5).map(x=>'<button type="button" class="nfi" data-a="gomsg" data-k="'+esc(x.k)+'" data-m="'+(x.first.id||'')+'"><div class="av '+(x.kind==='parent'?'p':'')+'">'+esc(stf?(x.st.name||'?')[0]:'선')+'</div><div class="tx"><div><b>'+esc(stf?x.st.name+(x.kind==='parent'?' 학부모':' 학생'):'선생님')+'</b> <span class="muted sm">'+(stf?esc(AC[x.st.ac]?AC[x.st.ac].name:'')+' · '+esc(x.st.cls||'')+' · ':'')+fmtTs(x.last.ts)+(x.un.length>1?' · 새 메시지 '+x.un.length+'개':'')+'</span></div><div class="muted sm">'+esc(msgPrev(x.last))+'</div></div></button>').join('')+'</div>'+(L.length>5?'<div class="muted sm" style="padding-top:8px">외 '+(L.length-5)+'개 대화에도 새 메시지가 있어요 (메시지 탭)</div>':'')+'</div>';
+}
+/* 알림·카드를 눌렀을 때: 그 대화를 열고 그 메시지 위치로 */
+async function openMsg(k,mid){
+ if(!S.uid)return false;
+ if(S.tab==='att'&&typeof atdDirtyN==='function'&&atdDirtyN()&&!confirm('저장하지 않은 출석 기록이 있어요. 저장하지 않고 이동할까요?'))return false;
+ const has=()=>!k||(DB.msgs[k]&&(!mid||DB.msgs[k].some(x=>String(x.id)===String(mid))));
+ if(!has()){try{await refreshAll();}catch(e){}}   // 방금 온 메시지라 아직 내려받지 못했다면 새로 받아요
+ const old={ac:S.ac,mc:S.mc,cls:S.cls};
+ if(isStaff()){const p=String(k||'').split(':'),st=U[p[0]];
+  if(st){if(me().role==='admin'){S.ac=st.ac;S.mc=isMc(st.cls);}S.cls='all';}}
+ if(!tabsNow().some(x=>x[0]==='msg')){S.ac=old.ac;S.mc=old.mc;S.cls=old.cls;return false;}
+ S.tab='msg';S.sub.msg='chat';ATT=[];
+ S.thread=(isStaff()&&k&&U[String(k).split(':')[0]])?k:null;
+ S.focusMsg=mid||null;render(0);window.scrollTo(0,0);return true;
+}
+/* 채팅 화면을 그릴 때마다: 그 메시지로 스크롤(+깜빡임) 또는 맨 아래로, 읽은 대화의 폰 알림은 지우기 */
+let MPOS={k:null,n:-1,st:0,fm:null,bot:false,user:false};
+['wheel','touchmove','mousedown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest('#msgs'))MPOS.user=true;},{capture:true,passive:true}));
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='msgs')MPOS.st=e.target.scrollTop;},true);
+function msgKeyNow(){return S.thread||(!isStaff()?(function(){try{const st=stuOf(),u=me();return st.id+':'+(u.role==='student'?'student':'parent');}catch(e){return '';}})():'');}
+function msgPlace(box){   // 열린 대화에서 보여줄 자리: 알림이 가리킨 메시지(없으면 맨 아래)
+ if(MPOS.fm){const el=box.querySelector('[data-mid="'+MPOS.fm+'"]');if(el){box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-12);return el;}}
+ box.scrollTop=box.scrollHeight;return null;
+}
+function msgAfter(){
+ const box=document.getElementById('msgs');
+ if(!box){MPOS.k=null;return;}
+ const key=msgKeyNow()||'',n=(DB.msgs[key]||[]).length,fm=S.focusMsg;S.focusMsg=null;
+ if(fm){MPOS.fm=fm;MPOS.bot=false;MPOS.user=false;const el=msgPlace(box);if(el){el.classList.add('hit','hitn');}
+  const c=box.closest('.chat');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});}
+ else if(MPOS.k!==key||MPOS.n!==n){MPOS.fm=null;MPOS.bot=true;MPOS.user=false;box.scrollTop=box.scrollHeight;}
+ else{box.scrollTop=MPOS.st;if(MPOS.fm&&!MPOS.user){const el=box.querySelector('[data-mid="'+MPOS.fm+'"]');if(el)el.classList.add('hit');}}   // 다시 그려져도 가리킨 메시지 표시는 직접 스크롤하기 전까지 유지
+ MPOS.k=key;MPOS.n=n;MPOS.st=box.scrollTop;
+ notifClear();
+}
+/* 사진이 늦게 내려와서 대화 길이가 바뀌어도, 직접 스크롤하지 않았다면 보던 자리(그 메시지 / 맨 아래)를 유지해요 */
+function msgSettle(){const box=document.getElementById('msgs');if(!box||MPOS.user)return;if(MPOS.fm)msgPlace(box);else if(MPOS.bot)box.scrollTop=box.scrollHeight;MPOS.st=box.scrollTop;}
+function notifClear(){
+ if(!('serviceWorker' in navigator)||document.hidden)return;
+ try{navigator.serviceWorker.ready.then(reg=>reg.getNotifications?reg.getNotifications():[]).then(L=>{(L||[]).forEach(n=>{const k=n.data&&n.data.k;if(!k)return;const a=DB.msgs[k]||[],stf=isStaff();
+   const un=a.some(m=>stf?(m.f==='u'&&!m.rdS):(m.f==='s'&&!m.rdU));if(!un&&S.tab==='msg')n.close();});}).catch(()=>{});}catch(e){}
+}
 async function sendMsg(key){
  const i=$('#min'),tx=i.value.trim();if(!tx&&!ATT.length)return;const p=key.split(':');
  i.disabled=true;const sb=document.querySelector('[data-a="send"]');if(sb)sb.disabled=true;
