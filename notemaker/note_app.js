@@ -185,7 +185,13 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   chFit(root && root.closest ? root : document);
   qa(root || document, '.katex-html').forEach(function (k) {
    var host = k.closest('.ch .cv,.q,.tb2,.eq1,.es'); k.classList.remove('wrapok');
+   var kt = k.parentNode; if (kt && kt.classList && kt.classList.contains('katex') && kt.style.fontSize) kt.style.fontSize = '';
    if (host && k.scrollWidth > host.clientWidth + 1) k.classList.add('wrapok');
+   if (host && kt && kt.classList && kt.classList.contains('katex')) {     /* 칸보다 넓은 긴 수식(경우 나눔 등)은 칸에 맞게 글자를 줄여서 잘리지 않게 (끊어 쓰지 않음) */
+    var z = host.offsetWidth ? host.getBoundingClientRect().width / host.offsetWidth : 1;      /* 화면 배율(zoom)이 있어도 같은 단위로 비교 */
+    var kw = k.getBoundingClientRect().width, hw = (host.clientWidth - 2) * z;
+    if (hw > 40 && kw > hw) { var r = hw / kw; if (r < 0.55) r = 0.55; kt.style.fontSize = (1.21 * r).toFixed(3) + 'em'; }
+   }
   });
  }
 
