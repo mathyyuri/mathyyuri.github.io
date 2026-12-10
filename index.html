@@ -509,6 +509,26 @@ async function api(action,args,_again){
  return j;
 }
 function forceLogout(){if(typeof VIEW!=='undefined'&&VIEW){viewEnd(true);return;}TOKEN=null;TOOLS=undefined;TOOLS_BUSY=false;MS=null;MS_BUSY=false;RMS=null;RMSG={};RME=null;RDRAFT={};S.room=null;PUSH_ON=undefined;SH=undefined;SHB=false;RP=undefined;RPK=null;RPB=false;tokClear();S.uid=null;S.L={ac:null,role:null};render(0);toast('다시 로그인해 주세요');}
+/* ── 지난 반 보기 스위치 (2026-12-10): 반 관리에서 지운 대치 반(S+·S 등) 전용 시험·미션은 운영진 화면에서 기본으로 접어요.
+   데이터는 그대로이고, 스위치를 켜면 (이 기기에서) 다시 보여요. 학생·학부모 화면은 영향 없음. 서버 SQL 필요 없음. */
+const SHOWPAST_KEY='mathy_show_past_v1';
+let PAST_N=0;
+const showPast=()=>lsGet(SHOWPAST_KEY)==='1';
+function isPastItem(it){
+ if(!it||it.ac!=='ds')return false;
+ const c=String(it.cls||'').trim();if(!c||c==='all'||c.indexOf('note:')===0)return false;
+ const cur=AC.ds.classes.slice();Object.values(U).forEach(u=>{if(u&&u.role==='student'&&u.ac==='ds'&&u.cls&&cur.indexOf(u.cls)<0)cur.push(u.cls);});
+ const t=c.split(',').map(x=>x.trim()).filter(Boolean);
+ return t.length>0&&t.every(x=>cur.indexOf(x)<0);
+}
+function applyPast(role){
+ PAST_N=0;if(role!=='admin'&&role!=='ta')return;
+ const hx=new Set(DB.exams.filter(isPastItem).map(e=>e.id)),hm=DB.missions.filter(x=>isPastItem(x)||hx.has(x.ex));
+ PAST_N=hx.size+hm.length;
+ if(showPast())return;
+ DB.exams=DB.exams.filter(e=>!hx.has(e.id));
+ const hs=new Set(hm.map(x=>x.id));DB.missions=DB.missions.filter(x=>!hs.has(x.id));
+}
 function applySync(j){
  const m=j.me;
  Object.keys(U).forEach(k=>delete U[k]);
@@ -519,6 +539,7 @@ function applySync(j){
  DB.lessons=mk('lesson');DB.videos=mk('video');DB.resources=mk('resource');DB.events=mk('event');DB.sched=mk('sched');
  DB.set=j.set||{};applyClasses(DB.set.classes);if(DB.set.notif==null)DB.set.notif=clone(DEF_NOTIF);if(!DB.set.pref)DB.set.pref={};
  DB.log=j.log||[];DB.staff=j.staff||[];
+ applyPast(m.role);
  S.uid=m.uid;
  if(m.role==='ta')S.ac=m.academy;else if(m.role==='admin'&&!S.ac)S.ac='ds';
 }
@@ -642,7 +663,7 @@ function renderMain(){
  if(isStaff()&&S.tab==='feed')feedSeenNow();
 }
 function clsBar(){if(!isStaff()||S.tab==='home'||S.tab==='admin'||S.tab==='todo'||S.tab==='att'||S.tab==='shop'||S.tab==='sinfo'||inMc())return '';
- return '<div class="chips"><span class="lbl">반</span><button class="chip cl '+(S.cls==='all'?'on':'')+'" data-a="cls" data-v="all">전체</button>'+classesNow().map(c=>'<button class="chip cl '+(S.cls===c?'on':'')+'" data-a="cls" data-v="'+esc(c)+'">'+(isMc(c)?'✦ '+esc(mcLabel(c)):esc(c))+'</button>').join('')+'</div>';}
+ return '<div class="chips"><span class="lbl">반</span><button class="chip cl '+(S.cls==='all'?'on':'')+'" data-a="cls" data-v="all">전체</button>'+classesNow().map(c=>'<button class="chip cl '+(S.cls===c?'on':'')+'" data-a="cls" data-v="'+esc(c)+'">'+(isMc(c)?'✦ '+esc(mcLabel(c)):esc(c))+'</button>').join('')+((PAST_N||showPast())&&S.ac==='ds'?'<button class="chip'+(showPast()?' on':'')+'" data-a="pastsw" type="button" title="반 관리에서 지운 옛 반(S+·S 등)의 시험·미션 보기 / 숨기기" style="margin-left:auto">🗂 지난 반 보기'+(showPast()?' ✓':PAST_N?' ('+PAST_N+')':'')+'</button>':'')+'</div>';}
 const comBadge=it=>it.ac==='all'?' <span class="badge com">공통</span>':'';
 
 /* ── 홈 ── */
@@ -2339,6 +2360,7 @@ document.addEventListener('click',async e=>{
  case 'ac':if(v==='mc'){S.ac='bd';S.mc=true;}else{S.ac=v;S.mc=false;}S.cls='all';S.thread=null;S.exsel=null;S.rex=null;S.rstu='';render(0);break;
  case 'tab':{if(S.tab==='att'&&atdDirtyN()&&!confirm('저장하지 않은 출석 기록이 있어요. 저장하지 않고 이동할까요?'))break;if(tbmOn()||dataStale(45000))await refreshAll();S.tab=v;S.thread=null;render(0);break;}
  case 'cls':S.cls=v;S.thread=null;render();break;
+ case 'pastsw':lsSet(SHOWPAST_KEY,showPast()?null:'1');await resync();render();toast(showPast()?'지난 반의 시험·미션도 같이 보여요':'지난 반은 접었어요');break;
  case 'ftype':S.ftype=v;render();break;
  case 'sub':S.sub[t.dataset.k]=v;render();break;
  case 'rtype':S.rtype=v;render();break;
@@ -2542,7 +2564,7 @@ async function msApi(a,args){
   if(!r.ok)return {ok:false};return await r.json();}catch(e){return {ok:false};}
 }
 /* 선생님 화면: 위에서 고른 학원(대치/분당)과 반(전체·MATHY 11·공수내모)에 해당하는 미션만 보여요 (오답노트는 학원만 구분) */
-function msVis(it){if(!isStaff())return true;const ac=curAc(),a=it.m.ac;if(a&&a!=='all'&&a!==ac)return false;{const c0=String(it.m.cls||'');if(c0&&c0!=='all'&&c0.indexOf('note:')!==0&&!scopeOk(c0))return false;}if(S.cls!=='all'){const c=String(it.m.cls||'');if(c&&c!=='all'&&c.indexOf('note:')!==0&&c!==S.cls)return false;}return true;}
+function msVis(it){if(!isStaff())return true;if(!showPast()&&isPastItem({ac:it.m.ac,cls:it.m.cls}))return false;const ac=curAc(),a=it.m.ac;if(a&&a!=='all'&&a!==ac)return false;{const c0=String(it.m.cls||'');if(c0&&c0!=='all'&&c0.indexOf('note:')!==0&&!scopeOk(c0))return false;}if(S.cls!=='all'){const c=String(it.m.cls||'');if(c&&c!=='all'&&c.indexOf('note:')!==0&&c!==S.cls)return false;}return true;}
 function msCatOf(it){
  if(it.notes||String(it.m.cls||'').indexOf('note:')===0)return '오답미션';const c=it.ex.cat||it.m.cat;if(c)return c;const n=it.ex.name||'';
  return n.indexOf('내신')>=0?'내신기출':n.indexOf('기출')>=0?'기출':n.indexOf('교과서')>=0?'교과서미션':n.indexOf('오답')>=0?'오답미션':/test/i.test(n)?'TEST':n.indexOf('진도')>=0?'진도미션':'기타';

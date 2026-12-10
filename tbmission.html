@@ -199,6 +199,24 @@ function mineHtml(m){
 /* 원장: 대치에스플러스 / 분당미래탐구 미션을 색과 필터로 구분 (선생님 계정은 자기 학원 것만 보이므로 그대로) */
 function AL(){return (S.acf&&isAdmin())?S.list.filter(function(m){return m.ac===S.acf}):S.list}
 function acBadge(a){return '<span class="acb '+(a==='ds'||a==='bd'?a:'no')+'">'+esc(({ds:'대치에스플러스',bd:'분당미래탐구'})[a]||'공통')+'</span>'}
+/* ── 지난 반 보기 스위치 (2026-12-10): 반 관리에서 지운 대치 반(S+·S 등) 전용 미션은 운영진 화면에서 기본으로 접어요. 데이터는 그대로예요.
+   스위치(이 기기)를 켜면 다시 보여요. 학생·학부모는 영향 없음. 반 목록은 sync 의 set.classes 를 써요(없으면 아무것도 안 접어요). */
+var SHOWPAST_KEY='mathy_show_past_v1';
+function showPastOn(){try{return localStorage.getItem(SHOWPAST_KEY)==='1'}catch(e){return false}}
+function isPastM(m){
+ if(!isStaff()||!S.curCls||!m||m.ac!=='ds')return false;
+ var c=String(m.cls||'').trim();if(!c||c==='all'||c.indexOf('note:')===0)return false;
+ var t=c.split(',').map(function(x){return x.trim()}).filter(Boolean);
+ return t.length>0&&t.every(function(x){return S.curCls.indexOf(x)<0});
+}
+function pastApply(l){
+ l=l||[];S.pastN=l.filter(isPastM).length;
+ return showPastOn()?l:l.filter(function(m){return !isPastM(m)});
+}
+function pastBar(){
+ if(!isStaff()||!(S.pastN||showPastOn()))return '';
+ return '<div style="text-align:right;margin:6px 0"><button class="btn sm" data-a="pastsw" type="button" title="반 관리에서 지운 옛 반(S+·S 등)의 미션 보기 / 숨기기">🗂 지난 반 보기'+(showPastOn()?' ✓':' ('+S.pastN+')')+'</button></div>';
+}
 function acBar(){
  if(!isAdmin())return '';
  var n={ds:0,bd:0},t=0;S.list.forEach(function(m){if(isNoteM(m))return;t++;if(n[m.ac]!==undefined)n[m.ac]++});
@@ -222,8 +240,8 @@ function vList(){
  h+='<div class="row" style="margin-bottom:10px"><button class="btn" data-w="open">'+(isStaff()?'오답 원인 분석 (5단계 체크)':'나의 오답 스타일 보기')+'</button></div>';
  if(!ta)h+='<div class="row" style="margin-bottom:10px"><button class="btn gold" data-a="ov">'+(isStaff()?'학생별 기록 한눈에 보기':'내 기록 한눈에 보기')+' · 성적 그래프 · 정오표 클리어</button>'+(isStaff()?'<button class="btn sec" data-a="new">＋ 미션 올리기</button><span class="muted sm">카드를 끌어서 순서를 바꿀 수 있어요 (▲▼ 도 돼요)</span>':'')+'</div>';
  if(isStaff()&&!ta&&S.prep&&S.prep.list){var todo=S.prep.list.filter(function(m){return prepAcOk(m)&&!S.list.some(function(x){return x.name===m.name&&x.date===(m.date||ymd())})});if(todo.length){var po=prepOpen();h+='<div class="note1" style="border-color:#c9a15a;background:#fff4dc"><div class="row" style="align-items:center;gap:10px"><b>준비된 미션 '+todo.length+'개</b><span class="muted sm">누르면 문제 DB와 연결된 미션이 바로 만들어지고 정오표 입력 화면으로 가요</span><span class="sp"></span><button type="button" class="btn sec sm3" data-a="preptog">'+(po?'접기 ▲':'펼치기 ▼')+'</button></div>'+(po?'<div class="row" style="gap:8px;margin-top:8px">'+todo.map(function(m){return '<button class="btn gold" data-a="prepmk" data-i="'+S.prep.list.indexOf(m)+'">'+esc(m.name)+' 만들기 ('+m.items.length+'문항)</button>'}).join('')+'</div>':'')+'</div>'}}
- if(!S.list.length)return h+'<div class="card"><div class="empty">아직 올라온 미션이 없어요.</div></div>';
- h+=acBar()+seasonBar(AL())+catBar(AL());
+ if(!S.list.length)return h+pastBar()+'<div class="card"><div class="empty">아직 올라온 미션이 없어요.</div></div>';
+ h+=acBar()+pastBar()+seasonBar(AL())+catBar(AL());
  if(isStaff()&&!ta&&S.cat==='오답미션'){h+=vNotes();if(!filtered().length)return h}
  var all=filtered(),lim=S.lim||30,vis=all.slice(0,lim);
  if(!all.length)return h+'<div class="card"><div class="empty">이 시즌에는 아직 미션이 없어요.</div></div>';
@@ -243,7 +261,7 @@ async function noteMark(st,r,quiet){
  var j=await ms('create',args);
  if(!j||!j.ok){if(!quiet)alert((j&&j.error)||'표시하지 못했어요');return false}
  return true}
-async function noteRefreshList(){var l=await ms('list');if(l&&l.ok)S.list=l.list;S.notes=null;render()}
+async function noteRefreshList(){var l=await ms('list');if(l&&l.ok)S.list=pastApply(l.list);S.notes=null;render()}
 /* ───────── 오답노트 현황: 학생(S+반 → S반, 가나다순) 한 줄에 회차별 노트가 가로로, 채점한 칸은 정답률만큼 진하게 ───────── */
 function noteRound(m){var r=/(\d+)\s*회차/.exec(m.name||'');return r?+r[1]:0}
 async function loadNotes(){
@@ -708,7 +726,7 @@ async function prepGo(){
  else if(!confirm('"'+m.name+'" ('+m.items.length+'문항)을\n'+who+' 에게 만들까요?'))return;
  var j=await ms('create',args);
  if(!j||!j.ok){alert((j&&j.error)||'만들지 못했어요');return}
- var l=await ms('list');if(l&&l.ok){S.list=l.list;S.cards={};S.cat=(args.date===ymd()?'__today':'');S.season=seasonOf({date:args.date})}
+ var l=await ms('list');if(l&&l.ok){S.list=pastApply(l.list);S.cards={};S.cat=(args.date===ymd()?'__today':'');S.season=seasonOf({date:args.date})}
  if(cls){var ck2=await ms('load',{exam_id:j.id});if(ck2&&ck2.ok&&!(ck2.roster||[]).length)alert('미션은 만들었지만 채점 명단이 비어 있어요.\n반을 여러 개 고르려면 서버에 23_오답노트채점_서버.sql 을 한 번 실행해야 해요.\n(실행 전에는 반을 하나만 고르거나, 전체로 만들어 주세요)')}
  $('#md').hidden=true;await openMission(j.id,'input')}
 async function newOk(){
@@ -719,7 +737,7 @@ async function newOk(){
  var args={name:nm,cat:cat,date:$('#ndt').value||ymd(),items:items};if(isAdmin())args.ac=$('#nac').value;
  var j=await ms('create',args);
  if(!j||!j.ok){alert((j&&j.error)||'만들지 못했어요');return}
- var l=await ms('list');if(l&&l.ok){S.list=l.list;S.cards={};S.cat=(args.date===ymd()?'__today':'');S.season=seasonOf({date:args.date})}
+ var l=await ms('list');if(l&&l.ok){S.list=pastApply(l.list);S.cards={};S.cat=(args.date===ymd()?'__today':'');S.season=seasonOf({date:args.date})}
  $('#md').hidden=true;await openMission(j.id,'input')}
 async function saveInfo(){
  var nm=$('#inm').value.trim(),dt=$('#idt').value,cat=$('#icat').value.trim();
@@ -772,7 +790,7 @@ async function runImp(){
   var j=await ms('import',{ac:'ds',missions:L.slice(i,i+step)});
   if(!j||!j.ok){R.innerHTML='<span style="color:#b84a4a">'+esc((j&&j.error)||'가져오지 못했어요')+' (여기까지 '+tot.missions+'개는 저장됐어요. 다시 눌러도 중복되지 않아요)</span>';$('[data-a="impgo"]').disabled=false;return}
   tot.missions+=j.missions;tot.rows+=j.rows;tot.new_students+=j.new_students}
- var l=await ms('list');if(l&&l.ok){S.list=l.list;S.cards={};S.cat='';S.lim=30;render()}
+ var l=await ms('list');if(l&&l.ok){S.list=pastApply(l.list);S.cards={};S.cat='';S.lim=30;render()}
  R.innerHTML='<b>끝났어요.</b> 미션 '+tot.missions+'개 · 기록 '+tot.rows+'건을 가져왔어요.'+(tot.new_students?'<br>명단에 없던 이전 학생 '+tot.new_students+'명은 "기록만" 저장했어요. [학생 관리]에서 등록하면 기록이 이어져요.':'');
  $('[data-a="impgo"]').disabled=false}
 
@@ -809,7 +827,7 @@ async function openMission(id,view,who){
 async function boot(){
  var j=await api('sync');
  if(!j||!j.ok){S.me=null;render();return}
- S.me=j.me;var l=await ms('list');S.list=l&&l.ok?l.list:[];
+ S.me=j.me;S.curCls=(j.set&&j.set.classes&&Array.isArray(j.set.classes.ds)&&j.set.classes.ds.length)?j.set.classes.ds.slice():null;var l=await ms('list');S.list=pastApply(l&&l.ok?l.list:[]);
  S.cards={};S.cat='';S.lim=30;
  if(!isStaff())await studentCards();
  try{var pr=await fetch('today_missions.json?v='+Date.now());S.prep=pr.ok?await pr.json():null}catch(e){S.prep=null}
@@ -831,6 +849,7 @@ document.addEventListener('click',async function(ev){
  if(a==='home'){goHome();return}
  if(a==='prepmk'){await prepOk(+b.getAttribute('data-i'));return}
  if(a==='preptog'){try{localStorage.setItem('tbm_prepopen',prepOpen()?'0':'1')}catch(e){}render();return}
+ if(a==='pastsw'){try{if(showPastOn())localStorage.removeItem(SHOWPAST_KEY);else localStorage.setItem(SHOWPAST_KEY,'1')}catch(e){}var lp=await ms('list');if(lp&&lp.ok){S.list=pastApply(lp.list);S.cards={};S.notes=null}S.cat='';S.lim=30;render();return}
  if(a==='acf'){S.acf=b.getAttribute('data-v')||'';try{localStorage.setItem('tbm_acf',S.acf)}catch(e){}S.cat='';S.lim=30;render();return}
  if(a==='prepac'){PREP.ac=b.getAttribute('data-v');prepShow();return}
  if(a==='prepgo'){await prepGo();return}
