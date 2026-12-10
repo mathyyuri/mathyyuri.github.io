@@ -516,7 +516,8 @@ let PAST_N=0;
 const showPast=()=>lsGet(SHOWPAST_KEY)==='1';
 function isPastItem(it){
  if(!it||it.ac!=='ds')return false;
- const c=String(it.cls||'').trim();if(!c||c==='all'||c.indexOf('note:')===0)return false;
+ const c=String(it.cls||'').trim();if(!c||c==='all')return false;
+ if(c.indexOf('note:')===0)return !U[c.slice(5)];   /* 오답노트(MEN BOOK)는 학생 한 명 전용 — 그 학생이 숨김(종강)이면 지난 것으로 봐요 */
  const cur=AC.ds.classes.slice();Object.values(U).forEach(u=>{if(u&&u.role==='student'&&u.ac==='ds'&&u.cls&&cur.indexOf(u.cls)<0)cur.push(u.cls);});
  const t=c.split(',').map(x=>x.trim()).filter(Boolean);
  return t.length>0&&t.every(x=>cur.indexOf(x)<0);
@@ -2678,7 +2679,7 @@ function msMatrix(L){
    o.nm=r.me?(r.name||'나'):(pn(r)||o.nm);o.cls=r.cls||o.cls;if(r.me)o.me=true;
    const c=msCnt(r.ox,r._len||len,sk,(isStaff()||r.me)?essCtx(msCatOf(it),it.m.id,isStaff()?r.k:null):null),clear=c.x===0&&c.b===0&&c.o+c.t>0;o.cells[it.m.id]={clear:clear,x:c.x,sc:+r.score};o.n++;if(clear)o.clr++;o.x+=c.x;o.sp+=(+r.score)*100/(r._tot||tot);});
   if(isStaff()&&it.all)it.all.forEach(r=>{if(r.ox&&r.score!=null)return;const o=R[r.k]=R[r.k]||{k:r.k,nm:'',cls:r.cls,me:false,cells:{},clr:0,n:0,x:0,sp:0};o.nm=pn(r)||o.nm;o.cls=r.cls||o.cls;if(!o.cells[it.m.id])o.cells[it.m.id]={ns:!!r.ns,nr:!r.ns};});});
- const rows=Object.keys(R).map(k=>R[k]).sort((a,b)=>((ord[String(a.cls).replace(/반$/,'')]==null?9:ord[String(a.cls).replace(/반$/,'')])-(ord[String(b.cls).replace(/반$/,'')]==null?9:ord[String(b.cls).replace(/반$/,'')]))||(b.clr-a.clr)||String(a.nm).localeCompare(String(b.nm)));
+ const rows=Object.keys(R).filter(k=>!(isStaff()&&!showPast()&&/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(k)&&!U[k])).map(k=>R[k]).sort((a,b)=>((ord[String(a.cls).replace(/반$/,'')]==null?9:ord[String(a.cls).replace(/반$/,'')])-(ord[String(b.cls).replace(/반$/,'')]==null?9:ord[String(b.cls).replace(/반$/,'')]))||(b.clr-a.clr)||String(a.nm).localeCompare(String(b.nm)));
  let h='<div class="note" style="margin-bottom:8px"><b>전체 현황</b> · 한 줄이 학생 한 명이에요. <b style="color:#d4486a">도장</b> = 클리어, <b style="color:#b84a4a">빨간 숫자</b> = 남은 오답 수, 아래 작은 숫자 = 점수. <b>최신 미션이 왼쪽</b>이고 같은 날짜는 한 묶음이에요. 요일 색: '+msDowLegend()+'</div><div style="overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:14px;margin-bottom:14px"><table class="msx"><tr><th class="nm" rowspan="2">'+(isStaff()?'이름':'닉네임')+'</th>'+dgs.map(g=>'<th class="dg dw'+g.dw+' gb" colspan="'+g.n+'">'+msDay(g.date)+'</th>').join('')+'<th rowspan="2">누적<br>클리어</th><th rowspan="2">평균<br>점수</th><th rowspan="2">남은<br>오답</th></tr><tr>'+
   cols.map((it,ci)=>'<th class="'+dcl(ci)+'" title="'+esc(it.ex.name)+'"><a href="'+(it.notes?'tbmission.html':'tbmission.html?m='+it.m.id+'&v=board')+'" style="color:inherit;text-decoration:none">'+esc(String(it.ex.name).replace(/^교과서 미션 : |^모의 기출 : /,'').slice(0,it.notes?14:9))+'<br><span style="font-weight:400;color:#8a8f9e">'+esc(String(it.ex.date).slice(5).replace('-','/'))+'</span></a></th>').join('')+'</tr>';
  rows.forEach(o=>{
