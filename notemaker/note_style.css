@@ -249,3 +249,12 @@ body.hideCh .ch{visibility:hidden}
 .ptag.s{background:#a63d40}
 .hstc{flex:none;font-size:6.6pt;color:#5a5440;background:#ece8d6;border-radius:1.6mm;padding:.2mm 1.8mm;font-family:var(--fb);white-space:nowrap;max-width:62mm;overflow:hidden;text-overflow:ellipsis}
 .pb.es .sol{min-height:40mm}
+
+/* 풀이칸: 쪽에 남는 자리를 저절로 채우고(문제가 짧으면 풀이칸이 늘어나요), 바탕은 모눈(기본)·줄·없음 중에서 고르게 */
+.pg:not(.one) .col>.pb{flex:1 0 auto;display:flex;flex-direction:column}
+.pg:not(.one) .col>.pb>.sol{flex:1 0 auto}
+.pg:not(.one) .col>.pb:has(>.sol[data-fixed]){flex-grow:0}
+.pg:not(.one) .col>.pb>.sol[data-fixed]{flex-grow:0}
+.sol{--sg:#ebe2c8;background-color:#fffefb;background-image:linear-gradient(var(--sg) .2mm,transparent .2mm),linear-gradient(90deg,var(--sg) .2mm,transparent .2mm);background-size:5mm 5mm;background-position:-.1mm -.1mm}
+body.sol-line .sol{--sg:#d9cca5;background-image:linear-gradient(var(--sg) .2mm,transparent .2mm);background-size:100% 8mm;background-position:0 6mm}
+body.sol-none .sol{background-image:none}

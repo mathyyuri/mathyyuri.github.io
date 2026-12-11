@@ -875,6 +875,10 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
 
  /* ───────── 위쪽 도구 ───────── */
  $('bEdit').onclick = function () { setEditable(!EDIT); deselect(); };
+ var SOLBG = ['grid', 'line', 'none'], solbg = 'grid'; try { solbg = localStorage.getItem('note_solbg') || 'grid'; } catch (e) { }
+ function applySolBg() { document.body.classList.toggle('sol-line', solbg === 'line'); document.body.classList.toggle('sol-none', solbg === 'none'); var bb = $('bSolBg'); if (bb) bb.textContent = '풀이칸 ' + { grid: '모눈', line: '줄', none: '없음' }[solbg]; }
+ if ($('bSolBg')) $('bSolBg').onclick = function () { solbg = SOLBG[(SOLBG.indexOf(solbg) + 1) % 3]; try { localStorage.setItem('note_solbg', solbg); } catch (e) { } applySolBg(); };
+ applySolBg();
  $('bAddTb').onclick = function () { openPicker('tb'); };
  $('bAddMk').onclick = function () { openPicker(S.mk.length ? S.mk[0].id : 'tb'); };
  $('bAddGrp').onclick = function () {
