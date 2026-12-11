@@ -392,21 +392,6 @@ select.sel{border:1px solid var(--line);border-radius:20px;padding:9px 14px;back
 .pbox .pa{background:#21493f}.pbox .pr{background:#c8566f}.pbox .pbs a:hover{filter:brightness(1.08)}
 /* 열쇠 모양 'MATHY YURI SYSTEM 미리보기' 버튼 — 제목 아래(SYSTEM 글자 밑). 이미지도 같은 곳으로 연결 (gsm_intro.html) */
 .lfacea{position:relative;display:flex;justify-content:center;align-items:flex-end;text-decoration:none;color:inherit;max-width:100%}
-.keyb{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;margin-top:16px;max-width:430px;padding:13px 18px 13px 12px;border-radius:18px;text-decoration:none;
- background:linear-gradient(135deg,#2a2118,#4a3828 55%,#2a2118);border:1px solid #c9a257;
- box-shadow:inset 0 0 0 3px #2a2118,inset 0 0 0 4px rgba(201,162,87,.55),0 14px 30px rgba(60,40,15,.32)}
-.keyb:hover{filter:brightness(1.1);transform:translateY(-1px)}
-.keyb::after{content:"";position:absolute;top:-60%;left:-45%;width:34%;height:220%;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,236,190,.38),transparent);animation:keysheen 4.8s ease-in-out infinite}
-.keyb .kic{flex:none;width:clamp(76px,22vw,96px);height:44px;display:grid;place-items:center;transform-origin:20% 50%;animation:keytilt 3.4s ease-in-out infinite;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
-.keyb .kic svg{width:100%;height:100%;display:block}
-.keyb .kt{flex:1;min-width:0;line-height:1.3}
-.keyb .k1{display:block;font-family:'Cinzel','Playfair Display',serif;font-size:10.5px;letter-spacing:.34em;color:#d9b66c}
-.keyb .k2{display:block;font-family:'Playfair Display','Noto Serif KR',serif;font-weight:700;font-size:clamp(14px,4.3vw,21px);white-space:nowrap;color:#fbf3df;letter-spacing:.01em;margin:1px 0 2px}
-.keyb .k3{display:block;font-size:12.5px;color:#d9c9a8}
-.keyb .ka{flex:none;font-size:26px;line-height:1;color:#e8c47a}
-@keyframes keysheen{0%,55%{left:-45%}100%{left:130%}}
-@keyframes keytilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(5deg)}}
-@media(prefers-reduced-motion:reduce){.keyb::after,.keyb .kic{animation:none}}
 .lfoot{margin-top:18px;display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut);align-items:flex-start}
 @media(min-width:960px){
  .landing{grid-template-columns:1.05fr 1fr;align-items:center;padding:36px 56px;gap:30px}
@@ -633,21 +618,23 @@ function saveSession(){}
 /* 로그인 */
 function tlHtml(nohl){const si=nohl?-1:seasonIdx();
  return '<div class="tl6">'+SEASONS.map((x,i)=>'<div class="st '+(i<si?'past':i===si?'now':'')+(x.vac?' vac':'')+'"><div class="nd">'+(i<si?'✓':i+1)+'</div><div class="en">'+x.en+'</div><div class="ko">'+x.ko+'</div></div>').join('')+'</div><div class="tlg"><span class="k"></span>시험 대비 시즌<span class="k v"></span>방학 시즌</div>';}
+const SHOW_MC_ENTRY=false;     // 로그인 화면의 'MATHY CLASS' 수강생 입구 — 2026-12-11 원장님 요청으로 숨김(다시 쓰려면 true)
+const SHOW_STORE_LINK=false;   // 로그인 화면의 '공수내모 교재 상품 안내 · 구매 방법' 링크 — 같은 날 숨김(다시 쓰려면 true)
 const GSM_INTRO_BTN=false;   // 로그인 화면의 초록 '공수내모반 소개' 버튼·작은 링크 — 2026-12-11 원장님 요청으로 끔(다시 쓰려면 true). 위쪽 열쇠 버튼(SYSTEM PREVIEW)은 그대로 둠
 const TEMP_OMR_LINK=false;   // 10모 수학 답안지 제출 임시 입구(분당 외부생용) — 2026-11-27 원장님 요청으로 끔(다시 쓰려면 true)
 function parentBox(){return '<div class="pbox"><div class="pt">FOR PARENTS</div><div class="pl">분당 17개교 내신 분석 · 공통수학 내신동형 모의고사</div><div class="pbs"><a class="pa" href="gsm_intro.html">공수내모반 소개 보기</a><a class="pr" href="bridge.html">편입반·스커담 신청</a></div></div>';}
 function renderLogin(){
  const L=S.L,si=seasonIdx(),X=SEASONS[si];
  let h='<div class="landing"><div class="lface"><a class="lfacea" href="gsm_intro.html" aria-label="MATHY YURI SYSTEM 소개 보기"><img src="'+faceSrc()+'" alt=""></a></div><div class="lmain">'+
-  '<div class="eb">2026 – 27 season</div><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div><a class="keyb" href="gsm_intro.html" aria-label="MATHY YURI SYSTEM 미리보기"><span class="kic"><svg viewBox="0 0 80 36" aria-hidden="true"><defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="36"><stop offset="0" stop-color="#fdeec0"/><stop offset=".45" stop-color="#d1a95a"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient></defs><g fill="none" stroke="url(#kg)" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="18" r="11.5" stroke-width="3"/><circle cx="15" cy="18" r="5.2" stroke-width="1.8"/><path d="M26.5 18H74" stroke-width="3.2"/><path d="M60 18v9M67 18v6.5M74 18v9" stroke-width="3"/><path d="M33 14.5l3.5 3.5-3.5 3.5" stroke-width="1.6"/></g><circle cx="15" cy="18" r="1.7" fill="#fdeec0"/></svg></span><span class="kt"><span class="k1">SYSTEM PREVIEW</span><span class="k2">MATHY YURI SYSTEM</span><span class="k3">열쇠를 눌러 먼저 둘러보세요</span></span><span class="ka">›</span></a>'+(L.ac?'':parentBox())+
+  '<div class="eb">2026 – 27 season</div><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div>'+(L.ac?'':parentBox())+
   (L.ac?'<div class="snow"><span class="nowtag'+(X.vac?' vac':'')+'">NOW</span><div><div class="sen">SEASON 0'+(si+1)+' · '+X.en+'</div><div class="sko">'+X.full+'</div></div></div>':'')+tlHtml(!L.ac);
  if(!PUB.ok)h+='<div class="note">서버에 연결하지 못했어요. 인터넷을 확인하거나, 서버 만들기(SQL)를 아직 안 하셨다면 먼저 해 주세요.</div>';
  if(!L.ac){
   h+='<div class="lgrid"><button class="lcard ds" data-a="lac" data-v="ds"><div class="t">대치에스플러스</div><div class="cl">'+AC.ds.classes.map(c=>'<span class="badge">'+esc(c)+'</span>').join('')+'</div></button>'+
    '<button class="lcard bd" data-a="lac" data-v="bd"><div class="t">분당미래탐구</div><div class="cl">'+AC.bd.classes.map(c=>'<span class="badge">'+esc(c)+'</span>').join('')+'</div>'+(TEMP_OMR_LINK?'<span class="omrb" data-a="omr" role="link">✍️ 10모 수학<br class="m"><span class="nm"> </span>답안지제출 <small>(외부생)</small></span>':'')+'</button></div>'+
    (GSM_INTRO_BTN?'<a class="gsmint" href="gsm_intro.html"><span class="gi">📘</span><span class="gt"><b>공수내모반 소개</b><span>토요일 단독수업 · 로그인 없이 볼 수 있어요</span></span><span class="gn">NEW</span><span class="ga">›</span></a>':'')+
-   '<div class="mclink"><button type="button" data-a="lmc" aria-label="MATHY CLASS 수강생 입구"><span class="mcl"></span><span class="mcw">MATHY&nbsp;CLASS</span><span class="mcl r"></span></button></div>'+
-   '<div style="margin-top:16px;text-align:center;font-size:14px"><a href="store.html" style="color:var(--acc);text-decoration:none;border-bottom:1px solid currentColor">📘 공수내모 교재 상품 안내 · 구매 방법</a></div>';
+   (SHOW_MC_ENTRY?'<div class="mclink"><button type="button" data-a="lmc" aria-label="MATHY CLASS 수강생 입구"><span class="mcl"></span><span class="mcw">MATHY&nbsp;CLASS</span><span class="mcl r"></span></button></div>':'')+
+   (SHOW_STORE_LINK?'<div style="margin-top:16px;text-align:center;font-size:14px"><a href="store.html" style="color:var(--acc);text-decoration:none;border-bottom:1px solid currentColor">📘 공수내모 교재 상품 안내 · 구매 방법</a></div>':'');
  }else{
   const a=AC[L.ac],role=L.role==='parent'?'parent':'student';
   const mc=!!L.mc;
