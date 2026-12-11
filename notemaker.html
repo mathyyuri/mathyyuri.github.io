@@ -42,6 +42,16 @@ tr.exr:hover{background:#fbf6ea}
 .pvq{position:relative;border:1px solid var(--line);border-radius:10px;padding:34px 16px 14px;background:#fff;line-height:2.1;font-size:15px}
 .pvq .ch{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;margin-top:12px}.pvq .ch>span{display:flex;gap:6px;align-items:baseline}.pvq .ch b{color:var(--rust);font-weight:500}.pvq .cv{flex:1;min-width:0}
 .pvq img.fig{max-width:60%;display:block;margin:8px 0}.pvinfo{margin:12px 0 4px;font-size:14px}.pvbox details{margin-top:8px}.pvbox summary{cursor:pointer;color:var(--rust);font-weight:700}.pvso{padding:8px 4px;line-height:2}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;margin:8px 0}
+.pgc{border:1px solid var(--line);border-radius:12px;background:#fffdf8;padding:8px 10px 10px;display:flex;flex-direction:column;min-width:0}
+.pgc.og{border-color:#2f6b4f;background:#f5fbf7}.pgc.off{opacity:.45}.pgc.og .pgh b{color:#2f6b4f}
+.pgh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px;font-size:13px}.pgh b{color:var(--rust);font-size:14px}
+.pgh .pgs{color:var(--sub);font-size:12px}.pgh .hs{display:inline-block;background:#fff;border-radius:9px;padding:0 6px;font-size:12px;letter-spacing:1px;color:#444;border:1px solid #eee3cc}
+.pgh .pgtg{font-size:11px;padding:1px 7px;border-radius:9px;background:#efe5cf;color:var(--rust)}.pgh .pgtg.ed{background:#e6a23c;color:#fff}
+.pgh input{width:17px;height:17px;accent-color:var(--rust)}
+.pgq{padding:30px 12px 10px;font-size:14px;line-height:2;flex:1}.pgq .ch{grid-template-columns:repeat(2,1fr)}
+.pgf{margin:8px 2px 0;font-size:13.5px}.pgc details{margin-top:4px}.pgc summary{cursor:pointer;color:var(--rust);font-weight:700;font-size:13px}.pgc .pvso{font-size:13.5px;line-height:1.9}
+.pgmsg{padding:14px;color:var(--sub);font-size:13px}
 .legend{font-size:12.5px;color:var(--sub);margin:2px 0 8px;line-height:1.8}.legend .hs{margin-left:2px}
 .chip.no{opacity:.45;cursor:default;text-decoration:line-through}
 .tog{cursor:pointer;color:var(--rust);font-weight:700}
@@ -96,13 +106,24 @@ tr.exr:hover{background:#fbf6ea}
    <div style="overflow-x:auto"><table id="tbl"><thead><tr><th style="width:34px"></th><th>교재(미션)</th><th style="width:96px">날짜</th><th style="width:110px">틀린 문제</th><th style="width:60px"></th></tr></thead><tbody></tbody></table></div>
   </div>
 
+  <div class="card" id="pgCard">
+   <h2>고른 문제 미리보기 · 바로 고치기</h2>
+   <div class="row"><button id="pgOpen" class="g" type="button">미리보기 열기</button><label class="lab" id="pgOrgL" style="display:none" title="공수내모: 틀린 문제마다 노트에 같이 실릴 원본 문제를 바로 뒤에 초록 카드로 보여 줘요"><input type="checkbox" id="pgOrg" checked> 짝이 되는 원본 문제도 함께 보기</label><span id="pgInfo" class="muted"></span></div>
+   <div id="pgBox" class="hidden">
+    <div class="pvhint">위에서 고른 문제가 카드로 보여요. 카드 왼쪽 위 체크를 끄면 노트에서 빠져요. 글·수식·그림은 노트 안에서처럼 눌러서 바로 고칠 수 있어요 (수식은 더블클릭, 그림은 눌러서 크기·위치). <b>고친 내용은 오답노트를 만들 때 바로 들어가요.</b> 서버 문제 DB 에도 남기려면 왼쪽 아래 파란 막대의 <b>DB 등록</b>을 누르세요.</div>
+    <div id="pgGrid" class="pgrid"></div>
+    <div class="row"><button class="g" id="pgMore" type="button" style="display:none">더 보기</button></div>
+   </div>
+  </div>
+
   <div class="card" id="gsmCard" style="display:none">
    <h2>② 추가 · 공수내모 MEN BOOK 구성</h2>
    <div class="row" style="margin-bottom:8px">
     <label class="lab" title="초록·금 표지, 반 이름 '공수내모', 틀린 이유 체크를 문제 글 위에, 단원·난이도 분석 쪽을 넣어요. 공수내모 학생을 고르면 자동으로 켜져요"><input type="checkbox" id="gsmOn"> <b>공수내모 구성</b> <span class="muted">(초록·금 표지 · 반 이름 '공수내모' · 틀린 이유 체크를 문제 위에 · 단원·난이도 분석 쪽)</span></label>
    </div>
    <div class="row" style="margin-bottom:8px">
-    <label class="lab" title="동형 모의고사에서 틀린 문제가 오답노트에 처음 실릴 때, 짝이 되는 학교 시험 원본 문제를 바로 옆(한 쪽 왼쪽·오른쪽)에 같이 넣어요. 같은 문제가 다음 오답노트에 또 나올 때는 원본을 다시 넣지 않아요"><input type="checkbox" id="gsmOrig" checked> 동형에서 <b>처음</b> 오답노트에 실리는 문제는 <b>원본 시험 문제</b>도 같이 (동형|원본이 한 쪽에 나란히)</label>
+    <label class="lab" title="동형·과제(서술형 포함)에서 틀린 문제마다, 짝이 되는 학교 시험 원본 문제 1개를 바로 옆(한 쪽 왼쪽·오른쪽)에 같이 넣어요. KILLER 변형은 시험 원문제를 짝으로 넣어요. 원본도 채점용 미션에 들어가서 ○✕△ 기록이 계속 쌓여요"><input type="checkbox" id="gsmOrig" checked> 틀린 <b>동형·과제·KILLER 문제마다 원본 문제 1개</b>를 같이 (동형|원본이 한 쪽에 나란히 · 원본의 ○✕△ 기록도 누적)</label>
+    <label class="lab" title="켜면 예전처럼 그 문제가 오답노트에 처음 실릴 때만 원본을 넣고, 이미 실린 적 있으면 원본을 다시 안 넣어요 (기본은 꺼짐 = 매번 원본을 다시 풀어서 기록이 쌓여요)"><input type="checkbox" id="gsmOrigOnce"> 원본은 <b>처음 한 번만</b> (이미 노트에 실린 문제는 원본 다시 안 넣기)</label>
    </div>
    <details id="killBox"><summary class="tog" id="killSum">MATHY KILLER 추가 (오답이 부족할 때 골라서 덧붙이기)</summary>
     <div class="muted" style="margin:6px 0">KILLER 한 세트 = 시험 원문제 · 기출 원본 · 변형 ① · 변형 ② (4문항). <b>문제마다 따로 눌러서</b> 고를 수 있어요 (세트 이름을 누르면 4문항 전체). 고른 문제는 오답노트 맨 뒤에 <b>KILLER</b> 구역으로 붙고, 채점용 미션에도 같이 들어가요.</div>
@@ -153,7 +174,23 @@ async function call(fn, args) {
  try { return await r.json(); } catch (e) { return { ok: false, error: '서버 응답을 읽지 못했어요' }; }
 }
 function api(a, args) { return call('ac_api', { p_action: a, p_token: tok, p_args: args || {} }); }
-function ms(a, args) { return call('ac_mission', { p_action: a, p_token: tok, p_args: args || {} }); }
+var PVEDITS = {};          /* 미리보기 카드에서 고친 문제(해시 → {stem,ch}). DB 등록 전이라도 오답노트를 만들 때 이 내용으로 바꿔서 넣어요 */
+function ms(a, args) {
+ var pr = call('ac_mission', { p_action: a, p_token: tok, p_args: args || {} });
+ if (a !== 'problems') return pr;
+ return pr.then(function (j) {
+  try {
+   if (j && j.ok && Object.keys(PVEDITS).length) {
+    var ex = args && args.exam_id && DATA && (DATA.exams || []).filter(function (x) { return x.id === args.exam_id; })[0];
+    (j.items || []).forEach(function (p) {
+     var h = p && p.h; if (!h && ex && p && p.no) h = p.no > 1000 ? ((ESSH[ex.id] || [])[p.no - 1001] || '') : (((ex.items || [])[p.no - 1]) || {}).h;     /* 번호로 가져온 문제는 시험 문항표에서 해시를 찾아요 */
+     var e = h && PVEDITS[h]; if (e) { p.stem = e.stem; if (e.ch && e.ch.length) p.ch = e.ch; }
+    });
+   }
+  } catch (x) { }
+  return j;
+ });
+}
 
 var DATA = null, STU = null, ROWS = [], OTH = [], SEL = {}, OPEN = {}, HIST = {}, REB = null;
 
@@ -190,12 +227,17 @@ function fillStudents() {
  var cur = $('#stu').value; $('#stu').innerHTML = o; if (cur && list.some(function (s) { return s.id === cur; })) $('#stu').value = cur;
 }
 $('#q').oninput = fillStudents;
-$('#stu').onchange = function () { STU = (DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } ESS = {}; compute(true); histRender(); roundHint(); killRender(); essLoad(); };
+function pgReset() {
+ Object.keys(PG.nodes).forEach(function (k) { var n = PG.nodes[k], i = window.ProblemEdit ? ProblemEdit.roots.indexOf(n) : -1; if (i >= 0) ProblemEdit.roots.splice(i, 1); });
+ PG.nodes = {}; PG.cache = {}; PG.keep = {}; PG.shown = 24; PG.tk++;
+ if ($('#pgGrid')) $('#pgGrid').innerHTML = '';
+}
+$('#stu').onchange = function () { pgReset(); STU =(DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } ESS = {}; compute(true); histRender(); roundHint(); killRender(); essLoad(); };
 
 /* ───────── 틀린 문제 모으기 ───────── */
 var AUTOD = false;
 /* 공수내모 서술형: 만점보다 낮고 아직 '오답 완료'가 아닌 서술형을 오답노트 문제로 넣어요 (번호 1001~ = 서술형 1번~). 서버 103번 필요 */
-var ESS = {}, ESSH = {}, ESSTOK = 0;
+var ESS = {}, ESSH = {}, ESSOH = {}, ESSTOK = 0;
 function NL(no) { return no > 1000 ? '서술형 ' + (no - 1000) + '번' : no + '번'; }
 async function essLoad() {
  if (!STU || STU.cls !== '공수내모' || !DATA) return; var sid = STU.id, tk = ++ESSTOK, NE = {};
@@ -205,9 +247,9 @@ async function essLoad() {
    if (tk !== ESSTOK) return;
    var e = L[i], em = await call('ac_omr', { p_action: 'emeta', p_token: tok, p_args: { exam_id: e.id } });
    if (!em || !em.ok || !(em.es_max || []).length) { NE[e.id] = null; continue; }
-   if (!ESSH[e.id]) { var hh = await ms('problems', { exam_id: e.id, hs_only: true }); if (!hh || !hh.ok || !(hh.es || []).length) { NE[e.id] = null; continue; } ESSH[e.id] = hh.es.map(function (x) { return x.h; }); }
+   if (!ESSH[e.id]) { var hh = await ms('problems', { exam_id: e.id, hs_only: true }); if (!hh || !hh.ok || !(hh.es || []).length) { NE[e.id] = null; continue; } ESSH[e.id] = hh.es.map(function (x) { return x.h; }); ESSOH[e.id] = Array.isArray(hh.es_oh) ? hh.es_oh : []; }
    var me = (em.rows || []).filter(function (r) { return r.sid === sid; })[0];
-   NE[e.id] = me ? { max: em.es_max.map(Number), h: ESSH[e.id], es: me.es || [], fix: me.fix || [], tot: me.es_total } : null;
+   NE[e.id] = me ? { max: em.es_max.map(Number), h: ESSH[e.id], oh: ESSOH[e.id] || [], es: me.es || [], fix: me.fix || [], tot: me.es_total } : null;
   }
  } catch (x) { return; }
  if (tk === ESSTOK && STU && STU.id === sid) { var first = !Object.keys(ESS).length; ESS = NE; compute(false); if (first) { ROWS.forEach(function (r) { r.its.forEach(function (it) { if (it.no > 1000 && it.c === 'X') SEL[r.id + '|' + it.i] = true; }); }); render(); } }
@@ -235,7 +277,7 @@ function compute(selectAll) {
   if (EX && EX.tot != null) EX.max.forEach(function (mx, k) {          // 서술형: 만점보다 낮으면 ✕, '오답 완료'를 눌렀으면 △
    var v = EX.es[k]; if (v == null || v === '' || isNaN(+v) || +v >= mx || !EX.h[k]) return;
    var c2 = EX.fix[k] ? 'T' : 'X'; if (ws.indexOf(c2) < 0) return;
-   its.push({ i: e.items.length + k, no: 1001 + k, c: c2, src: '', h: EX.h[k], unit: '서술형', sub: '서술형', typ: '' });
+   its.push({ i: e.items.length + k, no: 1001 + k, c: c2, src: '', h: EX.h[k], unit: '서술형', sub: '서술형', typ: '', oh: (EX.oh[k] || {}).oh || '', oh2: (EX.oh[k] || {}).oh2 || '' });
   });
   if (!its.length && !nodata && !isN) OTH.push({ name: e.n, date: e.date, why: '틀린 문제가 없어요(전부 맞았거나 안 푼 문제만 있어요)' });
   if (its.length || nodata || (isN && view.length)) ROWS.push({ id: e.id, name: e.n, short: e.short || '', date: e.date, its: its, nodata: nodata, total: e.items.length, view: isN ? view : null });
@@ -308,7 +350,7 @@ var PVROOT = null;
 function closePreview(force) {
  if (!force && window.ProblemEdit && ProblemEdit.dirty().length && !confirm('서버에 등록하지 않은 수정이 있어요. 그래도 닫을까요?')) return;
  if (PVROOT && window.ProblemEdit) { var k = ProblemEdit.roots.indexOf(PVROOT); if (k >= 0) ProblemEdit.roots.splice(k, 1); }
- PVROOT = null; $('#pvBody').innerHTML = ''; $('#pv').hidden = true; var b = document.querySelector('.pe-bar'); if (b) b.style.display = 'none';
+ PVROOT = null; $('#pvBody').innerHTML = ''; $('#pv').hidden = true; var b = document.querySelector('.pe-bar'); if (b && !PG.open) b.style.display = 'none';
 }
 $('#pvX').onclick = function () { closePreview(false); };
 async function openPreview(r, it) {
@@ -330,16 +372,113 @@ async function openPreview(r, it) {
  ProblemEdit.attach(root, { block: '.q', stem: '.qb', ch: '.ch', cv: '.cv', figs: j.figs || {} });
  var bar = document.querySelector('.pe-bar'); if (bar) bar.style.display = '';
 }
+/* ───────── 고른 문제 미리보기 카드 (여기서 바로 고치면 노트에도 그대로 들어가요) ───────── */
+var PG = { open: false, nodes: {}, cache: {}, keep: {}, shown: 24, tk: 0, timer: 0 };
+function pgSym(c) { return { O: '○', X: '✕', T: '△' }[c] || c; }
+function pgHist(h) {
+ var hs = (h && HIST[h]) || []; if (!hs.length) return '';
+ return '<span class="hs" title="' + esc(hs.map(function (a) { return a.md + ' ' + pgSym(a.c); }).join(' → ')) + '">' + hs.map(function (a) { return '<i class="h' + a.c + (a.note ? ' nt' : '') + '">' + pgSym(a.c) + '</i>'; }).join('') + '</span>';
+}
+function pgCardEl(k, r, it, p, o) {                                  // o: {orig:true, ref} 이면 짝(원본) 카드
+ var orig = !!(o && o.orig), el = document.createElement('div'); el.className = 'pgc' + (orig ? ' og' : ''); el.dataset.k = k + (orig ? '#o' : '');
+ var h = orig ? o.ref.h : it.h, chs = (p && p.ch) || [], on = !!SEL[k];
+ var head = orig ? ('<b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg">노트에서 ' + esc(NL(it.no)) + ' 뒤에 실려요</span>')
+  : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + '><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
+ var body;
+ if (!p) body = '<div class="pgmsg">이 문제는 문제 DB에서 찾지 못했어요</div>';
+ else body = '<div class="q pvq pgq" data-h="' + esc(h) + '"><div class="qb">' + fixEq2(p.stem || '') + '</div>' + (chs.length ? '<div class="ch">' + chs.map(function (c, i) { return '<span><b>' + CIRC5.charAt(i) + '</b><span class="cv">' + fixEq2(c) + '</span></span>'; }).join('') + '</div>' : '') + '</div>'
+  + '<div class="pgf"><b>정답</b> <span class="pvan">' + fixEq2(p.an == null ? '-' : String(p.an)) + '</span></div><details><summary>해설 보기</summary><div class="pvso">' + (p.so ? fixEq2(p.so) : '(해설이 없어요)') + '</div></details>';
+ el.innerHTML = '<div class="pgh">' + head + (orig ? pgHist(h) : pgHist(it.h)) + '<span class="pgtg ed" style="display:none">고침</span></div>' + body;
+ if (!p || !window.ProblemEdit || !window.katex) return el;
+ var pa = el.querySelector('.pvan'), ps = el.querySelector('.pvso'); ProblemEdit.prepare(pa); ProblemEdit.prepare(ps);
+ ProblemEdit.attach(el, { block: '.q', stem: '.qb', ch: '.ch', cv: '.cv', figs: p._figs || {}, onChange: function (b, reset) {
+  var hh = b.dataset.h; if (!hh) return;
+  if (reset) delete PVEDITS[hh]; else PVEDITS[hh] = ProblemEdit.collect(b);
+  var tg = el.querySelector('.pgtg.ed'); if (tg) tg.style.display = reset ? 'none' : '';
+  pgInfo();
+ } });
+ return el;
+}
+function pgList() {
+ var list = [];
+ ROWS.forEach(function (r, ri) { (r.view || r.its).forEach(function (it) { var k = r.id + '|' + it.i; if (r.view && !it.sel) return; if (SEL[k] || PG.keep[k]) list.push({ r: r, ri: ri, it: it, k: k }); }); });
+ return list;
+}
+function pgInfo(extra) {
+ var n = Object.keys(PVEDITS).length;
+ if (extra) PG.base = extra;
+ $('#pgInfo').textContent = !PG.open ? '고른 문제 ' + Object.keys(SEL).length + '개를 카드로 미리 보고 바로 고칠 수 있어요' : (PG.base || '') + (n ? ' · 고친 문제 ' + n + '개 (오답노트를 만들 때 고친 내용이 들어가요 · DB 에 남기려면 파란 막대 [DB 등록])' : '');
+}
+async function pgBuild() {
+ if (!PG.open) return; var tk = ++PG.tk, box = $('#pgGrid');
+ $('#pgOrgL').style.display = (STU && $('#gsmOn') && $('#gsmOn').checked) ? '' : 'none';
+ if (!STU) { box.innerHTML = '<div class="pgmsg">학생을 골라 주세요</div>'; return; }
+ var all = pgList(), list = all.slice(0, PG.shown), withO = $('#pgOrg').checked && $('#pgOrgL').style.display !== 'none';
+ if (!window.ProblemEdit || !window.katex) { box.innerHTML = '<div class="pgmsg">문제 수정 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요</div>'; return; }
+ if (ProblemEdit.setToken && tok) ProblemEdit.setToken(tok);
+ var need = {};                                                      // 시험(미션)별로 아직 안 가져온 문제만 한꺼번에 가져오기
+ list.forEach(function (x) { var ck = x.r.id + '|' + x.it.no; if (!(ck in PG.cache) && !PG.nodes[x.k]) (need[x.r.id] || (need[x.r.id] = {}))[x.it.no] = 1; });
+ var ids = Object.keys(need); if (ids.length) pgInfo('문제를 불러오는 중…');
+ for (var a = 0; a < ids.length; a++) {
+  var nos = Object.keys(need[ids[a]]).map(Number);
+  for (var c = 0; c < nos.length; c += 40) {
+   var j = await ms('problems', { exam_id: ids[a], nos: nos.slice(c, c + 40) }); if (tk !== PG.tk) return;
+   var got = {}; if (j && j.ok) { Object.keys(j.figs || {}).forEach(function (f) { ProblemEdit.figs[f] = j.figs[f]; }); (j.items || []).forEach(function (p) { got[p.no] = p; }); }
+   nos.slice(c, c + 40).forEach(function (n) { PG.cache[ids[a] + '|' + n] = got[n] || null; });
+  }
+ }
+ var refs = [];                                                      // 짝이 되는 원본
+ if (withO) list.forEach(function (x) { if (PG.nodes[x.k + '#o'] || (PG.cache['o|' + x.k])) return; var rf = x.r.view ? origRefByHash(x.it.h) : origRef(x.r.id, x.it); if (rf && !rf.bad && rf.hs.length + (rf.ex ? 1 : 0)) { rf._k = x.k; refs.push(rf); } else PG.cache['o|' + x.k] = { bad: (rf && rf.bad) || '' }; });
+ if (refs.length) { var FG = {}, wn = []; await fetchOrigs(refs, FG, wn); if (tk !== PG.tk) return; Object.keys(FG).forEach(function (f) { ProblemEdit.figs[f] = FG[f]; }); refs.forEach(function (rf) { PG.cache['o|' + rf._k] = rf.p ? { ref: rf, p: rf.p } : { bad: '원본 문제를 못 가져왔어요' }; }); }
+ var frag = document.createDocumentFragment(), made = 0;
+ list.forEach(function (x) {
+  var nd = PG.nodes[x.k];
+  if (!nd) { var p = PG.cache[x.r.id + '|' + x.it.no]; nd = PG.nodes[x.k] = pgCardEl(x.k, x.r, x.it, p, null); made++; }
+  nd.classList.toggle('off', !SEL[x.k]); var ck = nd.querySelector('.pgck'); if (ck) ck.checked = !!SEL[x.k];
+  frag.appendChild(nd);
+  if (withO) {
+   var oc = PG.cache['o|' + x.k], on = PG.nodes[x.k + '#o'];
+   if (!on && oc && oc.p) on = PG.nodes[x.k + '#o'] = pgCardEl(x.k, x.r, x.it, oc.p, { orig: true, ref: oc.ref });
+   if (on) { on.classList.toggle('off', !SEL[x.k]); frag.appendChild(on); }
+   else if (oc && oc.bad) { var m = document.createElement('div'); m.className = 'pgc og off'; m.innerHTML = '<div class="pgmsg">' + esc(NL(x.it.no)) + ' 의 원본: ' + esc(oc.bad) + '</div>'; frag.appendChild(m); }
+  }
+ });
+ box.innerHTML = ''; box.appendChild(frag);
+ $('#pgMore').style.display = all.length > list.length ? '' : 'none'; $('#pgMore').textContent = '더 보기 (' + (all.length - list.length) + '개 남음)';
+ pgInfo('고른 문제 ' + all.length + '개 중 ' + list.length + '개 표시');
+ if (!all.length) box.innerHTML = '<div class="pgmsg">위에서 고른 문제가 없어요. 번호 칸을 눌러 고르면 여기에 카드로 나타나요</div>';
+}
+function pgSync() { if (!PG.open) { pgInfo(); return; } clearTimeout(PG.timer); PG.timer = setTimeout(pgBuild, 200); }
+$('#pgOpen').onclick = function () {
+ PG.open = !PG.open; $('#pgBox').classList.toggle('hidden', !PG.open); $('#pgOpen').textContent = PG.open ? '미리보기 접기' : '미리보기 열기';
+ var bar = document.querySelector('.pe-bar'); if (bar) { bar.style.display = PG.open ? '' : 'none'; bar.style.bottom = PG.open ? '84px' : ''; }
+ if (PG.open) { PG.keep = {}; pgBuild(); } else pgInfo();
+};
+$('#pgOrg').onchange = function () { PG.tk++; pgBuild(); };
+$('#pgMore').onclick = function () { PG.shown += 24; pgBuild(); };
+$('#pgGrid').onchange = function (e) {
+ var t = e.target; if (!t.classList || !t.classList.contains('pgck')) return;
+ var k = t.closest('.pgc').dataset.k.replace(/#o$/, ''); if (t.checked) { SEL[k] = 1; delete PG.keep[k]; } else { delete SEL[k]; PG.keep[k] = 1; }
+ render();
+};
 /* 문제 번호 칸: 칸 색 = 가장 최근 결과(초록 맞힘 · 빨강 틀림 · 금색 고침), 칸 안 ○✕△ = 지금까지 푼 순서(밑줄 = 오답노트에서 푼 것) */
 function miniName(n) { n = String(n || ''); var k = n.indexOf(' : '); return (k >= 0 ? n.slice(k + 3) : n).slice(0, 14); }
 function chipHtml(r, ri, it) {
  var hs = (it.h && HIST[it.h]) || [], last = hs.length ? hs[hs.length - 1].c : it.c, sym = { O: '○', X: '✕', T: '△' };
  var tl = hs.map(function (a) { return a.md + ' ' + miniName(a.name) + ' ' + a.no + '번 ' + sym[a.c]; }).join('  →  ');
  var sh = hs.length ? '<span class="hs">' + hs.map(function (a) { return '<i class="h' + a.c + (a.note ? ' nt' : '') + '">' + sym[a.c] + '</i>'; }).join('') + '</span>' : '';
+ var oh = '';                                                         // 공수내모: 짝이 되는 원본 문제의 ○✕△ 기록 (칸 오른쪽 '원본 …' 과 마우스를 올렸을 때 날짜별 기록)
+ if (!r.view && STU && $('#gsmOn') && $('#gsmOn').checked) {
+  var rf = origRef(r.id, it);
+  if (rf && !rf.bad) { var ks = rf.hs.slice(); if (rf.exH) ks.push(rf.exH); var oa = []; ks.forEach(function (k) { (HIST[k] || []).forEach(function (a) { if (oa.indexOf(a) < 0) oa.push(a); }); });
+   tl += (tl ? String.fromCharCode(10) : '') + '원본 ' + rf.n + '번 기록: ' + (oa.length ? oa.map(function (a) { return a.md + ' ' + sym[a.c]; }).join(' → ') : '아직 푼 적 없어요');
+   oh = '<span class="hs ohs" style="margin-left:4px;opacity:.9">원본 ' + (oa.length ? oa.map(function (a) { return '<i class="h' + a.c + (a.note ? ' nt' : '') + '">' + sym[a.c] + '</i>'; }).join('') : '–') + '</span>'; }
+  else if (rf && rf.bad) oh = '<span class="hs ohs" style="margin-left:4px;color:#c0392b" title="' + esc(rf.bad) + '">원본 ✗</span>';
+ }
  var from = '';
  if (/^오답노트/.test(r.name)) { var o1 = hs.filter(function (a) { return !a.note; })[0]; if (o1) from = ' ← ' + miniName(o1.name) + ' ' + o1.no + '번'; }
  var can = r.view ? it.sel : true, label = NL(it.no) + from + (it.c === 'T' ? ' (고침)' : '');
- return '<span class="chip l-' + last + (can && SEL[r.id + '|' + it.i] ? ' on' : '') + (can ? '' : ' ro') + '"' + (can ? ' data-c="' + ri + ':' + it.i + '"' : '') + ' title="' + esc((it.src ? it.src + String.fromCharCode(10) : '') + tl) + '">' + label + sh + (it.h ? '<span class="pv" data-pv="' + ri + ':' + it.i + '" title="문제 미리보기·수정">🔍</span>' : '') + '</span>';
+ return '<span class="chip l-' + last + (can && SEL[r.id + '|' + it.i] ? ' on' : '') + (can ? '' : ' ro') + '"' + (can ? ' data-c="' + ri + ':' + it.i + '"' : '') + ' title="' + esc((it.src ? it.src + String.fromCharCode(10) : '') + tl) + '">' + label + sh + oh + (it.h ? '<span class="pv" data-pv="' + ri + ':' + it.i + '" title="문제 미리보기·수정">🔍</span>' : '') + '</span>';
 }
 /* 고른 문제 중 같은 문제(문제 DB 의 같은 h)가 두 번 이상 들어 있는 것 찾기 — [{list:[{name,no,src}]}] */
 function dupGroups() {
@@ -369,7 +508,7 @@ function render() {
  var tot = Object.keys(SEL).length, ne = ROWS.filter(function (r) { return r.its.some(function (it) { return SEL[r.id + '|' + it.i]; }); }).length;
  $('#sum').textContent = STU ? ('교재 ' + ne + '개 · 문제 ' + tot + '개 선택' + (function () { var dg = dupGroups(), less = 0; dg.forEach(function (g) { less += g.list.length - 1; }); return $('#dedupe').checked && less ? ' → 겹친 ' + less + '문항을 빼면 노트는 ' + (tot - less) + '문제 (겹친 문제는 DB 확인 버튼으로 봐요)' : ''; })()) : '학생을 골라 주세요';
  $('#make').disabled = !tot; $('#chk').disabled = !tot;
- planShow();
+ planShow(); if (typeof pgSync === 'function') pgSync();
 }
 $('#tbl').onclick = function (e) {
  var t = e.target;
@@ -836,31 +975,38 @@ $('#make').onclick = async function () {
     var from = reb ? (it.src || X.r.name) : X.r.name + ' · ' + NL(it.no) + (it.src ? ' — ' + it.src : '');
     if (dedupe && seen[it.h]) { dup++; var q = seen[it.h]; q.n2 = (q.n2 || 1) + 1; q.src2 += ' / ' + X.r.name + ' ' + NL(it.no); return; }
     seq++; var o = { u: 'N' + seq, k: 'm', n: seq, src: from, src2: '', sub: '오답', ty: X.r.name, pt: 0, st: p.stem || '', ch: (p.ch || []).map(String), an: p.an == null ? '' : String(p.an), so: p.so || '', h: it.h };
-    if (!reb) { o.xi = it.i; o.xn = X.r.name; o.xid = X.r.id; o.un = it.sub || it.unit || ''; o.tp = it.typ || ''; }
-    else if (it.typ) { var tpp = String(it.typ).split('|'); if (tpp[0] === 'a' || tpp[0] === 'b') { o.pr = tpp[0]; o.pl = tpp[1] || ''; } }
+    if (!reb) { o.xi = it.i; o.xn = X.r.name; o.xid = X.r.id; o.un = it.sub || it.unit || ''; o.tp = it.typ || ''; if (gsm) o.ob = /^오답노트/.test(X.r.name) ? origRefByHash(it.h) : origRef(X.r.id, it); if (/KILLER/i.test(X.r.name)) o.lv = '킬러'; }
+    else if (it.typ) { var tpp = String(it.typ).split('|'); if (tpp[0] === 'a' || tpp[0] === 'b') { o.pr = tpp[0]; o.pl = tpp[1] || ''; } if (tpp[2] === 'es') o.es = 1; }
+    if (it.no > 1000 || /서술형 \d+번/.test(from)) o.es = 1;
     seen[it.h] = o; POOL.push(o); g.uids.push(o.u);
    });
    if (g.uids.length) groups.push(g);
   }
-  /* ── 공수내모: 동형에서 처음 오답노트에 실리는 문제 옆에 원본 문제 붙이기 ── */
+  /* ── 공수내모: 틀린 문제(동형·과제·서술형·KILLER 변형)마다 짝이 되는 원본 문제 1개를 바로 뒤에 붙이기 ── */
   if (gsm && !reb && $('#gsmOrig').checked) {
-   for (var gi2 = 0; gi2 < groups.length; gi2++) {
-    var g2 = groups[gi2], X2 = { r: gxr[g2.id] }; if (!X2.r) continue; var inf2 = exInfo(X2.r.name); if (inf2.kind !== '동형') continue;
-    var oe = findOrig(inf2), exFull = (DATA.exams || []).filter(function (e) { return e.id === X2.r.id; })[0];
-    if (!oe) { gsmWarn.push(shortName(X2.r.name) + ': 서버에 짝이 되는 \'공수내모 원본 ' + inf2.n + '회\' 미션이 없어요'); continue; }
-    if (exFull && exFull.items.length !== oe.items.length) { gsmWarn.push(shortName(X2.r.name) + ': 원본 문항 수(' + oe.items.length + ')가 달라서 짝을 못 맞췄어요'); continue; }
-    var mine2 = g2.uids.map(function (u) { return POOL.filter(function (q) { return q.u === u; })[0]; }).filter(function (q) { return q && q.xi != null && !(AT0.byH[q.h] || []).some(function (a) { return a.note; }); });
-    var need = mine2.filter(function (q) { var oi = oe.items[q.xi]; return oi && oi.h && !seen[oi.h]; });
-    if (!need.length) continue;
-    st.textContent = '원본 문제를 가져오는 중… ' + shortName(oe.n);
-    var jo = await ms('problems', { exam_id: oe.id, nos: need.map(function (q) { return q.xi + 1; }) });
-    if (!jo || !jo.ok) throw new Error((jo && jo.error) || '원본 문제를 가져오지 못했어요');
-    Object.keys(jo.figs || {}).forEach(function (k) { FIGS[k] = jo.figs[k]; });
-    var byO = {}; (jo.items || []).forEach(function (pp) { byO[pp.no] = pp; });
-    need.forEach(function (q) {
-     var oi = oe.items[q.xi], pp = byO[q.xi + 1]; if (!pp) { gsmWarn.push(shortName(oe.n) + ' ' + (q.xi + 1) + '번: 문제 DB에 없어요'); return; }
-     seq++; var o2 = { u: 'N' + seq, k: 'm', n: seq, src: oe.n + ' · ' + (q.xi + 1) + '번' + (oi.src ? ' — ' + oi.src : ''), src2: '', sub: '오답', ty: q.ty, pt: 0, st: pp.stem || '', ch: (pp.ch || []).map(String), an: pp.an == null ? '' : String(pp.an), so: pp.so || '', h: oi.h, xi: q.xi, xn: oe.n, xid: oe.id, un: oi.sub || oi.unit || '', tp: oi.typ || '', pr: 'b', pl: '원본 문제' };
-     q.pr = 'a'; q.pl = '동형'; seen[oi.h] = o2; POOL.push(o2); g2.uids.splice(g2.uids.indexOf(q.u) + 1, 0, o2.u);
+   var once = $('#gsmOrigOnce').checked, jobs = [], warnedEx = {};
+   groups.forEach(function (g2) {
+    g2.uids.slice().forEach(function (u) {
+     var q = POOL.filter(function (z) { return z.u === u; })[0]; if (!q || !q.ob) return;
+     if (q.ob.bad) { if (!warnedEx[q.ob.bad]) { warnedEx[q.ob.bad] = 1; gsmWarn.push(q.ob.bad); } return; }
+     if (once && (AT0.byH[q.h] || []).some(function (a) { return a.note; })) return;       // '처음 한 번만' 옵션: 이미 노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
+     jobs.push({ g: g2, q: q, ref: q.ob });
+    });
+   });
+   if (jobs.length) {
+    st.textContent = '원본 문제를 가져오는 중… (' + jobs.length + '문항)';
+    await fetchOrigs(jobs.map(function (j) { return j.ref; }), FIGS, gsmWarn);
+    jobs.forEach(function (j) {
+     var r = j.ref, q = j.q, pp = r.p; if (!pp || !r.h) return;
+     if (seen[r.h]) {                                         // 그 원본이 이미 노트에 (다른 틀린 문제로) 들어 있으면 짝의 바로 옆으로 옮겨요
+      var ex0 = seen[r.h]; if (ex0 === q || ex0.pr) return;
+      groups.forEach(function (g3) { var k3 = g3.uids.indexOf(ex0.u); if (k3 >= 0) g3.uids.splice(k3, 1); });
+      ex0.pr = 'b'; ex0.pl = '원본 문제'; ex0.xn = r.label; ex0.src = (r.kind === 'KILLER' ? (r.label + ' · ' + (r.srcTxt || r.n + '번')) : (r.label + ' · ' + r.n + '번')) + (ex0.src2 ? '' : '');
+      q.pr = 'a'; q.pl = r.kind === '과제' ? '과제' : r.kind === 'KILLER' ? '킬러 변형' : '동형'; j.g.uids.splice(j.g.uids.indexOf(q.u) + 1, 0, ex0.u); return;
+     }
+     seq++; var o2 = { u: 'N' + seq, k: 'm', n: seq, src: r.kind === 'KILLER' ? (r.label + ' · ' + (r.srcTxt || r.n + '번')) : (r.label + ' · ' + r.n + '번'), src2: '', sub: '오답', ty: q.ty, pt: 0, st: pp.stem || '', ch: (pp.ch || []).map(String), an: pp.an == null ? '' : String(pp.an), so: pp.so || '', h: r.h, xn: r.label, un: q.un || '', tp: '', pr: 'b', pl: '원본 문제' };
+     if (q.es) o2.es = 1;
+     q.pr = 'a'; q.pl = r.kind === '과제' ? '과제' : r.kind === 'KILLER' ? '킬러 변형' : '동형'; seen[r.h] = o2; POOL.push(o2); j.g.uids.splice(j.g.uids.indexOf(q.u) + 1, 0, o2.u);
     });
    }
   }
@@ -887,7 +1033,7 @@ $('#make').onclick = async function () {
    var by = {}; POOL.forEach(function (q) { by[q.u] = q; }); var np = [], sq = 0, slot = 0;     // slot = 지금까지 놓은 문제 수 (짝수면 새 쪽의 왼쪽부터)
    groups.forEach(function (g) {
     var its = g.uids.map(function (u) { return by[u]; }), pairs = [], singles = [];
-    for (var k = 0; k < its.length; k++) { if (its[k].pr === 'a' && its[k + 1] && its[k + 1].pr === 'b') { pairs.push(its[k], its[k + 1]); k++; } else { its[k].pr = its[k].pr === 'a' || its[k].pr === 'b' ? '' : its[k].pr; if (its[k].pr === '') { its[k].pl = its[k].pl === '원본 문제' || its[k].pl === '동형' ? '' : its[k].pl; } singles.push(its[k]); } }
+    for (var k = 0; k < its.length; k++) { if (its[k].pr === 'a' && its[k + 1] && its[k + 1].pr === 'b') { pairs.push(its[k], its[k + 1]); k++; } else { its[k].pr = its[k].pr === 'a' || its[k].pr === 'b' ? '' : its[k].pr; if (its[k].pr === '') { its[k].pl = its[k].pl === '원본 문제' || its[k].pl === '동형' || its[k].pl === '과제' || its[k].pl === '킬러 변형' ? '' : its[k].pl; } singles.push(its[k]); } }
     var ord = pairs.concat(singles);
     if (slot % 2 === 1 && pairs.length && singles.length) ord = [singles[0]].concat(pairs, singles.slice(1));      // 앞 구역이 홀수로 끝났으면 낱개 하나를 먼저 놓아 짝이 쪽 사이에서 갈라지지 않게 (쪽마다 문제는 항상 2개)
     slot += ord.length;
@@ -925,7 +1071,8 @@ $('#make').onclick = async function () {
   var rk = 'notemaker_round_' + STU.id, round = 1; try { round = reb ? reb.rec.round : parseInt($('#roundIn').value, 10) || ((parseInt(localStorage.getItem(rk), 10) || 0) + 1); if (!reb) localStorage.setItem(rk, String(round)); } catch (e) { }
   var clsLab = String(STU.cls || '').replace(/\s+/g, ''); if (clsLab && !/반$/.test(clsLab)) clsLab += '반'; if (gsm) clsLab = '공수내모';
   var side = (gsm || STU.ac === 'bd' ? '분당미래탐구 ' : '대치수학2기 ') + clsLab + ' ' + nm;      // 왼쪽 띠 위쪽에 세로로 들어가는 이름
-  var coverHtml = MB.coverHtml({ side: side, round: ('0' + round).slice(-2), eyebrow: per + ' · 오답 ' + POOL.length + '문항', sub: '— Math Error Notebook —' });
+  function ckTag(o) { if (o.pl === '원본 문제') return '원'; if (o.es) return '서'; if (o.lv === '킬러') return '킬'; var kk = exInfo(o.ty).kind; return kk === '과제' ? '과' : kk === '동형' ? '동' : ''; }
+  var coverHtml = MB.coverHtml({ side: side, round: ('0' + round).slice(-2), eyebrow: per + ' · 오답 ' + POOL.length + '문항', sub: '— Math Error Notebook —', gsm: gsm, name: nm, cells: gsm ? POOL.map(function (o) { return { u: o.u, n: o.n, t: ckTag(o) }; }) : null });
   var backInner = await MB.backHtml(theme);
   var TH = buildTheory(nm, per, today, groups, POOL, coverHtml, backInner, AT, round, gsm ? gsmStatsData(POOL, FR) : null);
   var key = 'note_v1_' + STU.id + '_' + Date.now();
@@ -934,12 +1081,12 @@ $('#make').onclick = async function () {
    st.textContent = '채점용 미션을 올리는 중…';
    var mname = '오답노트 · ' + nm + ' ' + round + '회차', same = (DATA.exams || []).filter(function (e) { return e.n === mname; })[0];
    var iso = td.getFullYear() + '-' + ('0' + (td.getMonth() + 1)).slice(-2) + '-' + ('0' + td.getDate()).slice(-2);
-   var margs = { ac: STU.ac, cls: 'note:' + STU.id, name: mname, short: '오답', cat: '오답미션', date: iso, items: POOL.map(function (o) { return { unit: o.ty || '오답', sub: '오답', typ: o.pr ? o.pr + '|' + (o.pl || '') : '', src: o.src, h: o.h, pts: 1 }; }) };
+   var margs = { ac: STU.ac, cls: 'note:' + STU.id, name: mname, short: '오답', cat: '오답미션', date: iso, items: POOL.map(function (o) { return { unit: o.ty || '오답', sub: '오답', typ: o.pr ? o.pr + '|' + (o.pl || '') + (o.es ? '|es' : '') : (o.es ? '|' + '|es' : ''), src: o.src, h: o.h, pts: 1 }; }) };
    if (same) margs.id = same.id;
    var mj = await ms('create', margs);
    if (mj && mj.ok) mid = mj.id; else alert('오답노트는 만들지만 채점용 미션은 올리지 못했어요: ' + ((mj && mj.error) || '') + '\n(서버에 23_오답노트채점_서버.sql 을 실행했는지 확인해 주세요. 노트에 문제 번호는 그대로예요)');
   }
-  var newItems = POOL.map(function (o) { var q = qaOf(o); return { n: o.n, m: o.ty, s: String(o.src || '').replace(/^.*? — /, '').replace(/\s*\(\d+번 틀림[^)]*\)\s*$/, ''), a: q.a, r: q.r }; });
+  var newItems = POOL.map(function (o) { var q = qaOf(o); return { n: o.n, m: o.ty, s: String(o.src || '').replace(/^.*? — /, '').replace(/\s*\(\d+번 틀림[^)]*\)\s*$/, ''), a: q.a, r: q.r, h: o.h, pr: o.pr || '', es: o.es ? 1 : 0 }; });
   if (reb) { var hh = histLoad(); hh.forEach(function (h) { if (h.id === reb.rec.id) { h.items = newItems; h.n = newItems.length; } }); histSave(hh); }
   else histAdd({ mid: mid, id: key, sid: STU.id, name: nm, ac: STU.ac, cls: clsLab, round: round, date: today, per: per, n: POOL.length, items: newItems });
   var title = '오답노트 · ' + nm + ' · ' + today;
@@ -972,7 +1119,7 @@ function buildTheory(nm, per, today, groups, POOL, coverHtml, backInner, AT, rou
  var info = { name: nm, round: round, gsm: !!G };
  var rows = POOL.map(function (o) {
   var km = /KILLER\s*(\d+)/i.exec(o.src || ''), isK = o.lv === '킬러';
-  return { u: o.u, n: o.n, mission: G ? (isK ? 'MATHY KILLER · ' + String(o.pl || '') : o.pl === '원본 문제' ? shortName(String(o.src).split(' · ')[0]) : shortName(o.ty)) : o.ty, num: isK ? (km ? 'K' + km[1] : '') : (o.src.match(/ · (\d+)번/) || [0, ''])[1], round: o.round, hist: o.hist, unit: o.un || '', lv: o.lv || '', pr: o.pl === '원본 문제' ? 'b' : o.pl === '동형' ? 'a' : '' };
+  return { u: o.u, n: o.n, mission: G ? (isK ? 'MATHY KILLER · ' + String(o.pl || '') : o.pl === '원본 문제' ? shortName(String(o.src).split(' · ')[0]) : shortName(o.ty)) : o.ty, num: isK ? (km ? 'K' + km[1] : '') : (o.src.match(/ · (\d+)번/) || [0, ''])[1], round: o.round, hist: o.hist, unit: o.un || '', lv: o.lv || '', pr: o.pl === '원본 문제' ? 'b' : (o.pl === '동형' || o.pl === '과제' || o.pl === '킬러 변형') && o.pr === 'a' ? 'a' : '', pl: o.pl || '', es: o.es ? 1 : 0 };
  });
  var CH = 34, parts = Math.max(1, Math.ceil(rows.length / CH)), sumItems = [];
  for (var pi = 0; pi < parts; pi++) sumItems.push({ id: 'sum' + (pi + 1), kind: 'pg', cls: 'pg full mbsum ' + ((pi + 2) % 2 === 0 ? 'even' : 'odd'), html: MB.summaryHtml(info, rows.slice(pi * CH, (pi + 1) * CH), pi + 1, parts) });
@@ -1006,7 +1153,7 @@ function hinfo() {                                                // 문제(해�
  (DATA && DATA.exams || []).forEach(function (e) {
   if (/^오답노트/.test(e.n || '') || String(e.cls || '').indexOf('note:') === 0 || !e.items) return;
   var g = e.n.indexOf('공수내모') >= 0;
-  e.items.forEach(function (it, i) { if (!it || !it.h) return; if (!H[it.h] || (g && !H[it.h].gsm)) H[it.h] = { exName: e.n, i: i, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', gsm: g }; });
+  e.items.forEach(function (it, i) { if (!it || !it.h) return; if (!H[it.h] || (g && !H[it.h].gsm)) H[it.h] = { exId: e.id, exName: e.n, i: i, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', gsm: g }; });
  });
  return (HINFO = H);
 }
@@ -1014,6 +1161,60 @@ function findOrig(inf) {                                          // '공수내�
  var best = null;
  (DATA && DATA.exams || []).forEach(function (e) { var f = exInfo(e.n); if (f.kind === '원본' && f.n === inf.n && f.school === inf.school && e.items && e.items.length) best = e; });
  return best;
+}
+/* 틀린 문제 하나에 짝이 되는 '원본 문제' 1개 찾기 (동형·과제·서술형·KILLER 모두)
+   · 동형·과제: 시험 문항에 적힌 원본 연결(oh/oh2 = 문제 DB 해시, 서버 115번) → 없으면 옛 방식('공수내모 원본 N회' 미션의 같은 번호)
+   · 서술형: 시험의 서술형 연결표(es_oh)
+   · KILLER 변형·기출 원본: 같은 세트의 '시험 원문제'
+   없으면 { bad: '이유' } (동형·과제인데 연결이 없음) 또는 null (원본이 필요 없는 문제) */
+function origRef(exId, it) {
+ var e = (DATA && DATA.exams || []).filter(function (x) { return x.id === exId; })[0]; if (!e) return null;
+ var inf = exInfo(e.n), its = e.items || [], item = it.no > 1000 ? null : (its[it.i] || {});
+ if (inf.kind === '동형' || inf.kind === '과제') {
+  var hs = [], n = it.no > 1000 ? its.length + (it.no - 1000) : it.i + 1, lab = '공수내모 원본 ' + inf.n + '회 · ' + inf.school + ' 2026 중간';
+  var src = it.no > 1000 ? it : item; if (src && src.oh) hs.push(src.oh); if (src && src.oh2) hs.push(src.oh2);
+  var ref = { hs: hs, label: lab, n: n, kind: inf.kind, key: hs[0] || '' };
+  var oe = findOrig(inf);                                          // 옛 방식: 원본 미션이 서버에 있고 문항이 충분하면 같은 번호
+  if (oe && oe.items.length >= n && oe.items[n - 1] && oe.items[n - 1].h) { ref.ex = oe; ref.exNo = n; ref.exH = oe.items[n - 1].h; if (!ref.key) ref.key = ref.exH; }
+  if (!hs.length && !ref.ex) return { bad: shortName(e.n) + ': 짝이 되는 원본 연결이 없어요 (' + (inf.code ? '서버 115번 SQL 을 Run 했는지 확인' : '이 시험은 원본 시험이 문제 DB 에 없어요') + ')' };
+  return ref;
+ }
+ if (/KILLER/i.test(e.n || '') && item) {
+  var km = /KILLER\s*(\d+)/i.exec(item.src || ''); if (!km || /시험 원문제/.test((item.src || '') + (item.typ || ''))) return null;
+  for (var j = 0; j < its.length; j++) { var t = its[j] || {}, tm = /KILLER\s*(\d+)/i.exec(t.src || ''); if (tm && tm[1] === km[1] && /시험 원문제/.test((t.src || '') + (t.typ || '')) && t.h) return { hs: [t.h], label: e.n, n: j + 1, kind: 'KILLER', ex: e, exNo: j + 1, exH: t.h, key: t.h, srcTxt: t.src || '' }; }
+ }
+ return null;
+}
+/* 오답노트 미션에 들어 있던 문제(해시)가 원래 어느 시험 몇 번이었는지 찾아서 그 원본 짝을 돌려줘요 (오답노트 → 다시 틀린 문제에도 원본이 따라오게) */
+function origRefByHash(h) {
+ if (!h) return null; var hi = hinfo()[h];
+ if (hi && hi.exId) return origRef(hi.exId, { no: hi.i + 1, i: hi.i });
+ var ids = Object.keys(ESSH);
+ for (var a = 0; a < ids.length; a++) { var k = ESSH[ids[a]].indexOf(h); if (k >= 0) { var oo = (ESSOH[ids[a]] || [])[k] || {}; return origRef(ids[a], { no: 1001 + k, i: 0, oh: oo.oh || '', oh2: oo.oh2 || '' }); } }
+ return null;
+}
+/* 위에서 찾은 짝(refs)의 문제 내용을 서버에서 가져와 ref.p(문제)·ref.h(해시)를 채워요. 못 가져온 것은 warn 에 이유를 적어요 */
+async function fetchOrigs(refs, FIGS, warn) {
+ var cand = [], seenH = {}, byHash = {}, failed = '';
+ refs.forEach(function (r) { r.hs.forEach(function (h) { if (!seenH[h]) { seenH[h] = 1; cand.push(h); } }); });
+ for (var a = 0; a < cand.length; a += 100) {                      // 해시 열쇠로 가져오기 (서버 115번)
+  var jh = await ms('problems', { hs: cand.slice(a, a + 100) });
+  if (!jh || !jh.ok) { failed = (jh && jh.error) || '해시 가져오기를 지원하지 않는 서버예요 (115번 SQL 필요)'; break; }
+  Object.keys(jh.figs || {}).forEach(function (k) { FIGS[k] = jh.figs[k]; });
+  (jh.items || []).forEach(function (p) { byHash[p.h] = p; });
+ }
+ refs.forEach(function (r) { for (var i = 0; i < r.hs.length; i++) if (byHash[r.hs[i]]) { r.p = byHash[r.hs[i]]; r.h = r.hs[i]; return; } });
+ var byEx = {};
+ refs.forEach(function (r) { if (!r.p && r.ex) (byEx[r.ex.id] || (byEx[r.ex.id] = { ex: r.ex, list: [] })).list.push(r); });
+ var ids = Object.keys(byEx);
+ for (var q = 0; q < ids.length; q++) {                           // 옛 방식: 원본 미션의 번호로 가져오기
+  var B = byEx[ids[q]], jo = await ms('problems', { exam_id: B.ex.id, nos: B.list.map(function (r) { return r.exNo; }) });
+  if (!jo || !jo.ok) continue;
+  Object.keys(jo.figs || {}).forEach(function (k) { FIGS[k] = jo.figs[k]; });
+  var bo = {}; (jo.items || []).forEach(function (p) { bo[p.no] = p; });
+  B.list.forEach(function (r) { if (bo[r.exNo]) { r.p = bo[r.exNo]; r.h = r.exH; } });
+ }
+ refs.forEach(function (r) { if (!r.p) warn.push(shortName(r.label) + ' ' + r.n + '번: 원본 문제를 못 가져왔어요' + (failed ? ' — ' + failed : ' (문제 DB에 없어요)')); });
 }
 /* 공수내모 오답 분석 쪽 자료: 이 학생이 푼 공수내모 시험(동형·과제·원본)의 난이도별·단원별 정답/오답 + 이번 노트에 실린 문항 */
 function gsmStatsData(POOL, FR) {
@@ -1034,7 +1235,7 @@ function gsmStatsData(POOL, FR) {
  POOL.forEach(function (o) {
   if (nowL[o.lv] != null) nowL[o.lv]++; if (o.lv && lv[o.lv]) lv[o.lv].now++;
   var u = o.un || '기타'; if (un[u]) un[u].now++; else un[u] = { ok: 0, w: 0, now: 1 };
-  if (o.pl === '원본 문제') kinds.원본++; else if (o.lv === '킬러') kinds.KILLER++; else if (o.pl === '동형') kinds.동형++; else kinds.그밖++;
+  if (o.pl === '원본 문제') kinds.원본++; else if (o.lv === '킬러') kinds.KILLER++; else if (o.pl === '동형' || o.pl === '과제') kinds.동형++; else kinds.그밖++;
  });
  var pct = function (o) { var t = o.ok + o.w; return t ? Math.round(100 * o.ok / t) : null; };
  var lvB = ['하', '중', '상'].map(function (l) { var o = lv[l], t = o.ok + o.w; return { label: '난이도 ' + l, pct: pct(o), text: t ? '정답 ' + pct(o) + '% (맞음 ' + o.ok + ' / 틀림 ' + o.w + ')' + (o.now ? ' · 이번 노트 ' + o.now : '') : '기록 없음' }; });
@@ -1095,13 +1296,12 @@ function planInfo() {
   });
  });
  if (useO) {
+  var once = !!($('#gsmOrigOnce') && $('#gsmOrigOnce').checked);
   added.forEach(function (x) {
-   if (x.inf.kind !== '동형') return;
-   var oe = findOrig(x.inf), exFull = (DATA.exams || []).filter(function (e) { return e.id === x.rw.id; })[0], nm = shortName(x.rw.name);
-   if (!oe) { if (!warned[x.rw.id]) { warned[x.rw.id] = 1; r.warn.push(nm + ': 서버에 짝이 되는 \'공수내모 원본 ' + x.inf.n + '회\' 미션이 없어 원본 없이 실려요'); } return; }
-   if (exFull && exFull.items.length !== oe.items.length) { if (!warned[x.rw.id]) { warned[x.rw.id] = 1; r.warn.push(nm + ': 원본 문항 수가 달라 짝을 못 맞춰요'); } return; }
-   if ((AT.byH[x.it.h] || []).some(function (a) { return a.note; })) return;             // 이미 오답노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
-   var oi = oe.items[x.it.i]; if (oi && oi.h && !seen[oi.h]) { seen[oi.h] = 1; r.orig++; }
+   var ref = /^오답노트/.test(x.rw.name) ? origRefByHash(x.it.h) : origRef(x.rw.id, x.it); if (!ref) return;
+   if (ref.bad) { if (!warned[ref.bad]) { warned[ref.bad] = 1; r.warn.push(ref.bad + ' → 원본 없이 실려요'); } return; }
+   if (once && (AT.byH[x.it.h] || []).some(function (a) { return a.note; })) return;             // '처음 한 번만': 이미 오답노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
+   if (ref.key && !seen[ref.key]) { seen[ref.key] = 1; r.orig++; }
   });
  }
  r.kill = killCount();
@@ -1115,10 +1315,10 @@ function planShow() {
  var r = planInfo(); if (!r.total) { el.innerHTML = ''; return; }
  var parts = [];
  if (r.dong) parts.push('동형 오답 ' + r.dong); if (r.hw) parts.push('과제 오답 ' + r.hw); if (r.etc) parts.push('그 밖 오답 ' + r.etc);
- if (r.orig) parts.push('원본(동형 짝) ' + r.orig); if (r.kill) parts.push('KILLER ' + r.kill);
+ if (r.orig) parts.push('원본(짝) ' + r.orig); if (r.kill) parts.push('KILLER ' + r.kill);
  el.innerHTML = '📘 <b style="color:#8a4a1c">노트에 실릴 문제 ' + r.total + '문항</b> (한 쪽 2문제 · 문제 쪽 약 ' + r.pages + '쪽)' + (parts.length > 1 ? ' = ' + parts.join(' + ') : '') + (r.warn.length ? '<br><span style="color:#c0392b">⚠ ' + r.warn.map(esc).join(' / ') + '</span>' : '');
 }
-['gsmOn', 'gsmOrig', 'dedupe'].forEach(function (id) { var el = $('#' + id); if (el) el.addEventListener('change', planShow); });
+['gsmOn', 'gsmOrig', 'gsmOrigOnce', 'dedupe'].forEach(function (id) { var el = $('#' + id); if (el) el.addEventListener('change', planShow); });
 /* 문제별 "최초 정답률": 학생마다 그 문제를 처음 푼 결과 하나씩만 셈 (오답노트 재풀이는 빼요) · ○ = 정답, ✕·△(고침) = 오답 · 지금 불러온 채점 기록 기준 */
 function firstRates() {
  var ex = (DATA.exams || []).filter(function (e) { return e.ox && e.items && e.items.length && !/^오답노트/.test(e.n || '') && String(e.cls || '').indexOf('note:') !== 0; })

@@ -83,6 +83,35 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
 .gsmMine{font-size:9.5px;line-height:1.7;background:rgba(47,74,60,.07);border-left:1.2mm solid var(--mb-navy);padding:2mm 3.4mm;margin:0 0 2mm}
 
 `;
+ // 공수내모 새 표지: 앞표지에 번호별 첨삭 체크표(선생님이 ○ ✕ △ 표시)와 선생님 평가 칸
+ var GCV_CSS = `
+.gcv{position:absolute;left:16mm;right:0;top:0;bottom:5mm;padding:12mm 13mm 8mm 12mm;display:flex;flex-direction:column;box-sizing:border-box}
+.gcvTop{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:.5mm solid var(--mb-navy);padding-bottom:3mm}
+.gcvEye{font-size:9.5px;letter-spacing:.28em;font-weight:700;color:var(--mb-teal-deep);margin-bottom:1.6mm}
+.gcvWord{font-family:var(--kserif);font-weight:900;font-size:46px;line-height:1;letter-spacing:.02em}
+.gcvSub{font-family:var(--kserif);font-weight:700;font-size:11px;color:var(--mb-navy);margin-top:1.6mm}
+.gcvBadge{width:23mm;height:23mm;border:1.4px solid var(--mb-teal);border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--kserif);font-weight:800;font-size:10.5px;color:var(--mb-teal-deep);line-height:1.3}
+.gcvName{font-family:var(--kserif);font-weight:900;font-size:19px;color:var(--mb-navy);margin:4mm 0 3mm}
+.gcvName span{color:var(--mb-teal-deep)}
+.gcvSec{display:flex;align-items:baseline;gap:3mm;margin:0 0 2mm}
+.gcvSec b{font-family:var(--kserif);font-weight:900;font-size:12px;color:var(--mb-navy)}
+.gcvSec em{font-style:normal;font-size:8px;letter-spacing:.18em;font-weight:700;color:var(--mb-teal-deep)}
+.gcvLeg{margin-left:auto;font-size:8px;color:rgba(26,26,26,.62)}
+.gcvLeg i{font-style:normal;font-weight:800;color:var(--mb-navy)}
+.ckgrid{display:grid;gap:1.2mm}
+.ckc{position:relative;border:.25mm solid var(--mb-navy);background:#fff;border-radius:1.2mm;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ckc .ckn{position:absolute;left:1mm;top:.5mm;font-style:normal;font-weight:800;font-size:7.5px;color:var(--mb-navy)}
+.ckc .ckt{position:absolute;right:1mm;top:.6mm;font-size:6.5px;font-weight:700;color:#fff;background:var(--mb-teal-deep);border-radius:.8mm;padding:0 .9mm;line-height:1.35}
+.ckc .ckt.t1{background:#2F4A3C}.ckc .ckt.t2{background:#7C6B3A}.ckc .ckt.t3{background:#a63d40}.ckc .ckt.t4{background:#3a2a2a}
+.ckc .ckm{font-size:20px;font-weight:900;line-height:1;margin-top:2mm;font-family:'Noto Sans KR',sans-serif}
+.ckc .ckm[data-m=o]{color:#2e7d4f}.ckc .ckm[data-m=x]{color:#c0392b}.ckc .ckm[data-m=t]{color:#b8863a}
+.ckTally{display:flex;gap:5mm;font-size:8.5px;color:rgba(26,26,26,.7);margin:2mm 0 0}
+.ckTally b{color:var(--mb-navy);font-size:10px}
+.gcvCm{margin-top:4mm;flex:1 1 auto;display:flex;flex-direction:column;min-height:62mm}
+.gcvCmBox{border:.35mm solid var(--mb-navy);background:#fff;border-radius:1.5mm;padding:1mm 4mm 1mm;flex:1 1 auto;min-height:46mm;outline:none;font-size:10.5px;line-height:8mm;color:#222;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(8mm - .25mm),rgba(47,74,60,.28) calc(8mm - .25mm),rgba(47,74,60,.28) 8mm);background-position:0 .9mm;overflow:hidden}
+.gcvSign{display:flex;justify-content:flex-end;gap:8mm;font-size:8.5px;color:rgba(26,26,26,.6);margin-top:2mm}
+.gcvSign span{display:inline-block;min-width:34mm;border-bottom:.25mm solid rgba(26,26,26,.5);text-align:center;padding-bottom:.4mm}
+`;
  // 안쪽 쪽 CSS(note_style.css)의 갈색·금색 포인트를 공수내모 색으로 (다른 반은 그대로)
  function recolor(cssText, t) {
   if (!t || !t.gsm) return cssText;
@@ -98,10 +127,23 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
    + '.pg.mbsum{padding:0!important;background:var(--mb-cream)!important}.pg.mbsum.odd{background:var(--mb-cream2)!important}'
    + ".pg.mbsum.even::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3mm;background:linear-gradient(180deg,var(--mb-teal),var(--mb-navy))}"
    + ".pg.mbsum.odd::before{content:'';position:absolute;right:0;top:0;bottom:0;width:3mm;background:linear-gradient(180deg,var(--mb-navy),var(--mb-teal))}"
-   + COVER_CSS;
+   + COVER_CSS + GCV_CSS;
  }
  // info: { side: '대치수학2기 S반 이름', round: '01', eyebrow, sub }
+ function ckTag(c) { return c === '서' ? 't3' : c === '원' ? 't2' : c === '킬' ? 't4' : 't1'; }
+ function gsmCoverHtml(info) {
+  var cells = info.cells || [], N = cells.length, cols = N <= 30 ? 6 : N <= 60 ? 8 : 10, rows = Math.max(1, Math.ceil(N / cols)), ckh = Math.max(9, Math.min(21, Math.floor(118 / rows)));
+  var grid = cells.map(function (c) { return '<div class="ckc" data-u="' + esc(c.u) + '" title="누를 때마다 ○ → ✕ → △ → 빈칸"><i class="ckn">' + c.n + '</i>' + (c.t ? '<span class="ckt ' + ckTag(c.t) + '">' + esc(c.t) + '</span>' : '') + '<b class="ckm" data-m=""></b></div>'; }).join('');
+  return '<div class="coverSide"><div class="coverSideText ed">' + esc(info.side) + '</div><div class="coverSideDiv"></div><div class="coverSideRound ed">' + esc(info.round) + '</div></div>'
+   + '<div class="gcv"><div class="gcvTop"><div><div class="gcvEye ed">' + esc(info.eyebrow) + '</div><div class="gcvWord"><span class="men">MEN</span> <span class="book">BOOK</span></div><div class="gcvSub ed">' + esc(info.sub || '— Math Error Notebook —') + '</div></div><div class="gcvBadge">공수내모<br>MEN BOOK</div></div>'
+   + '<div class="gcvName"><span class="ed">' + esc(info.name || '') + '</span> 의 <span class="ed">' + esc(String(parseInt(info.round, 10) || info.round)) + '</span>번째 오답노트</div>'
+   + '<div class="gcvSec"><b>첨삭 체크표</b><em>TEACHER CHECK</em><span class="gcvLeg"><i>○</i> 맞힘 &nbsp;<i>✕</i> 틀림 &nbsp;<i>△</i> 틀렸다가 고쳐서 맞힘 &nbsp;<span class="ui">· 칸을 누르면 ○ → ✕ → △ → 빈칸</span></span></div>'
+   + '<div class="ckgrid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-auto-rows:' + ckh + 'mm">' + grid + '</div>'
+   + '<div class="ckTally"></div>'
+   + '<div class="gcvCm"><div class="gcvSec"><b>선생님 평가</b><em>TEACHER\'S COMMENT</em></div><div class="gcvCmBox ed"></div><div class="gcvSign"><div>확인 날짜 <span class="ed"></span></div><div>선생님 <span class="ed"></span></div></div></div></div><div class="coverBar"></div>';
+ }
  function coverHtml(info) {
+  if (info.gsm && info.cells) return gsmCoverHtml(info);
   return '<div class="coverSide"><div class="coverSideText ed">' + esc(info.side) + '</div><div class="coverSideDiv"></div><div class="coverSideRound ed">' + esc(info.round) + '</div></div>'
    + '<div class="coverBadge">MEN<br>BOOK</div>'
    + '<div class="coverMain"><div class="coverEyebrow ed">' + esc(info.eyebrow) + '</div>'
@@ -145,7 +187,7 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
   var ttl = '<h1 class="sumTitle ed">' + esc(info.name) + '의 ' + info.round + '번째 오답노트 현황' + (parts > 1 ? ' <small style="font-weight:500;font-size:10px">(' + part + '/' + parts + ')</small>' : '') + '</h1>';
   var note = '<div class="sumCredit" style="margin-top:3mm;text-align:left">※ 차시도 = 이 문제를 몇 번째 푸는지 (예: 2차시도 = 처음 틀린 뒤 두 번째로 푸는 것) · 정오기록 O 맞음 · X 틀림 · T 고쳐서 맞힘' + (info.gsm ? ' · 난이도 하·중·상은 공수내모 시험 기준(원본·킬러는 반 정답률로 정함)' : '') + '</div>';
   if (info.gsm) {
-   var trg = rows.map(function (r) { return '<tr' + (r.u ? ' data-u="' + r.u + '"' : '') + (r.pr === 'b' ? ' class="sumOrig"' : '') + '><td>' + r.n + '</td><td style="text-align:left">' + (r.pr === 'b' ? '<b class="sumTagO">원본</b> ' : r.pr === 'a' ? '<b class="sumTagD">동형</b> ' : '') + esc(r.mission) + '</td><td>' + esc(r.num) + (r.num ? '번' : '') + '</td><td style="text-align:left">' + esc(r.unit || '') + '</td><td>' + lvBadge(r.lv) + '</td><td>' + r.round + '차</td><td style="text-align:left">' + esc(r.hist) + '</td></tr>'; }).join('');
+   var trg = rows.map(function (r) { return '<tr' + (r.u ? ' data-u="' + r.u + '"' : '') + (r.pr === 'b' ? ' class="sumOrig"' : '') + '><td>' + r.n + '</td><td style="text-align:left">' + (r.pr === 'b' ? '<b class="sumTagO">원본</b> ' : r.pr === 'a' ? '<b class="sumTagD">' + esc(r.pl || '동형') + '</b> ' : '') + (r.es && r.pr !== 'b' ? '<b class="sumTagD" style="background:#a63d40">서술형</b> ' : '') + esc(r.mission) + '</td><td>' + esc(r.num) + (r.num ? '번' : '') + '</td><td style="text-align:left">' + esc(r.unit || '') + '</td><td>' + lvBadge(r.lv) + '</td><td>' + r.round + '차</td><td style="text-align:left">' + esc(r.hist) + '</td></tr>'; }).join('');
    return '<div class="sumWrap">' + banner(info) + ttl
     + '<table class="sumTbl g"><colgroup><col style="width:9mm"><col><col style="width:13mm"><col style="width:27mm"><col style="width:12mm"><col style="width:11mm"><col style="width:31mm"></colgroup><thead><tr><th>순번</th><th>교재(미션)</th><th>번호</th><th>단원</th><th>난이도</th><th>시도</th><th>정오기록</th></tr></thead><tbody>' + trg + '</tbody></table>' + note + '</div>';
   }

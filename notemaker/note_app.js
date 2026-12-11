@@ -200,15 +200,16 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  var TOOLS_T = '<span class="ui tools"><button data-a="tdel" class="red" title="이 덩어리를 교재에서 빼기">빼기</button></span>';
  function mkProblem(uid) {
   var p = item(uid), e = S.ed[uid] || {}, t = p.k === 't';
-  var el = document.createElement('div'); el.className = 'pb ' + (t ? 'tb' : 'mk'); el.dataset.uid = uid;
+  var el = document.createElement('div'); el.className = 'pb ' + (t ? 'tb' : 'mk'); el.dataset.uid = uid; if (p.es) el.className += ' es';
   var chs = (e.ch && e.ch.length) ? e.ch : (p.ch || []);
   if (!chs.length && /choiceRow/.test(e.stem != null ? e.stem : p.st)) el.className += ' inch';      // 교과서 문제: 보기(①~⑤)가 문제 글 안에 들어 있어요 → 숨기지 않고 보여요
   var rt =p.rt != null ? '<span class="rt ' + (p.rt < 50 ? 'lo' : p.rt >= 80 ? 'hi' : '') + '" title="처음 푼 결과만 센 정답률 · ' + p.rn + '명 중 ' + p.rk + '명 정답 (노트를 만든 때의 채점 기록)">정답률 ' + p.rt + '%</span>' : '';
   var hcTag = chs.length ? '<span class="ui hchTag' + (p.hh ? '' : ' off') + '" title="누르면 이 문제의 객관식 보기를 가렸다 보였다 해요(이 노트에서만, 자리는 그대로). 가린 채로 PDF·PNG 를 저장하면 보기가 빠져요">' + (p.hh ? '보기 숨김' : '보기 보임') + '</span>' : '';
   if (p.hh && chs.length) el.className += ' hch';
   var G = !!window.NOTE_GSM;
-  var tg = (p.pl ? '<span class="ptag ' + (p.pl === '원본 문제' ? 'o' : p.pl === '동형' ? 'd' : 'k') + '">' + p.pl + '</span>' : '') + (G && p.lv ? '<span class="ptag l" data-l="' + p.lv + '">' + (p.lv === '킬러' ? 'KILLER' : '난이도 ' + p.lv) + '</span>' : '') + (G && p.un ? '<span class="ptag u">' + p.un + '</span>' : '');
-  var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hcTag + '<span class="srcl ed"></span></div>' + (G ? WHY5 : '') + '<div class="q ed"></div>';
+  var tg = (p.pl ? '<span class="ptag ' + (p.pl === '원본 문제' ? 'o' : (p.pl === '동형' || p.pl === '과제') ? 'd' : 'k') + '">' + p.pl + '</span>' : '') + (p.es ? '<span class="ptag s">서술형</span>' : '') + (G && p.lv ? '<span class="ptag l" data-l="' + p.lv + '">' + (p.lv === '킬러' ? 'KILLER' : '난이도 ' + p.lv) + '</span>' : '') + (G && p.un ? '<span class="ptag u">' + p.un + '</span>' : '');
+  var hst = (p.hist && p.hist !== '-') ? '<span class="hstc" title="이 문제를 푼 기록 (날짜별 ○ 맞음 · X 틀림 · T 고쳐서 맞힘)">기록 ' + String(p.hist).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : '';
+  var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hst + hcTag + '<span class="srcl ed"></span></div>' + (G ? WHY5 : '') + '<div class="q ed"></div>';
   if (chs.length) {
    var L = 0, fg = false; chs.forEach(function (c) { L = Math.max(L, plen(c)); if (/<img/.test(c)) fg = true; });
    var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
@@ -292,7 +293,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  }
  function baseSol(el) {
   var s = el.querySelector('.sol'); if (!s) return; var sh = (S.ed[el.dataset.uid] || {}).sh;
-  if (sh) { s.style.height = sh + 'px'; s.dataset.fixed = '1'; } else { s.style.height = (el.classList.contains('tb') ? 22 : 18) + 'mm'; delete s.dataset.fixed; }
+  if (sh) { s.style.height = sh + 'px'; s.dataset.fixed = '1'; } else { s.style.height = (el.classList.contains('tb') ? 22 : el.classList.contains('es') ? 52 : 18) + 'mm'; delete s.dataset.fixed; }
  }
  function resetPb(el) { baseSol(el); }
  function blk(html) { var d = document.createElement('div'); d.className = 'blk'; d.innerHTML = html; return d; }
@@ -356,6 +357,10 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    qa(document, '.sumTbl tbody tr[data-u]').forEach(function (tr) {      /* 오답현황 순번 = 실제 문제 번호 (문제를 지우거나 옮겨도 항상 일치) */
     var n = jmap[tr.dataset.u]; if (n) { tr.cells[0].textContent = n; tr.style.display = ''; } else tr.style.display = 'none';
    });
+   qa(document, '.ckc[data-u]').forEach(function (c) {      /* 표지 첨삭 체크표 번호도 실제 문제 번호와 일치 (문제를 지우면 그 칸은 숨김) */
+    var n = jmap[c.dataset.u]; if (n) { c.querySelector('.ckn').textContent = n; c.style.display = ''; } else c.style.display = 'none';
+   });
+   ckTally();
    while ((pages.length + 1) % 4 !== 0) {
     var m = document.createElement('div'); m.className = 'pg mempg';
     m.innerHTML = '<div class="pgh"><b>MATHY YURI</b><span>MEMO</span></div><div class="cols" style="grid-template-columns:1fr"><div class="col" style="gap:0"></div></div><div class="pgf"><em>Wrong-answer note</em><span class="pn"></span><em>' + esc(window.NOTE_NAME || '') + '</em></div>';
@@ -436,6 +441,17 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  }
  function scale() { var w = Math.min(window.innerWidth - 16, 794); document.documentElement.style.setProperty('--s', Math.min(1, w / 794)); }
  window.addEventListener('resize', scale);
+ /* ───────── 표지 첨삭 체크표: 칸을 누르면 ○ → ✕ → △ → 빈칸 (선생님이 번호별로 체크, 합계는 자동) ───────── */
+ function ckTally() {
+  var c = { o: 0, x: 0, t: 0, n: 0 };
+  qa(document, '.ckc').forEach(function (e) { if (e.style.display === 'none') return; c.n++; var m = e.querySelector('.ckm'), d = m && m.dataset.m; if (d === 'o') c.o++; else if (d === 'x') c.x++; else if (d === 't') c.t++; });
+  qa(document, '.ckTally').forEach(function (t) { t.innerHTML = '<span>○ 맞힘 <b>' + c.o + '</b></span><span>✕ 틀림 <b>' + c.x + '</b></span><span>△ 고침 <b>' + c.t + '</b></span><span>체크 전 <b>' + (c.n - c.o - c.x - c.t) + '</b> / 전체 <b>' + c.n + '</b></span>'; });
+ }
+ document.addEventListener('click', function (e) {
+  var cell = e.target.closest && e.target.closest('.ckc'); if (!cell || cell.closest('.cap')) return;
+  var m = cell.querySelector('.ckm'), seq = ['', '○', '✕', '△'], key = ['', 'o', 'x', 't'], i = (seq.indexOf(m.textContent.trim()) + 1) % 4;
+  m.textContent = seq[i]; m.dataset.m = key[i]; ckTally(); markDirty(m);
+ });
  var relayT = null;
  function relayLater() { clearTimeout(relayT); relayT = setTimeout(function () { layout(); }, 350); }
  function overflowAny() { return pages.some(function (p) { return qa(p, '.col').some(over); }); }
