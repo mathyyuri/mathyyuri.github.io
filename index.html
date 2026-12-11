@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MATHY YURI SYSTEM</title>
+<title>분당 고등수학 전유리 | MATHY YURI - 분당미래탐구</title>
+<meta name="description" content="분당 17개교 내신 분석 · 공통수학 내신동형 모의고사. 분당미래탐구 전유리 강사의 공수내모반 소개, 편입반·스커담 신청, 수강생 로그인.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1f3a6e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -382,6 +383,13 @@ select.sel{border:1px solid var(--line);border-radius:20px;padding:9px 14px;back
 .gsmint .gn{flex:none;font-size:11px;font-weight:900;letter-spacing:.06em;background:#f1d9a6;color:#2a2118;border-radius:999px;padding:3px 9px}
 .gsmint .ga{flex:none;font-size:20px;color:#f1d9a6}
 .gsmint-s{margin-top:12px;text-align:center;font-size:13px}.gsmint-s a{color:var(--acc);font-weight:700;text-decoration:none;border-bottom:1px solid currentColor}
+/* 학부모 안내 상자 — 로그인 화면 위(로딩 중에도 보여요) */
+.pbox{margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);max-width:430px}
+.pbox .pt{font-size:11px;letter-spacing:.14em;font-weight:900;color:#a8853f;font-family:'Cinzel','Playfair Display',serif}
+.pbox .pl{font-size:14px;font-weight:700;line-height:1.5;margin-top:2px}
+.pbox .pbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pbox .pbs a{flex:1 1 140px;text-align:center;padding:11px 12px;border-radius:13px;font-weight:800;font-size:14px;text-decoration:none;color:#fff}
+.pbox .pa{background:#21493f}.pbox .pr{background:#c8566f}.pbox .pbs a:hover{filter:brightness(1.08)}
 /* 열쇠 모양 'MATHY YURI SYSTEM 미리보기' 버튼 — 제목 아래(SYSTEM 글자 밑). 이미지도 같은 곳으로 연결 (gsm_intro.html) */
 .lfacea{position:relative;display:flex;justify-content:center;align-items:flex-end;text-decoration:none;color:inherit;max-width:100%}
 .keyb{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;margin-top:16px;max-width:430px;padding:13px 18px 13px 12px;border-radius:18px;text-decoration:none;
@@ -627,10 +635,11 @@ function tlHtml(nohl){const si=nohl?-1:seasonIdx();
  return '<div class="tl6">'+SEASONS.map((x,i)=>'<div class="st '+(i<si?'past':i===si?'now':'')+(x.vac?' vac':'')+'"><div class="nd">'+(i<si?'✓':i+1)+'</div><div class="en">'+x.en+'</div><div class="ko">'+x.ko+'</div></div>').join('')+'</div><div class="tlg"><span class="k"></span>시험 대비 시즌<span class="k v"></span>방학 시즌</div>';}
 const GSM_INTRO_BTN=false;   // 로그인 화면의 초록 '공수내모반 소개' 버튼·작은 링크 — 2026-12-11 원장님 요청으로 끔(다시 쓰려면 true). 위쪽 열쇠 버튼(SYSTEM PREVIEW)은 그대로 둠
 const TEMP_OMR_LINK=false;   // 10모 수학 답안지 제출 임시 입구(분당 외부생용) — 2026-11-27 원장님 요청으로 끔(다시 쓰려면 true)
+function parentBox(){return '<div class="pbox"><div class="pt">FOR PARENTS</div><div class="pl">분당 17개교 내신 분석 · 공통수학 내신동형 모의고사</div><div class="pbs"><a class="pa" href="gsm_intro.html">공수내모반 소개 보기</a><a class="pr" href="bridge.html">편입반·스커담 신청</a></div></div>';}
 function renderLogin(){
  const L=S.L,si=seasonIdx(),X=SEASONS[si];
  let h='<div class="landing"><div class="lface"><a class="lfacea" href="gsm_intro.html" aria-label="MATHY YURI SYSTEM 소개 보기"><img src="'+faceSrc()+'" alt=""></a></div><div class="lmain">'+
-  '<div class="eb">2026 – 27 season</div><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div><a class="keyb" href="gsm_intro.html" aria-label="MATHY YURI SYSTEM 미리보기"><span class="kic"><svg viewBox="0 0 80 36" aria-hidden="true"><defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="36"><stop offset="0" stop-color="#fdeec0"/><stop offset=".45" stop-color="#d1a95a"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient></defs><g fill="none" stroke="url(#kg)" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="18" r="11.5" stroke-width="3"/><circle cx="15" cy="18" r="5.2" stroke-width="1.8"/><path d="M26.5 18H74" stroke-width="3.2"/><path d="M60 18v9M67 18v6.5M74 18v9" stroke-width="3"/><path d="M33 14.5l3.5 3.5-3.5 3.5" stroke-width="1.6"/></g><circle cx="15" cy="18" r="1.7" fill="#fdeec0"/></svg></span><span class="kt"><span class="k1">SYSTEM PREVIEW</span><span class="k2">MATHY YURI SYSTEM</span><span class="k3">열쇠를 눌러 먼저 둘러보세요</span></span><span class="ka">›</span></a>'+
+  '<div class="eb">2026 – 27 season</div><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div><a class="keyb" href="gsm_intro.html" aria-label="MATHY YURI SYSTEM 미리보기"><span class="kic"><svg viewBox="0 0 80 36" aria-hidden="true"><defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="80" y2="36"><stop offset="0" stop-color="#fdeec0"/><stop offset=".45" stop-color="#d1a95a"/><stop offset="1" stop-color="#8a6a2c"/></linearGradient></defs><g fill="none" stroke="url(#kg)" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="18" r="11.5" stroke-width="3"/><circle cx="15" cy="18" r="5.2" stroke-width="1.8"/><path d="M26.5 18H74" stroke-width="3.2"/><path d="M60 18v9M67 18v6.5M74 18v9" stroke-width="3"/><path d="M33 14.5l3.5 3.5-3.5 3.5" stroke-width="1.6"/></g><circle cx="15" cy="18" r="1.7" fill="#fdeec0"/></svg></span><span class="kt"><span class="k1">SYSTEM PREVIEW</span><span class="k2">MATHY YURI SYSTEM</span><span class="k3">열쇠를 눌러 먼저 둘러보세요</span></span><span class="ka">›</span></a>'+(L.ac?'':parentBox())+
   (L.ac?'<div class="snow"><span class="nowtag'+(X.vac?' vac':'')+'">NOW</span><div><div class="sen">SEASON 0'+(si+1)+' · '+X.en+'</div><div class="sko">'+X.full+'</div></div></div>':'')+tlHtml(!L.ac);
  if(!PUB.ok)h+='<div class="note">서버에 연결하지 못했어요. 인터넷을 확인하거나, 서버 만들기(SQL)를 아직 안 하셨다면 먼저 해 주세요.</div>';
  if(!L.ac){
@@ -3097,7 +3106,7 @@ async function boot(){
  }finally{BOOTING=false;}
 }
 (function init(){
- $('#app').innerHTML='<div class="landing"><div class="lmain"><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div><div class="sko" style="margin-top:14px">불러오는 중…</div></div></div>';
+ $('#app').innerHTML='<div class="landing"><div class="lmain"><h1 class="big">MATHY <i>YURI</i></h1><div class="syslbl">SYSTEM</div>'+parentBox()+'<div class="sko" style="margin-top:14px">불러오는 중…</div></div></div>';
  boot();
 })();
 </script>
