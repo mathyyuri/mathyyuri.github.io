@@ -159,13 +159,17 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
  }
  function hex(h) { var m = h.replace('#', '').match(/.{2}/g).map(function (x) { return parseInt(x, 16); }); return { r: m[0], g: m[1], b: m[2] }; }
  // 뒤표지 그림의 크림색 배경을 반 색으로 맞바꿔서 새로 그린다 (픽셀마다 목표색/기준색 비율을 곱함)
- function tintBack(t, url) {
+ function tintBack(t, url, erase) {
   return new Promise(function (resolve) {
    var ref = hex(REF.cream), tg = hex(t.cream), ratio = { r: tg.r / ref.r, g: tg.g / ref.g, b: tg.b / ref.b };
    var img = new Image();
    img.onload = function () {
     var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
     var x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    if (erase) {                                                     // 그림에 박혀 있던 아래쪽 학원 이름·주소 글씨를 배경색으로 지워요 (새 글씨는 HTML 로 얹어요)
+     var sp = x.getImageData(30, Math.round(c.height * 0.86), 1, 1).data;
+     x.fillStyle = 'rgb(' + sp[0] + ',' + sp[1] + ',' + sp[2] + ')'; x.fillRect(0, Math.round(c.height * 0.8), c.width, Math.round(c.height * 0.185));
+    }
     var f = x.getImageData(0, 0, c.width, c.height), d = f.data;
     for (var i = 0; i < d.length; i += 4) { d[i] = Math.min(255, d[i] * ratio.r); d[i + 1] = Math.min(255, d[i + 1] * ratio.g); d[i + 2] = Math.min(255, d[i + 2] * ratio.b); }
     x.putImageData(f, 0, 0); resolve(c.toDataURL('image/jpeg', 0.92));
@@ -174,7 +178,23 @@ table.gsmMx{font-size:9px}table.gsmMx td,table.gsmMx th{padding:.9mm 1.4mm}
    img.src = url;
   });
  }
- async function backHtml(t, url) { var src = await tintBack(t, url || 'notemaker/menbook_back.jpg'); return '<img class="mbBackcoverImg" src="' + src + '" alt="MEN BOOK">'; }
+ /* 뒤표지 아래 안내 — 주소가 바뀌면 여기만 고치면 돼요 (QR 은 mathyyuri.com 주소로 만든 그림이라, 사이트 주소가 바뀌면 QR 도 다시 만들어야 해요) */
+ var BACK_INFO = { site: 'mathyyuri.com', ig: '@mathy.yuri', th: '@mathy.yuri' };
+ var QR_SITE = '<svg viewBox="0 0 25 25" style="width:100%;height:100%;display:block;shape-rendering:crispEdges"><path stroke="currentColor" d="M0 0.5h7m2 0h3m1 0h4m1 0h7m-25 1h1m5 0h1m1 0h1m1 0h2m2 0h3m1 0h1m5 0h1m-25 1h1m1 0h3m1 0h1m4 0h2m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m2 0h3m2 0h1m3 0h1m1 0h3m1 0h1m-25 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h2m2 0h1m1 0h3m1 0h1m-25 1h1m5 0h1m2 0h1m1 0h1m3 0h1m2 0h1m5 0h1m-25 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-16 1h1m1 0h1m1 0h2m-15 1h1m1 0h1m1 0h1m1 0h1m2 0h1m3 0h1m6 0h1m2 0h1m-22 1h3m3 0h2m6 0h3m5 0h1m-24 1h2m2 0h3m1 0h2m1 0h2m4 0h3m1 0h3m-20 1h1m1 0h1m1 0h8m3 0h1m2 0h1m-24 1h3m3 0h1m6 0h1m3 0h2m2 0h1m1 0h2m-24 1h1m6 0h2m1 0h1m4 0h1m1 0h1m2 0h1m2 0h1m-25 1h1m3 0h3m1 0h1m8 0h3m2 0h3m-24 1h1m1 0h1m3 0h2m2 0h1m1 0h3m1 0h1m2 0h1m2 0h1m-24 1h1m3 0h3m3 0h1m1 0h1m1 0h8m-14 1h2m1 0h3m2 0h1m3 0h2m1 0h2m-25 1h7m4 0h2m1 0h3m1 0h1m1 0h2m1 0h2m-25 1h1m5 0h1m2 0h1m2 0h2m2 0h1m3 0h2m-22 1h1m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m1 0h6m1 0h2m-25 1h1m1 0h3m1 0h1m2 0h1m1 0h1m7 0h4m-23 1h1m1 0h3m1 0h1m1 0h2m3 0h1m6 0h1m3 0h1m-25 1h1m5 0h1m4 0h1m4 0h3m1 0h2m1 0h1m-24 1h7m1 0h2m2 0h1m2 0h2m1 0h2m3 0h2"/></svg>';
+ /* o = { academy: '분당미래탐구' | 'DAECHI S+ ACADEMY' } 를 주면 아래쪽 학원 이름·인스타·스레드·QR 을 새로 써요. 안 주면 예전 그림 그대로 */
+ async function backHtml(t, url, o) {
+  var src = await tintBack(t, url || 'notemaker/menbook_back.jpg', !!o);
+  var img = '<img class="mbBackcoverImg" src="' + src + '" alt="MEN BOOK">'; if (!o) return img;
+  var F = 'font-family:\'Noto Sans KR\',\'Malgun Gothic\',sans-serif;', NV = t.navy, TL = t.tealDeep || t.teal, bd = /[가-힣]/.test(o.academy);
+  var lab = function (a, b) { return '<div style="display:flex;gap:2.4mm;align-items:baseline;justify-content:flex-end"><span style="font-size:8pt;letter-spacing:.06em;color:' + TL + '">' + a + '</span><span style="font-size:10.5pt;font-weight:700;color:' + NV + '">' + b + '</span></div>'; };
+  return img
+   + '<div style="position:absolute;left:0;right:0;top:243mm;text-align:center;' + F + 'color:' + NV + '"><div style="font-weight:800;font-size:15pt;letter-spacing:.02em">MATHY YURI</div><div style="font-size:' + (bd ? '15pt' : '13pt') + ';margin-top:1.6mm;font-weight:500;letter-spacing:' + (bd ? '.12em' : '.03em') + '">' + o.academy + '</div></div>'
+   + '<div style="position:absolute;left:16mm;right:16mm;top:263mm;border-top:.35mm solid ' + t.teal + '"></div>'
+   + '<div style="position:absolute;left:16mm;right:16mm;top:267mm;height:24mm;display:flex;align-items:center;justify-content:space-between;' + F + '">'
+   + '<div style="font-size:10pt;letter-spacing:.04em;color:' + TL + '">Learn. Correct. Conquer. &nbsp;✦</div>'
+   + '<div style="display:flex;align-items:center;gap:5mm"><div style="display:flex;flex-direction:column;gap:1.4mm;align-items:flex-end">' + lab('Instagram', BACK_INFO.ig) + lab('Threads', BACK_INFO.th) + lab('Web', BACK_INFO.site) + '</div>'
+   + '<div style="width:22mm;height:22mm;color:' + NV + '">' + QR_SITE + '</div></div></div>';
+ }
  function banner(info) {
   var name = info.name, credit = info.gsm ? 'MATHY YURI &nbsp;|&nbsp; 분당미래탐구 · 공수내모' : 'MATHY YURI &nbsp;|&nbsp; DAECHI S+ ACADEMY';
   return '<div class="sumBanner"><div class="sumBannerIcon">◎</div><div class="sumBannerMid"><div class="sumBannerTitle"><span class="men">MEN</span> <span class="book">BOOK</span></div><div class="sumBannerSub">Math Error Note Book</div></div><div class="sumBannerYear">' + new Date().getFullYear() + '</div></div>'

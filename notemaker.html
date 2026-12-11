@@ -1070,7 +1070,7 @@ $('#make').onclick = async function () {
   var side = (gsm || STU.ac === 'bd' ? '분당미래탐구 ' : '대치수학2기 ') + clsLab + ' ' + nm;      // 왼쪽 띠 위쪽에 세로로 들어가는 이름
   function ckTag(o) { if (o.pl === '원본 문제') return '원'; if (o.es) return '서'; if (o.lv === '킬러') return '킬'; var kk = exInfo(o.ty).kind; return kk === '과제' ? '과' : kk === '동형' ? '동' : ''; }
   var coverHtml = MB.coverHtml({ side: side, round: ('0' + round).slice(-2), eyebrow: per + ' · 오답 ' + POOL.length + '문항', sub: '— Math Error Notebook —', gsm: gsm, name: nm, cells: gsm ? POOL.map(function (o) { return { u: o.u, n: o.n, t: ckTag(o) }; }) : null });
-  var backInner = await MB.backHtml(theme);
+  var backInner = await MB.backHtml(theme, null, { academy: (gsm || STU.ac === 'bd') ? '분당미래탐구' : 'DAECHI S+ ACADEMY' });      // 분당 학생은 '분당미래탐구', 대치 학생은 'DAECHI S+ ACADEMY' + 인스타·스레드·QR
   var TH = buildTheory(nm, per, today, groups, POOL, coverHtml, backInner, AT, round, gsm ? gsmStatsData(POOL, FR) : null);
   var key = 'note_v1_' + STU.id + '_' + Date.now();
   var mid = reb ? reb.rec.mid : null;
