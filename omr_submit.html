@@ -651,7 +651,8 @@ async function boot(){if(!S.tok){showLogin();return}
  $('#stuHi').innerHTML=(S.staff?'<b>선생님</b> 화면':'<b>'+esc((S.me||{}).name)+'</b> 학생 · '+esc((S.me||{}).cls||''))+' <button class="g" id="stuOut">로그아웃</button>';
  $('#stuOut').onclick=async function(){await call('ac_api',{p_action:'logout',p_token:S.tok,p_args:{}});S.tok=null;try{localStorage.removeItem(TK)}catch(e){}location.reload()};
  var sel=$('#stuExam');sel.innerHTML=S.list.length?S.list.map(function(e,i){var m=e.mine&&e.mine.tries?e.mine:null;return'<option value="'+i+'">'+esc(e.name)+(m?' — 제출함('+m.tries+'회)':'')+(e.lock?' · 마감':'')+'</option>'}).join(''):'<option>제출할 시험이 아직 없어요</option>';
- sel.onchange=pick;pick();var bq=qs.get('bulk');if(S.staff&&bq&&!window.__bulkOnce){window.__bulkOnce=1;var bi=S.list.map(function(x){return x.id}).indexOf(bq);if(bi>=0){sel.value=String(bi);pick();bulkOpen()}else alert('이 시험은 OMR 접수 대상이 아니에요(정오표 입력으로 넣어 주세요)')}}
+ sel.onchange=pick;pick();var xq=qs.get('exam');if(xq&&!qs.get('bulk')&&!window.__examOnce){window.__examOnce=1;var xi=S.list.map(function(x){return x.id}).indexOf(xq);if(xi>=0){sel.value=String(xi);pick()}else if(S.staff)alert('이 시험은 OMR 접수 대상이 아니에요.\n미션 화면의 [정오표 직접 입력]으로 채점해 주세요.')}
+ var bq=qs.get('bulk');if(S.staff&&bq&&!window.__bulkOnce){window.__bulkOnce=1;var bi=S.list.map(function(x){return x.id}).indexOf(bq);if(bi>=0){sel.value=String(bi);pick();bulkOpen()}else alert('이 시험은 OMR 접수 대상이 아니에요(정오표 입력으로 넣어 주세요)')}}
 function pick(){var e=S.list[+$('#stuExam').value];S.ex=e||null;$('#readPanel').style.display=(!S.staff&&e&&!e.lock)?'':'none';$('#stuStaff').hidden=!S.staff;$('#scanLast').innerHTML='';
  if(!e){$('#stuExamInfo').textContent='';return}
  if(S.staff){staffView();return}
