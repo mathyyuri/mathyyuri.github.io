@@ -281,7 +281,7 @@ function vNotes(){
  if(!S.notes||S.notes.loading){if(!S.notes)loadNotes();return '<div class="card"><div class="empty">오답노트 채점 현황을 불러오는 중…</div></div>'}
  var cell={},maxR=3,hasNote={},nNote=0;
  S.list.forEach(function(m){if(!isNoteM(m))return;var sid=m.cls.slice(5),r=noteRound(m);if(!r)return;var k=sid+'|'+r;if(!cell[k]||String(m.date)>=String(cell[k].date))cell[k]=m;if(r>maxR)maxR=r;hasNote[sid]=1;nNote++});
- var all=(S.studs||[]).slice(),shown=all.filter(function(r){return S.noteAll||['S+','S'].indexOf(cn(r.cls))>=0});
+ var bdv=isAdmin()&&S.acf==='bd',all=(S.studs||[]).slice(),shown=all.filter(function(r){if(bdv)return r.ac==='bd';return S.noteAll||['S+','S'].indexOf(cn(r.cls))>=0});   /* 분당미래탐구 화면: 반 이름이 '공수내모' 등이라 S·S+ 만 보면 빈 표가 되므로 분당 학생 전원을 보여 줌 (12-18) */
  shown.sort(function(a,b){var o=clsOrd(a.cls,b.cls);return o!==0?o:String(a.name).localeCompare(String(b.name),'ko')});
  var hid=all.filter(function(r){return shown.indexOf(r)<0&&hasNote[r.id]}).length,done=0,nabs=0,rows='',lastCls=null,nc=maxR+2;
  shown.forEach(function(r){
