@@ -307,7 +307,7 @@ function vNotes(){
  var head='<tr><th class="nn">이름</th>';for(var q=1;q<=maxR;q++)head+='<th>'+q+'회차</th>';head+='<th>평균</th></tr>';
  return '<div class="note1">학생 이름 줄마다 회차별 오답노트가 가로로 놓여 있어요. 칸을 누르면 그 노트의 정오표를 입력하고, 채점한 칸은 정답률이 높을수록 진하게 보여요.</div>'
   +'<div class="row" style="margin:6px 0 10px;gap:8px"><b>채점 완료 '+done+' / 노트 '+(nNote-nabs)+'개</b>'+(nabs?'<span class="muted sm">· 미참여 '+nabs+'명</span>':'')+'<span class="muted sm">○ 맞음 · ✕ 틀림 · △ 고침</span><span class="sp"></span>'
-  +(noteBulk().length?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="notepin" title="1회차는 12/5, 2회차는 12/12로 날짜를 고정해요">1·2회차 날짜 맞추기</button><button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
+  +(noteBulk().length?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="noteshift" title="늦게 합류한 학생처럼 회차 번호를 바꿔야 할 때 (예: 김서영 1회차 → 2회차)">회차 번호 옮기기</button><button class="btn sec sm3" data-a="notepin" title="1회차는 12/5, 2회차는 12/12로 날짜를 고정해요">1·2회차 날짜 맞추기</button><button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
   +(hid?'<div class="muted sm" style="margin-bottom:6px">S·S+ 밖의 반 학생 노트 '+hid+'명은 [다른 반도 보기]에서 볼 수 있어요.</div>':'')
   +'<div class="nmxw"><table class="nmx"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'}
 
@@ -918,6 +918,16 @@ document.addEventListener('click',async function(ev){
  if(a==='notepin'){var bad=S.list.filter(function(m){return isNoteM(m)&&NOTE_PIN[noteRound(m)]&&String(m.date).slice(0,10)!==NOTE_PIN[noteRound(m)]});if(!bad.length){alert('이미 모두 1회차 12/5, 2회차 12/12예요');return}if(!confirm('오답노트 '+bad.length+'개의 날짜를 1회차 12/5, 2회차 12/12로 바꿀까요? (채점 기록은 그대로예요)'))return;
  var okn=0,fl=0;for(var bi=0;bi<bad.length;bi++){var bm=bad[bi],bex=S.notes&&S.notes.ex&&S.notes.ex[bm.id];if(!bex||!bex.items){fl++;continue}var bj=await ms('create',{id:bm.id,ac:bm.ac,name:bm.name,date:NOTE_PIN[noteRound(bm)],cat:bm.cat,items:bex.items});if(bj&&bj.ok){bm.date=NOTE_PIN[noteRound(bm)];okn++}else fl++}
  alert('날짜를 맞춘 노트 '+okn+'개'+(fl?' · 못 바꾼 노트 '+fl+'개':''));await noteRefreshList();return}
+ if(a==='noteshift'){var nm0=(prompt('회차 번호를 옮길 학생 이름은?\n(예: 김서영)')||'').trim();if(!nm0)return;var sts=(S.studs||[]).filter(function(x){return x.name===nm0});if(sts.length!==1){alert(sts.length?'같은 이름이 '+sts.length+'명이에요. 학생 관리에서 확인해 주세요':'그 이름의 학생을 못 찾았어요');return}
+  var fr=+(prompt(nm0+' 학생의 몇 회차 노트를 옮길까요? (숫자)','1')||0),to=+(prompt(nm0+' 학생의 '+fr+'회차 노트를 몇 회차로 바꿀까요? (숫자)','2')||0);if(!fr||!to||fr===to)return;
+  var mine=S.list.filter(function(m){return isNoteM(m)&&m.cls==='note:'+sts[0].id}),src=mine.filter(function(m){return noteRound(m)===fr})[0];
+  if(!src){alert(nm0+' 학생의 '+fr+'회차 오답노트가 없어요');return}
+  if(mine.some(function(m){return noteRound(m)===to})){alert(nm0+' 학생에게 이미 '+to+'회차 노트가 있어요. 번호가 겹쳐서 옮길 수 없어요');return}
+  var sex=S.notes&&S.notes.ex&&S.notes.ex[src.id];if(!sex||!sex.items){alert('노트 정보를 아직 못 불러왔어요. 오답미션 탭을 새로고침한 뒤 다시 눌러 주세요');return}
+  var nn=src.name.replace(/\d+\s*회차/,to+'회차'),nd=NOTE_PIN[to]||String(src.date).slice(0,10);
+  if(!confirm('"'+src.name+'" 를\n"'+nn+'" 로 바꿀까요?\n날짜: '+nd+' (채점 기록은 그대로예요)'))return;
+  var sj=await ms('create',{id:src.id,ac:src.ac,name:nn,date:nd,cat:src.cat,items:sex.items});if(!sj||!sj.ok){alert((sj&&sj.error)||'바꾸지 못했어요');return}
+  alert('바꿨어요: '+nn);await noteRefreshList();return}
  if(a==='opennote'){S.notes=null;await openMission(b.getAttribute('data-id'),'input');return}
  if(a==='noteall'){S.noteAll=!S.noteAll;render();return}
  if(a==='noteabsent'){var sid0=b.getAttribute('data-sid'),r0=+b.getAttribute('data-r'),st0=(S.studs||[]).filter(function(x){return x.id===sid0})[0];if(st0&&confirm(st0.name+' 학생을 '+r0+'회차 오답노트 미참여(교재 미제출)로 표시할까요?')){if(await noteMark(st0,r0))await noteRefreshList()}return}

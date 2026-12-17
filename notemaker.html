@@ -574,9 +574,14 @@ function qaOf(o) {                                         // 빠른 정답 한 
  }
  return { r: solOf(o.so) };
 }
+function srvRound(stu) {                                      // 서버에 이미 있는 이 학생 오답노트 회차 중 가장 큰 번호 (회차를 옮겨 놓은 경우 번호가 겹치지 않게)
+ var m = 0, pre = '오답노트 · ' + stu.name + ' ';
+ (DATA && DATA.exams || []).forEach(function (e) { if (String(e.n || '').indexOf(pre) === 0) { var r = /(\d+)\s*회차/.exec(e.n); if (r) m = Math.max(m, +r[1]); } });
+ return m;
+}
 function roundHint() {
  var el = $('#roundIn'); el.value = ''; var n = 0;
- try { if (STU) n = (parseInt(localStorage.getItem('notemaker_round_' + STU.id), 10) || 0) + 1; } catch (e) { }
+ try { if (STU) n = Math.max(parseInt(localStorage.getItem('notemaker_round_' + STU.id), 10) || 0, srvRound(STU)) + 1; } catch (e) { }
  el.placeholder = STU ? ('자동 ' + n) : '자동';
 }
 function gradeCell(x) {                                     // 채점 상태 + 채점하기(새 탭) — 채점용 미션이 있는 노트만
@@ -1065,7 +1070,7 @@ $('#make').onclick = async function () {
    o.hist = hs.map(function (a) { return a.c + '(' + a.md + ')'; }).join(' → ') || '-';
   });
   var theme = gsm ? MB.themes['공수내모'] : MB.themeFor(STU.ac, STU.cls);       // 반별 색 (S 남색 · S+ 자주 · A+ 초록 · A 갈색 · 공수내모 숲초록+금)
-  var rk = 'notemaker_round_' + STU.id, round = 1; try { round = reb ? reb.rec.round : parseInt($('#roundIn').value, 10) || ((parseInt(localStorage.getItem(rk), 10) || 0) + 1); if (!reb) localStorage.setItem(rk, String(round)); } catch (e) { }
+  var rk = 'notemaker_round_' + STU.id, round = 1; try { round = reb ? reb.rec.round : parseInt($('#roundIn').value, 10) || (Math.max(parseInt(localStorage.getItem(rk), 10) || 0, srvRound(STU)) + 1); if (!reb) localStorage.setItem(rk, String(round)); } catch (e) { }
   var clsLab = String(STU.cls || '').replace(/\s+/g, ''); if (clsLab && !/반$/.test(clsLab)) clsLab += '반'; if (gsm) clsLab = '공수내모';
   var side = (gsm || STU.ac === 'bd' ? '분당미래탐구 ' : '대치수학2기 ') + clsLab + ' ' + nm;      // 왼쪽 띠 위쪽에 세로로 들어가는 이름
   function ckTag(o) { if (o.pl === '원본 문제') return '원'; if (o.es) return '서'; if (o.lv === '킬러') return '킬'; var kk = exInfo(o.ty).kind; return kk === '과제' ? '과' : kk === '동형' ? '동' : ''; }
