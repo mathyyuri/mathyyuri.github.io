@@ -124,10 +124,12 @@
     if (no > 1000) { var e = essWrong(k).filter(function (x) { return x.no === no; })[0]; return e ? e.c : ''; }
     return (S.G && S.G[k] || [])[no - 1];
   }
+  /* 12-18 원장님: 이유는 '원본 미션 채점 때'가 아니라 MEN BOOK(오답노트)을 풀 때 쌓는다 — MEN BOOK 미션(cls 'note:학생')만 필수 */
+  function isNote() { return !!(S.ex && String(S.ex.cls || '').indexOf('note:') === 0); }
   function noLbl(no) { return no > 1000 ? '서술형 ' + (no - 1000) + '번' : no + '번'; }
   function unitOf(no) { return no > 1000 ? '서술형' : (((S.ex && S.ex.items) || [])[no - 1] || {}).unit || ''; }
   function wrongList(k) { var a = []; (S.G[k] || []).forEach(function (c, i) { if (c === 'X' || c === 'T') a.push({ no: i + 1, c: c }); }); return a.concat(essWrong(k)); }
-  function missing(k) { var n = 0; wrongList(k).forEach(function (x) { if (x.c === 'X' && !cur(k, x.no)) n++; }); return n; }
+  function missing(k) { var n = 0; if (!isNote()) return 0; wrongList(k).forEach(function (x) { if (x.c === 'X' && !cur(k, x.no)) n++; }); return n; }
   function missingAll() {
     if (!S.G) return 0; var n = 0; Object.keys(S.G).forEach(function (k) { n += missing(k); }); return n;
   }
@@ -141,18 +143,21 @@
       var m = missing(r.k); tot += m;
       h += '<div style="margin:10px 0"><div class="row" style="gap:8px"><b>' + esc(r.name) + '</b>' + badge(r.cls) + (m ? '<span class="tag hard">원인 미체크 ' + m + '개</span>' : '<span class="tag" style="background:#eaf6ee;color:#2d6a43">모두 체크 ✓</span>') + '</div>' +
         L.map(function (x) {
-          return '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '<small style="color:#b76e79">✕</small>') + '</span><span class="un">' + esc(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'in', x.c === 'X') + '</div>';
+          return '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '<small style="color:#b76e79">✕</small>') + '</span><span class="un">' + esc(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'in', x.c === 'X' && isNote()) + '</div>';
         }).join('') + '</div>';
     });
-    var head = '<div class="muted sm" style="margin-bottom:6px"><b>틀린(✕) 문제마다 왜 틀렸는지 1개를 꼭 골라 주세요.</b> 고른 뒤 위쪽 <b>저장</b>을 누르면 정오표와 함께 저장돼요. (△ 는 선택)</div>';
+    var head = isNote()
+      ? '<div class="muted sm" style="margin-bottom:6px"><b>MEN BOOK에서 틀린(✕) 문제마다 왜 틀렸는지 1개를 꼭 골라 주세요.</b> 같은 문제가 다음 MEN BOOK에 또 실리면 그 회차에 다시 골라서 <b>이유가 차곡차곡 쌓여요</b>. 고른 뒤 위쪽 <b>저장</b>을 누르면 정오표와 함께 저장돼요. (△ 는 선택)</div>'
+      : '<div class="muted sm" style="margin-bottom:6px">이 미션은 이유를 안 골라도 돼요. <b>왜 틀렸는지는 아이들이 MEN BOOK을 풀 때 적고, 채점할 때 MEN BOOK 쪽에서 체크해요.</b> (여기서 미리 골라도 괜찮아요)</div>';
     if (S.Wmsg && S.Wmsg !== 'ok' && S.Wmsg !== '') head += '<div class="wwarn">' + esc(S.Wmsg) + '</div>';
     if (!h) return head + '<div class="empty">틀린(✕) 문제가 있는 학생이 없어요.</div>';
+    if (!isNote()) return head + '<details style="margin:6px 0"><summary style="cursor:pointer;font-size:13px;color:#555">그래도 지금 이유를 고르고 싶으면 (선택)</summary>' + legend() + h + '</details>';
     return head + (tot ? '<div class="wwarn">⚠ 원인을 아직 안 고른 ✕ 가 <b>' + tot + '개</b> 있어요. (저장은 되지만 분석에는 빠져요)</div>' : '<div class="wok">✓ 모든 ✕ 의 원인이 체크됐어요.</div>') + legend() + h;
   }
   /* tbmission vInput 이 부르는 곳 */
   window.whyInputCard = function () {
     ensure();
-    return '<div class="card" id="whycard"><h3 style="margin-top:0">틀린 문제 원인 체크 <span class="tag hard">필수</span></h3><div id="whybox">' + boxHtml() + '</div></div>';
+    return '<div class="card" id="whycard"><h3 style="margin-top:0">틀린 문제 원인 체크 ' + (isNote() ? '<span class="tag hard">필수</span>' : '<span class="tag">MEN BOOK에서 체크</span>') + '</h3><div id="whybox">' + boxHtml() + '</div></div>';
   };
   function paint() { var b = $q('#whybox'); if (b) b.innerHTML = boxHtml(); }
   window.whyPaint = paint;
@@ -191,18 +196,19 @@
 
   /* ───── 내 성적 / 학생별 성적 화면: 고르면 바로 저장 ───── */
   function myInner(r) {
-    var rows = [], miss = 0;
+    var rows = [], miss = 0, nt0 = isNote();
     String(r.ox || '').split('').forEach(function (c, i) { if (c === 'X' || c === 'T') rows.push({ no: i + 1, c: c }); });
     essWrong(r.k).forEach(function (x) { rows.push(x); });
-    rows.forEach(function (x) { if (x.c === 'X' && !cur(r.k, x.no)) miss++; });
-    var h = '<h3 style="margin-top:0">틀린 문제, 왜 틀렸나요? <span class="tag hard">꼭 체크</span></h3>';
+    rows.forEach(function (x) { if (nt0 && x.c === 'X' && !cur(r.k, x.no)) miss++; });
+    var nt = isNote();
+    var h = '<h3 style="margin-top:0">틀린 문제, 왜 틀렸나요? ' + (nt ? '<span class="tag hard">꼭 체크</span>' : '<span class="tag">MEN BOOK에서 체크</span>') + '</h3>';
     if (!rows.length) return h + '<div class="empty">틀린 문제가 없어요 🎉</div>';
-    h += '<div class="muted sm" style="margin-bottom:6px">틀린 문제마다 이유를 <b>하나</b> 골라 주세요. 고르면 바로 저장돼요. 이 기록이 쌓여서 <b>나의 오답 스타일</b>이 나와요.</div>';
+    h += nt ? '<div class="muted sm" style="margin-bottom:6px">MEN BOOK에서 틀린 문제마다 이유를 <b>하나</b> 골라 주세요. 고르면 바로 저장돼요. 같은 문제가 또 나오면 그때 다시 골라요 — 이 기록이 <b>차곡차곡 쌓여서</b> <b>나의 오답 스타일</b>이 나와요.</div>' : '<div class="muted sm" style="margin-bottom:6px">왜 틀렸는지는 <b>MEN BOOK을 풀 때</b> 적어요. (여기서 미리 골라도 돼요)</div>';
     if (S.Wmsg && S.Wmsg !== 'ok' && S.Wmsg !== '') h += '<div class="wwarn">' + esc2(S.Wmsg) + '</div>';
-    else if (S.Wmsg === 'ok') h += miss ? '<div class="wwarn">⚠ 아직 안 고른 문제가 <b>' + miss + '개</b> 있어요.</div>' : '<div class="wok">✓ 모두 체크했어요!</div>';
+    else if (S.Wmsg === 'ok' && nt) h += miss ? '<div class="wwarn">⚠ 아직 안 고른 문제가 <b>' + miss + '개</b> 있어요.</div>' : '<div class="wok">✓ 모두 체크했어요!</div>';
     h += legend();
     rows.forEach(function (x) {
-      h += '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '') + '</span><span class="un">' + esc2(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'my', x.c === 'X') + '</div>';
+      h += '<div class="wrow"><span class="no">' + noLbl(x.no) + ' ' + (x.c === 'T' ? '<small style="color:#b7791f">△</small>' : '') + '</span><span class="un">' + esc2(unitOf(x.no)) + '</span>' + chips(r.k, x.no, 'my', x.c === 'X' && nt) + '</div>';
     });
     return h;
   }
@@ -319,7 +325,7 @@
     return '<table class="wtb"><tr><th>날짜</th><th>미션</th><th>번호</th><th>단원</th><th>이유</th></tr>' + items.map(function (x) {
       var w = x.c ? W5[x.c - 1] : null;
       return '<tr><td>' + esc2(String(x.d).slice(5).replace('-', '/')) + '</td><td class="l"><a href="#" data-w="item" data-id="' + esc2(x.eid) + '" style="color:var(--navy,#17284d)">' + esc2(x.name) + '</a></td><td><b>' + (x.no > 1000 ? '서술형 ' + (x.no - 1000) : x.no) + '</b>' + (x.ch === 'T' ? ' <small style="color:#b7791f">△</small>' : '') + '</td><td class="l sm">' + esc2(x.unit || '') + '</td><td>' +
-        (w ? '<span style="color:' + w.col + ';font-weight:700">' + CIRC.charAt(x.c - 1) + ' ' + w.nm + '</span>' + (x.c === 5 && x.sub ? ' <small class="muted">(' + SUB[x.sub] + ')</small>' : '') : (x.ch === 'X' ? '<span class="tag hard">미체크</span>' : '<span class="muted">-</span>')) + '</td></tr>';
+        (w ? '<span style="color:' + w.col + ';font-weight:700">' + CIRC.charAt(x.c - 1) + ' ' + w.nm + '</span>' + (x.c === 5 && x.sub ? ' <small class="muted">(' + SUB[x.sub] + ')</small>' : '') : (x.ch === 'X' && (x.note !== undefined ? x.note : /오답노트/.test(x.name || '')) ? '<span class="tag hard">미체크</span>' : '<span class="muted">-</span>')) + '</td></tr>';
     }).join('') + '</table>' + (items.length >= 80 ? '<div class="muted sm" style="margin-top:4px">최근 80개까지만 보여요.</div>' : '');
   }
   window.whyView = function () {
