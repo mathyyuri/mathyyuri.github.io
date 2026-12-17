@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>재원생 스커담 관리자 | MATHY YURI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#0d0d0d;--ink:#1a1816;--cream:#f6efe2;--cream-2:#ede3cf;--card:#fbf7ee;--mint:#a8dcc8;--mint-d:#2d7a64;--pink:#eab4c0;--pink-d:#b8566d;--line:#d9ccb3;--muted:#7b7467;
+--serif:'Noto Serif KR','Playfair Display',serif;--disp:'Playfair Display','Noto Serif KR',serif;--sans:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:15px}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+[hidden]{display:none!important}
+button{font-family:var(--sans);cursor:pointer}
+
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--black);padding:20px}
+.lbox{background:var(--card);border-radius:18px;padding:30px 24px;width:100%;max-width:380px}
+.lbox .eyebrow{font-family:var(--disp);letter-spacing:.24em;font-size:11px;color:var(--mint-d)}
+.lbox h1{font-family:var(--serif);font-size:22px;margin:6px 0 18px}
+input[type=text],input[type=email],input[type=password],textarea,select{width:100%;font-family:var(--sans);font-size:16px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus,select:focus{border-color:var(--mint-d);box-shadow:0 0 0 3px rgba(168,220,200,.45)}
+.lbox input{margin-bottom:10px}
+.btn{border:0;background:var(--black);color:var(--cream);border-radius:10px;padding:12px 16px;font-weight:700;font-size:15px}
+.btn.full{width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.mint{background:var(--mint);color:var(--black)}
+.btn.sm{padding:8px 12px;font-size:13px}
+.msg{color:var(--pink-d);font-size:13.5px;margin-top:10px}
+
+/* top */
+.top{background:var(--black);color:var(--cream);padding:16px 0;position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{font-family:var(--serif);font-size:18px}
+.top h1 small{display:block;font-family:var(--disp);letter-spacing:.2em;font-size:10px;color:var(--mint);font-weight:500}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.top .btn.ghost{color:var(--cream);border-color:rgba(246,239,226,.5)}
+
+/* sections */
+.sec-title{font-family:var(--disp);font-style:italic;color:var(--pink-d);font-size:15px;margin:24px 0 8px}
+.sec-title small{color:var(--muted);font-family:var(--sans);font-style:normal;font-size:12px;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat .n{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1.1}
+.stat .n small{font-size:13px;font-family:var(--sans);font-weight:500;color:var(--muted);margin-left:4px}
+.stat .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+.stat.hl{background:var(--black);color:var(--cream);border-color:var(--black)}
+.stat.hl .l,.stat.hl .n small{color:var(--mint)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hintp{font-size:13px;color:var(--muted);margin-bottom:10px}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+textarea.roster{min-height:130px;font-size:14px;line-height:1.5}
+.cmp-g{margin-top:14px;font-size:14px;line-height:1.8}
+.cmp-g b{display:block;margin-bottom:2px}
+.cmp-g .ln{padding:3px 0;border-bottom:1px dashed var(--line)}
+.cmp-g.miss b{color:var(--pink-d)} .cmp-g.chk b{color:#a06a00} .cmp-g.ok b{color:var(--mint-d)}
+
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:10px;overflow:hidden}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.t th{background:var(--cream-2);font-weight:700;white-space:nowrap}
+table.t td.c{text-align:center}
+table.t td.num{text-align:center;font-family:var(--disp);font-weight:700;width:48px}
+.req{color:var(--pink-d)}
+.q-item{padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.q-item:last-child{border-bottom:0}
+.q-item b{font-family:var(--serif)}
+.raw{font-size:13px}
+.raw .rw{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.raw .rw.old{opacity:.55}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--black);color:var(--cream);padding:11px 18px;border-radius:999px;font-size:14px;z-index:50}
+.badge{font-size:12px;border-radius:999px;padding:2px 9px;font-weight:700;background:var(--cream-2)}
+.badge.no{background:var(--pink);color:#6b2536}.badge.ok{background:var(--mint);color:#0d3d30}
+footer{height:50px}
+
+/* 인쇄: 누른 버튼의 표만 A4 로 */
+.print-title{display:none}
+@media print{
+  body{background:#fff;font-size:12pt}
+  #login,.top,.noprint,.sec{display:none!important}
+  body[data-print="order"] #secOrderBox,body[data-print="list"] #secListBox{display:block!important}
+  .print-title{display:block;font-family:var(--serif);font-size:18pt;font-weight:700;margin:0 0 8px}
+  .panel{border:0;padding:0;background:#fff}
+  table.t th,table.t td{padding:6px 8px;font-size:12pt}
+  @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<section id="login">
+  <form class="lbox" id="lform">
+    <div class="eyebrow">MATHY YURI · ADMIN</div>
+    <h1>재원생 스커담 관리자</h1>
+    <input type="email" id="email" placeholder="이메일" autocomplete="username" required>
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" required>
+    <button class="btn full" type="submit">로그인</button>
+    <p class="msg" id="lmsg" hidden></p>
+  </form>
+</section>
+
+<!-- 관리 화면 -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <h1><small>MATHY YURI · ADMIN</small>재원생 스커담 · 12/18(금) 저녁 7시</h1>
+      <div class="acts">
+        <button class="btn mint sm" id="refresh">새로고침</button>
+        <button class="btn ghost sm" id="csv">엑셀(CSV) 받기</button>
+        <button class="btn ghost sm" id="logout">로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="sec-title sec">한눈에 보기</div>
+    <div class="grid sec" id="stats"></div>
+
+    <div class="sec-title sec">아직 응답 안 한 신청자 찾기 <small>(예약 시스템 신청자 명단을 붙여넣고 비교)</small></div>
+    <div class="panel sec noprint">
+      <p class="hintp">예약 시스템에서 신청자 명단을 복사해 붙여넣으세요. <b>한 줄에 한 가정</b>이고, 학생 이름과 전화번호가 들어 있으면 돼요. 이 브라우저에만 저장돼요.</p>
+      <textarea class="roster" id="roster" placeholder="예)&#10;김가나 / 홍길동 / 010-1234-5678&#10;이다라 010-9876-5432"></textarea>
+      <div class="acts2">
+        <button class="btn mint sm" id="cmpBtn">비교하기</button>
+        <button class="btn ghost sm" id="copyMiss" hidden>미응답 번호 복사</button>
+      </div>
+      <div id="cmpOut"></div>
+    </div>
+
+    <div class="sec-title sec" id="secOrder">커피 주문표 <small>(참석하는 분만 · 메뉴별)</small></div>
+    <div class="sec" id="secOrderBox"><div class="print-title">스커담 음료 주문표 · 12/18(금) 저녁 7시</div>
+      <div class="panel">
+        <div id="orderTbl"></div>
+        <div class="acts2 noprint">
+          <button class="btn ghost sm" id="copyOrder">주문표 복사</button>
+          <button class="btn ghost sm" id="printOrder">주문표 인쇄</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title sec" id="secList">참석 명단 <small>(가나다순 · 음료 확인용)</small></div>
+    <div class="sec" id="secListBox"><div class="print-title">스커담 참석 명단 · 12/18(금) 저녁 7시</div>
+      <div class="panel">
+        <div id="listTbl"></div>
+        <div class="acts2 noprint">
+          <button class="btn ghost sm" id="printList">명단 인쇄</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title sec">참석이 어려운 분</div>
+    <div class="panel sec" id="noList"></div>
+
+    <div class="sec-title sec">미리 묻고 싶은 것</div>
+    <div class="panel sec" id="qList"></div>
+
+    <div class="sec-title sec">접수 기록 전체 <small>(같은 분이 다시 낸 것도 보여요 · 맨 위가 최신)</small></div>
+    <div class="panel sec raw" id="raw"></div>
+  </main>
+  <footer></footer>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const SUPABASE_URL = "https://eqllmvfbcdtzercliicy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV";
+const TABLE = "skdam1218_confirm";
+
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = null, all = [], latest = [];
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2200); }
+function hdr(withToken){
+  const h = {'apikey':SUPABASE_KEY,'Content-Type':'application/json'};
+  if(withToken) h.Authorization = 'Bearer ' + withToken;
+  return h;
+}
+
+/* ---------- 로그인 (11/17 관리자와 같은 계정·같은 로그인 유지) ---------- */
+$('#lform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#lmsg'); msg.hidden = true;
+  try{
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {method:'POST', headers:hdr(null), body:JSON.stringify({email:$('#email').value.trim(), password:$('#pw').value})});
+    if(!r.ok) throw new Error('login');
+    token = (await r.json()).access_token;
+    try{ sessionStorage.setItem('skdam_t', token); }catch(_){}
+    $('#pw').value = '';
+    enter();
+  }catch(err){ msg.textContent = '로그인에 실패했어요. 이메일과 비밀번호를 확인해 주세요.'; msg.hidden = false; }
+});
+function enter(){ $('#login').hidden = true; $('#app').hidden = false; load(); }
+function logout(){ token = null; try{ sessionStorage.removeItem('skdam_t'); }catch(_){} $('#app').hidden = true; $('#login').hidden = false; }
+$('#logout').addEventListener('click', logout);
+
+/* ---------- 데이터 ---------- */
+const norm = s => String(s||'').replace(/\s/g,'').toLowerCase();
+async function load(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=*&order=created_at.desc`, {headers:hdr(token)});
+    if(r.status === 401 || r.status === 403){ logout(); $('#lmsg').textContent='로그인이 만료됐어요. 다시 로그인해 주세요.'; $('#lmsg').hidden=false; return; }
+    if(r.status === 404){ toast('서버 표가 아직 없어요. skdam1218_setup.sql 을 Run 해 주세요'); all = []; }
+    else if(!r.ok) throw new Error(r.status);
+    else all = await r.json();
+    const seen = new Set();
+    all.forEach(x => { const k = norm(x.student_name) + '|' + norm(x.parent_name) + '|' + x.phone4; x._latest = !seen.has(k); seen.add(k); });
+    latest = all.filter(x => x._latest);
+    render();
+  }catch(err){ toast('불러오지 못했어요. 잠시 후 새로고침해 주세요.'); }
+}
+
+/* ---------- 음료 분해 ---------- */
+function parseDrink(d){
+  const raw = String(d||'').trim();
+  const bits = raw.split(' / 요청:');
+  const req = (bits[1] || '').trim();
+  let main = bits[0].trim(), other = false;
+  if(main.indexOf('다른 음료 요청:') === 0){ main = main.slice('다른 음료 요청:'.length).trim(); other = true; }
+  const parts = main.split('·').map(x => x.trim()).filter(Boolean);
+  let name = parts[0] || '', opts = parts.slice(1);
+  if(/^디카페인\s/.test(name)){ name = name.replace(/^디카페인\s+/, ''); opts.push('디카페인'); }
+  name = name.replace('마키아또', '마키아토');
+  return {raw, name, opts: opts.join(' · '), req, other};
+}
+const ko = (a,b) => String(a).localeCompare(String(b), 'ko');
+const attending = () => latest.filter(x => x.status === '참석').sort((a,b) => ko(a.student_name, b.student_name) || ko(a.parent_name, b.parent_name));
+
+/* ---------- 화면 ---------- */
+let orderText = '';
+function render(){
+  const yes = attending(), no = latest.filter(x => x.status !== '참석');
+  const cups = yes.filter(x => parseDrink(x.drink).name && parseDrink(x.drink).name !== '음료 없음').length;
+  $('#stats').innerHTML = `
+    <div class="stat hl"><div class="n">${latest.length}<small>가정</small></div><div class="l">응답</div></div>
+    <div class="stat"><div class="n">${yes.length}<small>가정</small></div><div class="l">참석</div></div>
+    <div class="stat"><div class="n">${no.length}<small>가정</small></div><div class="l">참석 어려움</div></div>
+    <div class="stat"><div class="n">${cups}<small>잔</small></div><div class="l">준비할 음료</div></div>`;
+
+  /* 주문표: 메뉴별 */
+  const groups = new Map();
+  yes.forEach(x => {
+    const p = parseDrink(x.drink); if(!p.name) return;
+    const nm = p.other ? p.name + ' (다른 음료 요청)' : p.name;
+    if(!groups.has(nm)) groups.set(nm, new Map());
+    const g = groups.get(nm); const k = p.opts || '기본';
+    if(!g.has(k)) g.set(k, []); g.get(k).push({who: x.student_name, req: p.req});
+  });
+  const entries = [...groups.entries()].map(([nm,g]) => [nm, g, [...g.values()].reduce((s,l)=>s+l.length,0)])
+    .sort((a,b) => (a[0]==='음료 없음') - (b[0]==='음료 없음') || b[2]-a[2] || ko(a[0],b[0]));
+  const lines = [];
+  const rowsHtml = entries.map(([nm,g,n]) => {
+    const inner = [...g.entries()].sort((a,b)=>ko(a[0],b[0])).map(([opt,list]) => {
+      const names = list.map(o => esc(o.who) + (o.req ? ` <span class="req">[${esc(o.req)}]</span>` : '')).join(', ');
+      lines.push(`${nm} · ${opt} x ${list.length}: ` + list.map(o => o.who + (o.req ? `[${o.req}]` : '')).join(', '));
+      return `<div><b>${esc(opt)} ${list.length}잔</b>: ${names}</div>`;
+    }).join('');
+    return `<tr><td><b>${esc(nm)}</b></td><td class="num">${n}</td><td>${inner}</td></tr>`;
+  }).join('');
+  $('#orderTbl').innerHTML = entries.length
+    ? `<table class="t"><tr><th>메뉴</th><th>수량</th><th>온도·옵션별 (이름 / 요청사항)</th></tr>${rowsHtml}</table>`
+    : '<div style="color:var(--muted)">아직 주문이 없어요</div>';
+  orderText = lines.join('\n');
+
+  /* 참석 명단 */
+  $('#listTbl').innerHTML = yes.length
+    ? `<table class="t"><tr><th>번호</th><th>학생</th><th>학부모</th><th>뒤4자리</th><th>음료</th><th>전달</th></tr>` +
+      yes.map((x,i) => `<tr><td class="num">${i+1}</td><td><b>${esc(x.student_name)}</b></td><td>${esc(x.parent_name)}</td><td class="c">${esc(x.phone4)}</td><td>${esc(parseDrink(x.drink).raw.replace(' / 요청:', ' · 요청:'))}</td><td class="c">☐</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--muted)">아직 참석 응답이 없어요</div>';
+
+  $('#noList').innerHTML = no.length
+    ? no.sort((a,b)=>ko(a.student_name,b.student_name)).map(x => `<div class="q-item"><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></div>`).join('')
+    : '<div style="color:var(--muted)">없어요</div>';
+
+  const qs = latest.filter(x => x.question);
+  $('#qList').innerHTML = qs.length
+    ? qs.sort((a,b)=>ko(a.student_name,b.student_name)).map(x => `<div class="q-item"><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)}<br>${esc(x.question).replace(/\n/g,'<br>')}</div>`).join('')
+    : '<div style="color:var(--muted)">아직 없어요</div>';
+
+  $('#raw').innerHTML = all.length
+    ? all.map(x => `<div class="rw ${x._latest?'':'old'}"><span><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) · <span class="badge ${x.status==='참석'?'ok':'no'}">${esc(x.status)}</span>${x._latest?'':' <span class="badge">이전</span>'} <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></span><button class="btn ghost sm" data-del="${esc(x.id)}" type="button" style="color:var(--pink-d);border-color:var(--pink-d)">지우기</button></div>`).join('')
+    : '<div style="color:var(--muted)">아직 접수된 게 없어요</div>';
+  compare();
+}
+const fmt = iso => new Date(iso).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+/* ---------- 신청자 명단 비교 ---------- */
+let missingLines = [];
+function compare(){
+  const text = $('#roster').value;
+  const out = $('#cmpOut'); missingLines = [];
+  $('#copyMiss').hidden = true;
+  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if(!lines.length){ out.innerHTML = ''; return; }
+  const ok = [], chk = [], miss = [];
+  lines.forEach(line => {
+    const n = norm(line);
+    const nums = (line.match(/[0-9][0-9\- ]{2,}[0-9]/g) || []).map(s => s.replace(/\D/g,'')).filter(s => s.length >= 4);
+    const last4 = nums.map(s => s.slice(-4));
+    const cand = latest.filter(x => n.indexOf(norm(x.student_name)) >= 0);
+    if(!cand.length){ miss.push(line); return; }
+    if(!last4.length || cand.some(x => last4.indexOf(x.phone4) >= 0)){ ok.push(line + ' → ' + cand.filter(x => !last4.length || last4.indexOf(x.phone4) >= 0).map(x => x.status).join('/')); return; }
+    chk.push(line + ' → 이름은 같은데 전화 뒤 4자리가 달라요 (' + cand.map(x => x.phone4).join(', ') + ')');
+  });
+  missingLines = miss;
+  out.innerHTML =
+    `<div class="cmp-g miss"><b>아직 응답 안 함 ${miss.length}가정</b>${miss.length ? miss.map(l => `<div class="ln">${esc(l)}</div>`).join('') : '<div class="ln" style="color:var(--mint-d)">모두 응답했어요 🎉</div>'}</div>` +
+    (chk.length ? `<div class="cmp-g chk"><b>확인이 필요해요 ${chk.length}건</b>${chk.map(l => `<div class="ln">${esc(l)}</div>`).join('')}</div>` : '') +
+    `<div class="cmp-g ok"><b>응답함 ${ok.length}가정</b>${ok.map(l => `<div class="ln">${esc(l)}</div>`).join('')}</div>`;
+  $('#copyMiss').hidden = !miss.length;
+}
+$('#cmpBtn').addEventListener('click', () => { try{ localStorage.setItem('skdam1218_roster', $('#roster').value); }catch(_){} compare(); });
+$('#copyMiss').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(missingLines.join('\n')); toast('미응답 ' + missingLines.length + '가정을 복사했어요'); }
+  catch(_){ toast('복사가 막혀 있어요. 직접 선택해서 복사해 주세요'); }
+});
+try{ $('#roster').value = localStorage.getItem('skdam1218_roster') || ''; }catch(_){}
+
+/* ---------- 버튼 ---------- */
+$('#refresh').addEventListener('click', () => { load(); toast('새로고침했어요'); });
+$('#copyOrder').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(orderText); toast('주문표를 복사했어요'); }
+  catch(_){ toast('복사가 막혀 있어요. 직접 선택해서 복사해 주세요'); }
+});
+function doPrint(kind){ document.body.dataset.print = kind; window.print(); setTimeout(() => { delete document.body.dataset.print; }, 500); }
+$('#printOrder').addEventListener('click', () => doPrint('order'));
+$('#printList').addEventListener('click', () => doPrint('list'));
+$('#csv').addEventListener('click', () => {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+  const head = ['접수시간','학생','학부모','전화뒤4자리','참석','음료','요청사항','미리 묻고 싶은 것'];
+  const body = latest.slice().sort((a,b)=>ko(a.student_name,b.student_name)).map(x => { const p = parseDrink(x.drink);
+    return [fmt(x.created_at), x.student_name, x.parent_name, x.phone4, x.status, p.raw.split(' / 요청:')[0], p.req, x.question].map(q).join(','); }).join('\n');
+  const blob = new Blob(['﻿' + head.map(q).join(',') + '\n' + body], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'skdam1218.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+});
+$('#raw').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if(!b) return;
+  const x = all.find(r => r.id === b.dataset.del); if(!x) return;
+  if(!confirm(`'${x.student_name}' (${x.parent_name}) 접수 기록을 지울까요?\n\n지우면 되돌릴 수 없어요.`)) return;
+  b.disabled = true;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${encodeURIComponent(x.id)}`, {method:'DELETE', headers:{...hdr(token),'Prefer':'return=representation'}});
+  const gone = r.ok ? await r.json().catch(() => []) : [];
+  if(Array.isArray(gone) && gone.length){ toast('지웠어요'); load(); } else { b.disabled = false; toast('지우지 못했어요. 로그인이 만료됐을 수 있어요'); }
+});
+
+/* ---------- 시작 ---------- */
+(function init(){
+  let t = null; try{ t = sessionStorage.getItem('skdam_t'); }catch(_){}
+  if(t){ token = t; enter(); }
+})();
+</script>
+</body>
+</html>
