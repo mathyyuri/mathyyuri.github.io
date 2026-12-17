@@ -1078,6 +1078,7 @@ $('#make').onclick = async function () {
    st.textContent = '채점용 미션을 올리는 중…';
    var mname = '오답노트 · ' + nm + ' ' + round + '회차', same = (DATA.exams || []).filter(function (e) { return e.n === mname; })[0];
    var iso = td.getFullYear() + '-' + ('0' + (td.getMonth() + 1)).slice(-2) + '-' + ('0' + td.getDate()).slice(-2);
+   if (round === 1) iso = '2026-12-05'; else if (round === 2) iso = '2026-12-12';      // 1회차·2회차는 수업 날짜로 고정 (12-18)
    var margs = { ac: STU.ac, cls: 'note:' + STU.id, name: mname, short: '오답', cat: '오답미션', date: iso, items: POOL.map(function (o) { return { unit: o.ty || '오답', sub: '오답', typ: o.pr ? o.pr + '|' + (o.pl || '') + (o.es ? '|es' : '') : (o.es ? '|' + '|es' : ''), src: o.src, h: o.h, pts: 1 }; }) };
    if (same) margs.id = same.id;
    var mj = await ms('create', margs);

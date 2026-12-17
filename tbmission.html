@@ -53,7 +53,7 @@ tr.me td{background:#fff6e0}tr.me td:first-child{box-shadow:inset 4px 0 0 var(--
 .acb{display:inline-block;border-radius:10px;padding:1px 9px;font-size:11.5px;font-weight:700;color:#fff;vertical-align:1px;margin-right:2px}.acb.ds{background:#1f3a6e}.acb.bd{background:#2f7d5b}.acb.no{background:#8d94a3}
 .acseg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.acseg button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:7px 16px;font-weight:700;font-size:13.5px;color:var(--mute);font-family:inherit;cursor:pointer}.acseg button.on.ds{background:#1f3a6e;border-color:#1f3a6e;color:#fff}.acseg button.on.bd{background:#2f7d5b;border-color:#2f7d5b;color:#fff}.acseg button.on.all{background:var(--navy2);border-color:var(--navy2);color:#fff}
 .acstrip{border-radius:10px;padding:7px 14px;margin:0 0 10px;font-weight:700;font-size:13.5px;color:#fff}.acstrip.ds{background:#1f3a6e}.acstrip.bd{background:#2f7d5b}.acstrip.no{background:#8d94a3}
-.ga{display:block;font-style:normal;font-weight:700;font-size:12px;color:#7a5a1e;background:#fff6dc;border-radius:6px;margin-top:3px;min-height:15px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt th small.ga{font-size:10.5px;margin:1px 0 0;padding:0 1px;max-width:32px}.ox .ga:empty,.gt th small.ga:empty{background:transparent}.oxg.big .ox .ga{font-size:13px}</style></head><body>
+.ga{display:block;font-style:normal;font-weight:700;font-size:12px;color:#7a5a1e;background:#fff6dc;border-radius:6px;margin-top:3px;min-height:15px;line-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt th small.ga{font-size:10.5px;margin:1px 0 0;padding:0 1px;max-width:32px}.ox .ga:empty,.gt th small.ga:empty{background:transparent}.oxg.big .ox .ga{font-size:13px;white-space:normal;overflow:visible;line-height:1.3;padding:1px 2px;word-break:break-all;min-height:15px}</style></head><body>
 <div id="app"></div>
 <div class="mdl" id="md" hidden><div class="mb" id="mb"></div></div>
 <script>
@@ -85,6 +85,18 @@ function goHome(){
  location.href='./'}
 function postH(){try{window.parent.postMessage({tbmh:document.body.offsetHeight+16,only:ONLYH?1:0},location.origin)}catch(e){}}
 if(EMB&&window.parent!==window){if(window.ResizeObserver)new ResizeObserver(postH).observe(document.body);if(ONLYH){setInterval(postH,1200);setTimeout(postH,300)}}
+function texPlain(t){   /* 채점 칸에 보이는 정답: \(a=-2\)·\dfrac{1}{2}·\sqrt{3} 같은 수식 글자를 읽기 쉬운 글로 바꿈 (12-18) */
+ var SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','n':'ⁿ'};
+ t=String(t==null?'':t).replace(/<[^>]*>/g,'');
+ t=t.replace(/\\\(|\\\)|\\\[|\\\]|\$/g,'');
+ var g=0;while(g++<6&&/\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}/.test(t))t=t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,function(m,a,b){return (/[^0-9a-zA-Z.]/.test(a)?'('+a+')':a)+'/'+(/[^0-9a-zA-Z.]/.test(b)?'('+b+')':b)});
+ t=t.replace(/\\sqrt\s*\{([^{}]*)\}/g,function(m,a){return '√'+(/^[0-9a-zA-Z]+$/.test(a)?a:'('+a+')')}).replace(/\\sqrt\s*(\w)/g,'√$1');
+ t=t.replace(/\^\{([^{}]*)\}|\^(\w)/g,function(m,a,b){var x=a!=null?a:b;return x.split('').every(function(c){return SUP[c]})?x.split('').map(function(c){return SUP[c]}).join(''):'^('+x+')'});
+ var M={'\\leq':'≤','\\le':'≤','\\geq':'≥','\\ge':'≥','\\neq':'≠','\\pm':'±','\\cdot':'·','\\times':'×','\\div':'÷','\\infty':'∞','\\pi':'π','\\alpha':'α','\\beta':'β','\\theta':'θ','\\therefore':'∴','\\cup':'∪','\\cap':'∩','\\to':'→','\\rightarrow':'→','\\ldots':'…','\\cdots':'…','\\circ':'°','\\quad':' ','\\ ':' ','\\,':'','\;':' ','\\!':''};
+ t=t.replace(/\\(left|right)(?![a-zA-Z])/g,'').replace(/\\[dt]?frac\s*(\d)(\d)/g,'$1/$2');
+ Object.keys(M).sort(function(a,b){return b.length-a.length}).forEach(function(k){var re=new RegExp(k.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&')+(/[a-z]$/.test(k)?'(?![a-zA-Z])':''),'g');t=t.replace(re,M[k])});
+ t=t.replace(/\\(?:mathrm|text|mathbf|bold|operatorname)\s*\{([^{}]*)\}/g,'$1').replace(/\\left|\\right/g,'').replace(/[{}]/g,'').replace(/\\([A-Za-z]+)/g,'$1');
+ return t.replace(/\s+/g,' ').trim()}
 function ansTxt(a){return esc(String(a==null?'':a).replace(/<[^>]*>/g,'').trim())}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function cn(c){return String(c||'').replace(/반$/,'')}
@@ -257,13 +269,15 @@ function noteBulk(){
  Object.keys(cfg).forEach(function(r){(cfg[r]||[]).forEach(function(nm){var st=(S.studs||[]).filter(function(x){return x.name===nm})[0];if(!st)return;var has=S.list.some(function(m){return isNoteM(m)&&m.cls==='note:'+st.id&&noteRound(m)===+r});if(!has)todo.push({st:st,r:+r})})});
  return todo}
 async function noteMark(st,r,quiet){
- var iso=ymd(),args={ac:st.ac||'ds',cls:'note:'+st.id,name:'오답노트 · '+st.name+' '+r+'회차',short:'오답',cat:'오답미션',date:iso,items:[{unit:'미제출',sub:'미참여',typ:'',src:'교재 미제출 (미참여)',h:'',pts:1}]};
+ var iso=NOTE_PIN[r]||ymd(),args={ac:st.ac||'ds',cls:'note:'+st.id,name:'오답노트 · '+st.name+' '+r+'회차',short:'오답',cat:'오답미션',date:iso,items:[{unit:'미제출',sub:'미참여',typ:'',src:'교재 미제출 (미참여)',h:'',pts:1}]};
  var j=await ms('create',args);
  if(!j||!j.ok){if(!quiet)alert((j&&j.error)||'표시하지 못했어요');return false}
  return true}
 async function noteRefreshList(){var l=await ms('list');if(l&&l.ok)S.list=pastApply(l.list);S.notes=null;render()}
 /* ───────── 오답노트 현황: 학생(S+반 → S반, 가나다순) 한 줄에 회차별 노트가 가로로, 채점한 칸은 정답률만큼 진하게 ───────── */
 function noteRound(m){var r=/(\d+)\s*회차/.exec(m.name||'');return r?+r[1]:0}
+var NOTE_PIN={1:'2026-12-05',2:'2026-12-12'};   /* 오답노트 1회차·2회차는 수업 날짜로 고정 — 채점 저장해도 날짜가 오늘로 바뀌지 않음 (12-18) */
+function noteDateFor(m){var r=noteRound(m);return NOTE_PIN[r]||ymd()}
 async function loadNotes(){
  if(S.notes&&S.notes.loading)return;S.notes={loading:true};
  var j=await api('sync');
@@ -292,7 +306,7 @@ function vNotes(){
  var head='<tr><th class="nn">이름</th>';for(var q=1;q<=maxR;q++)head+='<th>'+q+'회차</th>';head+='<th>평균</th></tr>';
  return '<div class="note1">학생 이름 줄마다 회차별 오답노트가 가로로 놓여 있어요. 칸을 누르면 그 노트의 정오표를 입력하고, 채점한 칸은 정답률이 높을수록 진하게 보여요.</div>'
   +'<div class="row" style="margin:6px 0 10px;gap:8px"><b>채점 완료 '+done+' / 노트 '+(nNote-nabs)+'개</b>'+(nabs?'<span class="muted sm">· 미참여 '+nabs+'명</span>':'')+'<span class="muted sm">○ 맞음 · ✕ 틀림 · △ 고침</span><span class="sp"></span>'
-  +(noteBulk().length?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
+  +(noteBulk().length?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="notepin" title="1회차는 12/5, 2회차는 12/12로 날짜를 고정해요">1·2회차 날짜 맞추기</button><button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
   +(hid?'<div class="muted sm" style="margin-bottom:6px">S·S+ 밖의 반 학생 노트 '+hid+'명은 [다른 반도 보기]에서 볼 수 있어요.</div>':'')
   +'<div class="nmxw"><table class="nmx"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'}
 
@@ -623,7 +637,7 @@ async function gAnsLoad(){
  var nos=[];for(var i=1;i<=n;i++)nos.push(i);
  var P;try{P=await ensureProblems(nos)}catch(e){if($('#gans'))$('#gans').textContent='· 정답을 불러오지 못했어요';return}
  var have=0,none=0;
- for(var i=0;i<n;i++){var p=P[i+1],raw=p&&p.an!=null?String(p.an).replace(/<[^>]*>/g,'').trim():'';
+ for(var i=0;i<n;i++){var p=P[i+1],raw=p&&p.an!=null?texPlain(p.an):'';
   if(!raw){none++;continue}
   have++;
   [].forEach.call(document.querySelectorAll('[data-ga="'+i+'"]'),function(el){el.textContent=raw;el.title='정답 '+raw});
@@ -654,7 +668,7 @@ async function saveOx(){
  if(!rows.length&&!wdn&&!esd.length){alert('바뀐 입력이 없어요');return}
  var j=rows.length?await ms('ox',{exam_id:S.ex.id,rows:rows}):{ok:true,n:0};
  if(!j||!j.ok){alert((j&&j.error)||'저장하지 못했어요');return}
- if(String(S.ex.cls||'').indexOf('note:')===0&&S.ex.date!==ymd()&&rows.some(function(x){return x.ox&&/[OXT]/.test(x.ox)})){var dj=await ms('create',{id:S.ex.id,ac:S.ex.ac,name:S.ex.name,date:ymd(),cat:S.ex.cat,items:S.ex.items});if(dj&&dj.ok){S.ex.date=ymd();S.list.forEach(function(m){if(m.id===S.ex.id)m.date=S.ex.date})}}
+ if(String(S.ex.cls||'').indexOf('note:')===0&&S.ex.date!==noteDateFor(S.ex)&&rows.some(function(x){return x.ox&&/[OXT]/.test(x.ox)})){var ndt0=noteDateFor(S.ex);var dj=await ms('create',{id:S.ex.id,ac:S.ex.ac,name:S.ex.name,date:ndt0,cat:S.ex.cat,items:S.ex.items});if(dj&&dj.ok){S.ex.date=ndt0;S.list.forEach(function(m){if(m.id===S.ex.id)m.date=S.ex.date})}}
  var nclr=rows.filter(function(x){return x.clear}).length;
  if(nclr&&j.cleared===undefined){alert('채점 지우기를 저장하려면 서버에 15_채점지우기_서버.sql 을 먼저 실행해 주세요');return}
  if(rows.some(function(x){return x.ns!==undefined})&&j.nsn===undefined){alert('미시작 표시를 저장하려면 서버에 18_미시작구분_서버.sql 을 먼저 실행해 주세요');return}
@@ -900,6 +914,9 @@ document.addEventListener('click',async function(ev){
   makeNote(keys,range,sol);return}
  if(a==='nick'){var per=!!S.ex,nk=prompt(per?'이 미션에서 쓸 닉네임을 적어 주세요 (2~10자, 친구 이름과 같으면 안 돼요). 비우면 기본 닉네임으로 돌아가요.':'기본 닉네임을 정해 주세요 (2~10자). 미션마다 따로 정하려면 미션을 연 뒤 이 버튼을 눌러요.');if(nk===null)return;var jn=await ms('nick',per?{nick:nk,exam_id:S.ex.id}:{nick:nk});alert(jn&&jn.ok?'바꿨어요':((jn&&jn.error)||'바꾸지 못했어요'));if(S.ex)await openMission(S.ex.id,S.view);return}
  if(a==='cat'){S.cat=b.getAttribute('data-v');S.lim=30;S.notes=null;render();return}
+ if(a==='notepin'){var bad=S.list.filter(function(m){return isNoteM(m)&&NOTE_PIN[noteRound(m)]&&String(m.date).slice(0,10)!==NOTE_PIN[noteRound(m)]});if(!bad.length){alert('이미 모두 1회차 12/5, 2회차 12/12예요');return}if(!confirm('오답노트 '+bad.length+'개의 날짜를 1회차 12/5, 2회차 12/12로 바꿀까요? (채점 기록은 그대로예요)'))return;
+ var okn=0,fl=0;for(var bi=0;bi<bad.length;bi++){var bm=bad[bi],bex=S.notes&&S.notes.ex&&S.notes.ex[bm.id];if(!bex||!bex.items){fl++;continue}var bj=await ms('create',{id:bm.id,ac:bm.ac,name:bm.name,date:NOTE_PIN[noteRound(bm)],cat:bm.cat,items:bex.items});if(bj&&bj.ok){bm.date=NOTE_PIN[noteRound(bm)];okn++}else fl++}
+ alert('날짜를 맞춘 노트 '+okn+'개'+(fl?' · 못 바꾼 노트 '+fl+'개':''));await noteRefreshList();return}
  if(a==='opennote'){S.notes=null;await openMission(b.getAttribute('data-id'),'input');return}
  if(a==='noteall'){S.noteAll=!S.noteAll;render();return}
  if(a==='noteabsent'){var sid0=b.getAttribute('data-sid'),r0=+b.getAttribute('data-r'),st0=(S.studs||[]).filter(function(x){return x.id===sid0})[0];if(st0&&confirm(st0.name+' 학생을 '+r0+'회차 오답노트 미참여(교재 미제출)로 표시할까요?')){if(await noteMark(st0,r0))await noteRefreshList()}return}
