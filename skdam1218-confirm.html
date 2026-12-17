@@ -243,9 +243,44 @@ main.wrap{margin-top:-30px;position:relative;z-index:3;padding-bottom:50px}
         </div>
       </div>
 
+      <div id="qMore" hidden>
+        <div class="q-block" id="qProg">
+          <div class="divider"></div>
+          <div class="no">04</div>
+          <h2>현재 선행 진도를 체크해 주세요</h2>
+          <p class="desc">끝내신 과목의 '기본', '응용' 칸을 눌러 주세요. 둘 다 하셨다면 둘 다 누르세요.</p>
+          <div class="prog" id="prog"></div>
+          <div class="prog-none chips"><label class="chip none"><input type="checkbox" id="progNone"><span>아직 선행 전이에요</span></label></div>
+        </div>
+
+        <div class="q-block" id="qOther">
+          <div class="divider"></div>
+          <div class="no">05</div>
+          <h2>다른 학원 수학 정규반을 함께 다니고 있나요?</h2>
+          <div class="yn">
+            <label class="opt"><input type="radio" name="other" value="없음"><span class="box"><span class="t">다니지 않아요</span></span></label>
+            <label class="opt"><input type="radio" name="other" value="병행"><span class="box"><span class="t">다니고 있어요</span></span></label>
+          </div>
+          <div class="field" id="otherNameWrap" hidden>
+            <input type="text" id="otherName" maxlength="40" placeholder="학원 이름 (선택)">
+          </div>
+        </div>
+
+        <div class="q-block" id="qHope">
+          <div class="divider"></div>
+          <div class="no">06</div>
+          <h2>희망하는 고등학교가 있나요?</h2>
+          <div class="field">
+            <input type="text" id="hope" maxlength="40" list="hopeList" autocomplete="off" placeholder="예: 서현고 (여러 곳이면 쉼표로 구분)">
+            <datalist id="hopeList"><option value="낙생고"><option value="늘푸른고"><option value="돌마고"><option value="보평고"><option value="분당고"><option value="분당대진고"><option value="불곡고"><option value="서현고"><option value="송림고"><option value="수내고"><option value="야탑고"><option value="영덕여고"><option value="운중고"><option value="이매고"><option value="태원고"><option value="판교고"><option value="한솔고"><option value="외대부고"><option value="북일고"><option value="김천고"><option value="외고"><option value="중앙과학고"><option value="동탄국제고"></datalist>
+          </div>
+          <div class="chips" style="margin-top:10px"><label class="chip none"><input type="checkbox" id="hopeNone"><span>아직 정하지 못했어요</span></label></div>
+        </div>
+      </div>
+
       <div class="q-block" id="qQuestion" hidden>
         <div class="divider"></div>
-        <div class="no">04</div>
+        <div class="no">07</div>
         <h2>선생님께 미리 묻고 싶은 게 있으세요? <span style="font-weight:400;color:var(--muted);font-size:14px">(선택)</span></h2>
         <div class="field"><textarea class="qa" id="question" maxlength="400" placeholder="예: 우리 아이는 지금 어느 단계이고, 다음 학기에 무엇을 준비하면 좋을까요?"></textarea></div>
       </div>
@@ -349,6 +384,25 @@ function drinkText(n){
   return `${name} · ${temp}${decaf}`;
 }
 
+/* ---------- 선행진도 칸 (11/17 스커담과 같은 형식) ---------- */
+const COURSES = [['공수1','공통수학1'],['공수2','공통수학2'],['대수','대수'],['미적1','미적분 Ⅰ'],['기하','기하'],['확통','확률과 통계'],['미적2','미적분 Ⅱ']];
+$('#prog').innerHTML = COURSES.map(([k,full]) =>
+  `<div class="pr"><div class="nm"><b>${k}</b><small>${full}</small></div>
+     <div class="chips"><label class="chip"><input type="checkbox" data-c="${k}" value="기본"><span>기본</span></label>
+     <label class="chip"><input type="checkbox" data-c="${k}" value="응용"><span>응용</span></label></div></div>`).join('');
+$$('#prog input').forEach(x => x.addEventListener('change', () => { if(x.checked) $('#progNone').checked = false; }));
+$('#progNone').addEventListener('change', e => { if(e.target.checked) $$('#prog input').forEach(x => x.checked = false); });
+function getPrior(){
+  if($('#progNone').checked) return '아직 선행 전';
+  return COURSES.map(([k]) => {
+    const lv = $$('#prog input[data-c="'+k+'"]:checked').map(x => x.value);
+    return lv.length ? k + ' ' + lv.join('·') : '';
+  }).filter(Boolean).join(', ');
+}
+$$('input[name="other"]').forEach(r => r.addEventListener('change', () => { $('#otherNameWrap').hidden = ($('input[name="other"]:checked').value !== '병행'); }));
+$('#hopeNone').addEventListener('change', e => { if(e.target.checked) $('#hope').value = ''; });
+$('#hope').addEventListener('input', () => { if($('#hope').value.trim()) $('#hopeNone').checked = false; });
+
 /* ---------- D-day ---------- */
 function updateDday(){
   const k = new Date(Date.now() + 9*3600*1000);
@@ -378,6 +432,7 @@ if(isClosed()) closeUi();
 $$('input[name="att"]').forEach(r => r.addEventListener('change', () => {
   const yes = $('input[name="att"]:checked').value === '참석';
   $('#qDrink').hidden = !yes;
+  $('#qMore').hidden = !yes;
   $('#qQuestion').hidden = false;
   $('#qAtt').classList.remove('invalid');
 }));
@@ -392,7 +447,10 @@ function showDone(row){
     '<div><span>학생</span><span>' + esc(row.student_name) + '</span></div>' +
     '<div><span>학부모</span><span>' + esc(row.parent_name) + '</span></div>' +
     '<div><span>참석</span><span>' + (ok ? '참석' : '참석 어려움') + '</span></div>' +
-    (ok ? '<div><span>음료</span><span>' + esc(row.drink) + '</span></div>' : '') +
+    (ok ? '<div><span>음료</span><span>' + esc(row.drink) + '</span></div>' +
+          '<div><span>선행 진도</span><span>' + esc(row.prior) + '</span></div>' +
+          '<div><span>다른 학원 병행</span><span>' + esc(row.other_academy) + '</span></div>' +
+          '<div><span>희망 고등학교</span><span>' + esc(row.hope_school) + '</span></div>' : '') +
     (row.question ? '<div><span>미리 묻고 싶은 것</span><span>' + esc(row.question) + '</span></div>' : '');
   show('done'); window.scrollTo({top:0, behavior:'smooth'});
 }
@@ -405,16 +463,21 @@ $('#sendBtn').addEventListener('click', async () => {
   if(!name || !parent || !/^[0-9]{4}$/.test(p4)) return fail('학생 이름, 학부모님 이름, 전화번호 뒤 4자리(숫자)를 모두 입력해 주세요.', $('#nm'));
   const att = $('input[name="att"]:checked');
   if(!att) return fail('참석하실 수 있는지 골라 주세요.', $('#qAtt'));
-  let drink = null;
+  let drink = null, prior = null, otherAcademy = null, hope = null;
   if(att.value === '참석'){
     const sel = $('input[name="drink1"]:checked'), pe = $('#pickErr'); pe.hidden = true;
     if(!sel){ pe.textContent = '음료를 골라 주세요. 필요 없으시면 "음료는 괜찮아요"를 골라 주세요.'; pe.hidden = false; return fail('음료를 골라 주세요.', $('#qDrink')); }
     if(sel.value === '기타' && !$('#other1').value.trim()){ pe.textContent = '원하시는 음료를 적어 주세요.'; pe.hidden = false; return fail('원하시는 음료를 적어 주세요.', $('#qDrink')); }
     const note = $('#coffeeNote').value.trim();
     drink = drinkText(1) + (sel.value !== '음료 없음' && note ? ' / 요청: ' + note : '');
+    prior = getPrior(); if(!prior) return fail('선행 진도를 체크해 주세요. 아직 시작 전이면 "아직 선행 전이에요"를 눌러 주세요.', $('#qProg'));
+    const ot = $('input[name="other"]:checked'); if(!ot) return fail('다른 학원 정규반을 다니는지 골라 주세요.', $('#qOther'));
+    otherAcademy = ot.value === '병행' ? ('병행' + ($('#otherName').value.trim() ? ': ' + $('#otherName').value.trim() : '')) : '없음';
+    hope = $('#hope').value.trim() || ($('#hopeNone').checked ? '아직 미정' : '');
+    if(!hope) return fail('희망하는 고등학교를 적어 주세요. 아직 정하지 못하셨다면 "아직 정하지 못했어요"를 눌러 주세요.', $('#qHope'));
   }
   const question = $('#question').value.trim() || null;
-  const row = {student_name: name, parent_name: parent, phone4: p4, status: att.value, drink, question};
+  const row = {student_name: name, parent_name: parent, phone4: p4, status: att.value, drink, prior, other_academy: otherAcademy, hope_school: hope, question};
   const b = $('#sendBtn'); b.disabled = true; b.textContent = '보내는 중…';
   try{
     await send(row);

@@ -66,6 +66,17 @@ table.t th{background:var(--cream-2);font-weight:700;white-space:nowrap}
 table.t td.c{text-align:center}
 table.t td.num{text-align:center;font-family:var(--disp);font-weight:700;width:48px}
 .req{color:var(--pink-d)}
+.tally{list-style:none}
+.tally li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.tally li:last-child{border-bottom:0}
+.tally b{font-family:var(--disp);font-size:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.ptab{border-collapse:collapse;font-size:13px}
+.ptab th,.ptab td{border:1px solid var(--line);padding:3px 6px;text-align:center;min-width:32px;white-space:nowrap}
+.ptab th{background:#fff;color:var(--muted);font-weight:700}
+.ptab td.on{background:var(--mint);color:var(--black);font-weight:800}
+.ptab td.off{color:#c9bfae}
+.ptab-none{display:inline-block;background:#ddd;color:#555;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700}
 .q-item{padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .q-item:last-child{border-bottom:0}
 .q-item b{font-family:var(--serif)}
@@ -153,6 +164,14 @@ footer{height:50px}
       </div>
     </div>
 
+    <div class="sec-title sec">답해 주신 것 <small>(참석하는 분 기준 · 상담 참고)</small></div>
+    <div class="three sec">
+      <div class="panel"><ul class="tally" id="progTally"></ul></div>
+      <div class="panel"><ul class="tally" id="otherTally"></ul></div>
+      <div class="panel"><ul class="tally" id="hopeTally"></ul></div>
+    </div>
+    <div class="panel sec" style="margin-top:10px"><div id="infoTbl" style="overflow-x:auto"></div></div>
+
     <div class="sec-title sec">참석이 어려운 분</div>
     <div class="panel sec" id="noList"></div>
 
@@ -230,6 +249,17 @@ function parseDrink(d){
   return {raw, name, opts: opts.join(' · '), req, other};
 }
 const ko = (a,b) => String(a).localeCompare(String(b), 'ko');
+const PROG_COURSES = ['공수1','공수2','대수','미적1','기하','확통','미적2'];
+// 선행진도 글자("공수1 기본·응용, 대수 기본")를 과목별 표로 보여 주기
+function progTable(prior){
+  if(!prior) return '-';
+  if(prior === '아직 선행 전') return '<span class="ptab-none">아직 선행 전</span>';
+  const m = {};
+  prior.split(', ').forEach(p => { const sp = p.split(' '); m[sp[0]] = (sp[1] || '').split('·'); });
+  const cell = (k, l) => (m[k] || []).includes(l) ? '<td class="on">●</td>' : '<td class="off">-</td>';
+  return '<table class="ptab"><tr><th></th>' + PROG_COURSES.map(k => `<th>${k}</th>`).join('') + '</tr>' +
+    ['기본','응용'].map(l => `<tr><th>${l}</th>${PROG_COURSES.map(k => cell(k, l)).join('')}</tr>`).join('') + '</table>';
+}
 const attending = () => latest.filter(x => x.status === '참석').sort((a,b) => ko(a.student_name, b.student_name) || ko(a.parent_name, b.parent_name));
 
 /* ---------- 화면 ---------- */
@@ -272,6 +302,26 @@ function render(){
   $('#listTbl').innerHTML = yes.length
     ? `<table class="t"><tr><th>번호</th><th>학생</th><th>학부모</th><th>뒤4자리</th><th>음료</th><th>전달</th></tr>` +
       yes.map((x,i) => `<tr><td class="num">${i+1}</td><td><b>${esc(x.student_name)}</b></td><td>${esc(x.parent_name)}</td><td class="c">${esc(x.phone4)}</td><td>${esc(parseDrink(x.drink).raw.replace(' / 요청:', ' · 요청:'))}</td><td class="c">☐</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--muted)">아직 참석 응답이 없어요</div>';
+
+  /* 선행·병행·희망 고교 */
+  const lv = (k, l) => yes.filter(x => (x.prior || '').split(', ').some(p => p.indexOf(k + ' ') === 0 && p.split(' ')[1].split('·').includes(l))).length;
+  $('#progTally').innerHTML =
+    `<li style="color:var(--muted)"><span>선행 진도 (과목별)</span><b>기본 · 응용</b></li>` +
+    PROG_COURSES.map(k => `<li><span>${k}</span><b>${lv(k,'기본')} · ${lv(k,'응용')}</b></li>`).join('') +
+    `<li><span>아직 선행 전</span><b>${yes.filter(x => x.prior === '아직 선행 전').length}</b></li>`;
+  const withOther = yes.filter(x => /^병행/.test(x.other_academy || ''));
+  $('#otherTally').innerHTML =
+    `<li style="color:var(--muted)"><span>다른 학원 정규반</span><b></b></li>` +
+    `<li><span>병행 중</span><b>${withOther.length}</b></li><li><span>다니지 않음</span><b>${yes.filter(x => x.other_academy === '없음').length}</b></li>` +
+    withOther.filter(x => x.other_academy.indexOf(':') > 0).map(x => `<li style="font-size:13px;color:var(--muted)"><span>${esc(x.student_name)}</span><span>${esc(x.other_academy.split(':').slice(1).join(':').trim())}</span></li>`).join('');
+  const hopeCount = new Map();
+  yes.forEach(x => (x.hope_school || '').split(/[,，、/]/).map(s => s.trim()).filter(Boolean).forEach(s => hopeCount.set(s, (hopeCount.get(s) || 0) + 1)));
+  $('#hopeTally').innerHTML = `<li style="color:var(--muted)"><span>희망 고등학교 (중복 포함)</span><b></b></li>` +
+    ([...hopeCount.entries()].sort((a,b) => b[1]-a[1] || ko(a[0],b[0])).map(([k,v]) => `<li><span>${esc(k)}</span><b>${v}</b></li>`).join('') || '<li style="color:var(--muted)">아직 없어요</li>');
+  $('#infoTbl').innerHTML = yes.length
+    ? `<table class="t"><tr><th>학생</th><th>선행 진도</th><th>다른 학원</th><th>희망 고교</th></tr>` +
+      yes.map(x => `<tr><td><b>${esc(x.student_name)}</b></td><td>${progTable(x.prior)}</td><td>${esc(x.other_academy || '-')}</td><td>${esc(x.hope_school || '-')}</td></tr>`).join('') + '</table>'
     : '<div style="color:var(--muted)">아직 참석 응답이 없어요</div>';
 
   $('#noList').innerHTML = no.length
@@ -333,9 +383,9 @@ $('#printOrder').addEventListener('click', () => doPrint('order'));
 $('#printList').addEventListener('click', () => doPrint('list'));
 $('#csv').addEventListener('click', () => {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
-  const head = ['접수시간','학생','학부모','전화뒤4자리','참석','음료','요청사항','미리 묻고 싶은 것'];
+  const head = ['접수시간','학생','학부모','전화뒤4자리','참석','음료','요청사항','선행진도','다른학원','희망고교','미리 묻고 싶은 것'];
   const body = latest.slice().sort((a,b)=>ko(a.student_name,b.student_name)).map(x => { const p = parseDrink(x.drink);
-    return [fmt(x.created_at), x.student_name, x.parent_name, x.phone4, x.status, p.raw.split(' / 요청:')[0], p.req, x.question].map(q).join(','); }).join('\n');
+    return [fmt(x.created_at), x.student_name, x.parent_name, x.phone4, x.status, p.raw.split(' / 요청:')[0], p.req, x.prior, x.other_academy, x.hope_school, x.question].map(q).join(','); }).join('\n');
   const blob = new Blob(['﻿' + head.map(q).join(',') + '\n' + body], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'skdam1218.csv'; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
