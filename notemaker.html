@@ -115,7 +115,7 @@ tr.exr:hover{background:#fbf6ea}
    </div>
    <div class="row" style="margin-bottom:8px">
     <label class="lab" title="동형·과제(서술형 포함)에서 틀린 문제마다, 짝이 되는 학교 시험 원본 문제 1개를 바로 옆(한 쪽 왼쪽·오른쪽)에 같이 넣어요. KILLER 변형은 시험 원문제를 짝으로 넣어요. 원본도 채점용 미션에 들어가서 ○✕△ 기록이 계속 쌓여요"><input type="checkbox" id="gsmOrig" checked> 틀린 <b>동형·과제·KILLER 문제마다 원본 문제 1개</b>를 같이 (동형|원본이 한 쪽에 나란히 · 원본의 ○✕△ 기록도 누적)</label>
-    <label class="lab" title="켜면 예전처럼 그 문제가 오답노트에 처음 실릴 때만 원본을 넣고, 이미 실린 적 있으면 원본을 다시 안 넣어요 (기본은 꺼짐 = 매번 원본을 다시 풀어서 기록이 쌓여요)"><input type="checkbox" id="gsmOrigOnce"> 원본은 <b>처음 한 번만</b> (이미 노트에 실린 문제는 원본 다시 안 넣기)</label>
+    <div class="muted sm" style="margin:2px 0 0 22px;flex:1 0 100%">원본은 그 동형 문제가 <b>처음 오답일 때</b> 같이 실려요. 이미 노트에 실린 적 있으면 <b>원본을 맞혔을 땐 더 안 실리고</b>, 원본도 틀렸으면 계속 실려요. 아래 문제 카드의 초록 원본 카드에서 <b>체크로 직접 넣고 뺄 수도</b> 있어요.</div>
    </div>
    <details id="killBox"><summary class="tog" id="killSum">MATHY KILLER 추가 (오답이 부족할 때 골라서 덧붙이기)</summary>
     <div class="muted" style="margin:6px 0">KILLER 한 세트 = 시험 원문제 · 기출 원본 · 변형 ① · 변형 ② (4문항). <b>문제마다 따로 눌러서</b> 고를 수 있어요 (세트 이름을 누르면 4문항 전체). 고른 문제는 오답노트 맨 뒤에 <b>KILLER</b> 구역으로 붙고, 채점용 미션에도 같이 들어가요.</div>
@@ -369,7 +369,8 @@ function pgHist(h) {
 function pgCardEl(k, r, it, p, o) {                                  // o: {orig:true, ref} 이면 짝(원본) 카드
  var orig = !!(o && o.orig), el = document.createElement('div'); el.className = 'pgc' + (orig ? ' og' : ''); el.dataset.k = k + (orig ? '#o' : '');
  var h = orig ? o.ref.h : it.h, chs = (p && p.ch) || [], on = !!SEL[k];
- var head = orig ? ('<b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg">노트에서 ' + esc(NL(it.no)) + ' 뒤에 실려요</span>')
+ if (orig) el.dataset.qh = it.h || '';
+ var head = orig ? ('<input type="checkbox" class="ogck" checked title="체크하면 이 원본을 노트에 싣고, 끄면 안 실어요"><b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg ogwhy"></span>')
   : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
  var body;
  if (!p) body = '<div class="pgmsg">이 문제는 문제 DB에서 찾지 못했어요</div>';
@@ -385,6 +386,12 @@ function pgCardEl(k, r, it, p, o) {                                  // o: {orig
   pgInfo();
  } });
  return el;
+}
+function origCardState(nd, ref, qh, nlab) {                         // 원본 카드: 노트에 실릴지(체크)와 이유를 지금 규칙·직접 체크에 맞춰 표시
+ if (!ref) return; var auto = origAuto(qh, ref, HIST), ov = origOvMap()[qh], use = ov === 1 ? true : ov === 0 ? false : auto.use;
+ var ck = nd.querySelector('.ogck'), tg = nd.querySelector('.ogwhy');
+ if (ck) ck.checked = use; nd.classList.toggle('off', !use);
+ if (tg) { tg.textContent = ov != null ? (use ? '직접 체크 → ' + nlab + ' 뒤에 실려요' : '직접 뺌 → 안 실려요') : auto.why; tg.style.background = use ? '' : '#f1d8d3'; }
 }
 function pgRowItems(r) { return (r.view || r.its).filter(function (it) { return !r.view || it.sel; }); }
 function pgWithO() { return !!(STU && $('#gsmOn') && $('#gsmOn').checked && $('#pgOrg').checked); }
@@ -404,7 +411,7 @@ function pgFill() {                                                  // 이미 �
    frag.appendChild(nd);
    if (withO && SEL[k]) {
     var on = PG.nodes[k + '#o'], oc = PG.cache['o|' + k];
-    if (on) frag.appendChild(on);
+    if (on) { origCardState(on, oc && oc.ref, it.h, NL(it.no)); frag.appendChild(on); }
     else if (oc && oc.bad) { var m = document.createElement('div'); m.className = 'pgc og off'; m.innerHTML = '<div class="pgmsg">' + esc(NL(it.no)) + ' 의 원본: ' + esc(oc.bad) + '</div>'; frag.appendChild(m); }
    }
   });
@@ -453,6 +460,12 @@ $('#pgOn').onchange = function () { PG.on = this.checked; render(); };
 $('#pgOrg').onchange = function () { pgSync(); };
 $('#pgAll').onclick = function () { var all = ROWS.length && ROWS.every(function (r) { return OPEN[r.id]; }); ROWS.forEach(function (r) { OPEN[r.id] = !all; }); this.textContent = all ? '전체 펼치기' : '전체 접기'; render(); };
 $('#tbl').addEventListener('click', function (e) { var t = e.target; if (t.classList && t.classList.contains('pgmore')) { var r = ROWS[+t.dataset.r]; PG.shown[r.id] = (PG.shown[r.id] || 24) + 24; pgSync(); } });
+$('#tbl').addEventListener('change', function (e) {             // 원본 카드의 체크: 직접 넣기/빼기 (자동 판단과 같게 돌려 놓으면 직접 표시는 지워요)
+ var g = e.target; if (!g.classList || !g.classList.contains('ogck')) return;
+ var card = g.closest('.pgc'), qh = card && card.dataset.qh, oc = card && PG.cache['o|' + card.dataset.k.replace(/#o$/, '')]; if (!qh || !oc || !oc.ref) return;
+ var auto = origAuto(qh, oc.ref, HIST).use; origOvSet(qh, g.checked === auto ? null : (g.checked ? 1 : 0));
+ pgFill(); planShow();
+});
 $('#tbl').addEventListener('change', function (e) {
  var t = e.target; if (!t.classList || !t.classList.contains('pgck')) return;
  var k = t.closest('.pgc').dataset.k.replace(/#o$/, ''); if (t.checked) SEL[k] = 1; else delete SEL[k];
@@ -986,12 +999,12 @@ $('#make').onclick = async function () {
   }
   /* ── 공수내모: 틀린 문제(동형·과제·서술형·KILLER 변형)마다 짝이 되는 원본 문제 1개를 바로 뒤에 붙이기 ── */
   if (gsm && !reb && $('#gsmOrig').checked) {
-   var once = $('#gsmOrigOnce').checked, jobs = [], warnedEx = {};
+   var jobs = [], warnedEx = {};
    groups.forEach(function (g2) {
     g2.uids.slice().forEach(function (u) {
      var q = POOL.filter(function (z) { return z.u === u; })[0]; if (!q || !q.ob) return;
      if (q.ob.bad) { if (!warnedEx[q.ob.bad]) { warnedEx[q.ob.bad] = 1; gsmWarn.push(q.ob.bad); } return; }
-     if (once && (AT0.byH[q.h] || []).some(function (a) { return a.note; })) return;       // '처음 한 번만' 옵션: 이미 노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
+     if (!origUse(q.h, q.ob, AT0.byH)) return;       // 원본을 이미 맞혔으면 더 안 싣고(처음 오답일 때만 같이), 원본도 틀렸거나 원장님이 체크했으면 실어요
      jobs.push({ g: g2, q: q, ref: q.ob });
     });
    });
@@ -1091,7 +1104,7 @@ $('#make').onclick = async function () {
   }
   var newItems = POOL.map(function (o) { var q = qaOf(o); return { n: o.n, m: o.ty, s: String(o.src || '').replace(/^.*? — /, '').replace(/\s*\(\d+번 틀림[^)]*\)\s*$/, ''), a: q.a, r: q.r, h: o.h, pr: o.pr || '', es: o.es ? 1 : 0 }; });
   if (reb) { var hh = histLoad(); hh.forEach(function (h) { if (h.id === reb.rec.id) { h.items = newItems; h.n = newItems.length; } }); histSave(hh); }
-  else histAdd({ mid: mid, id: key, sid: STU.id, name: nm, ac: STU.ac, cls: clsLab, round: round, date: today, per: per, n: POOL.length, items: newItems });
+  else { histAdd({ mid: mid, id: key, sid: STU.id, name: nm, ac: STU.ac, cls: clsLab, round: round, date: today, per: per, n: POOL.length, items: newItems }); origOvClear(STU.id); }     // 원본 직접 체크는 이번 노트에만 쓰고 지워요
   var title = '오답노트 · ' + nm + ' · ' + today;
   var pdfbase = '오답노트_' + nm + '_' + today.replace(/\. /g, '');
   var CSS = MB.recolor(CSS, theme) + '\n' + MB.css(theme);
@@ -1170,6 +1183,35 @@ function findOrig(inf) {                                          // '공수내�
    · 서술형: 시험의 서술형 연결표(es_oh)
    · KILLER 변형·기출 원본: 같은 세트의 '시험 원문제'
    없으면 { bad: '이유' } (동형·과제인데 연결이 없음) 또는 null (원본이 필요 없는 문제) */
+/* 원본 문제를 이번 노트에 실을지 정하는 규칙 (공수내모)
+   · 그 동형 문제가 오답노트에 처음 실리면 원본도 같이 실어요
+   · 이미 실린 적이 있으면: 원본의 가장 최근 결과가 ○(△)면 더 안 싣고, ✕거나 기록이 없으면 또 실어요
+   · 원장님이 카드에서 체크한 것(ORIGOV)이 있으면 그게 먼저예요 (1 = 꼭 넣기 · 0 = 빼기) */
+var ORIGOV_C = {};
+function origOvMap() {
+ if (!STU) return {}; var m = ORIGOV_C[STU.id];
+ if (!m) { try { m = JSON.parse(localStorage.getItem('notemaker_origov_' + STU.id) || '{}') || {}; } catch (e) { m = {}; } ORIGOV_C[STU.id] = m; }
+ return m;
+}
+function origOvSet(qh, v) {
+ var m = origOvMap(); if (v == null) delete m[qh]; else m[qh] = v;
+ try { localStorage.setItem('notemaker_origov_' + STU.id, JSON.stringify(m)); } catch (e) { }
+}
+function origOvClear(sid) { ORIGOV_C[sid] = {}; try { localStorage.removeItem('notemaker_origov_' + sid); } catch (e) { } }
+function origAuto(qh, ref, byH) {
+ if (!(byH[qh] || []).some(function (a) { return a.note; })) return { use: true, why: '처음 오답이라 원본도 같이 실려요' };
+ var keys = (ref && ref.hs || []).slice(); if (ref && ref.exH) keys.push(ref.exH); if (ref && ref.h) keys.push(ref.h);
+ var all = []; keys.forEach(function (h) { (byH[h] || []).forEach(function (a) { all.push(a); }); });
+ if (!all.length) return { use: true, why: '원본을 푼 기록이 아직 없어서 또 실려요' };
+ all.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+ var last = all[all.length - 1];
+ if (last.c === 'O' || last.c === 'T') return { use: false, why: '원본을 이미 맞혔어요 (' + last.md + ') → 안 실려요' };
+ return { use: true, why: '원본도 틀렸어요 (' + last.md + ') → 또 실려요' };
+}
+function origUse(qh, ref, byH) {
+ var ov = STU ? origOvMap()[qh] : null; if (ov === 1) return true; if (ov === 0) return false;
+ return origAuto(qh, ref, byH).use;
+}
 function origRef(exId, it) {
  var e = (DATA && DATA.exams || []).filter(function (x) { return x.id === exId; })[0]; if (!e) return null;
  var inf = exInfo(e.n), its = e.items || [], item = it.no > 1000 ? null : (its[it.i] || {});
@@ -1299,11 +1341,10 @@ function planInfo() {
   });
  });
  if (useO) {
-  var once = !!($('#gsmOrigOnce') && $('#gsmOrigOnce').checked);
   added.forEach(function (x) {
    var ref = /^오답노트/.test(x.rw.name) ? origRefByHash(x.it.h) : origRef(x.rw.id, x.it); if (!ref) return;
    if (ref.bad) { if (!warned[ref.bad]) { warned[ref.bad] = 1; r.warn.push(ref.bad + ' → 원본 없이 실려요'); } return; }
-   if (once && (AT.byH[x.it.h] || []).some(function (a) { return a.note; })) return;             // '처음 한 번만': 이미 오답노트에 실린 적 있는 문제는 원본을 또 넣지 않아요
+   if (!origUse(x.it.h, ref, AT.byH)) return;                                                     // 원본을 이미 맞혔으면 안 실려요 (카드에서 체크하면 실려요)
    if (ref.key && !seen[ref.key]) { seen[ref.key] = 1; r.orig++; }
   });
  }
@@ -1321,7 +1362,7 @@ function planShow() {
  if (r.orig) parts.push('원본(짝) ' + r.orig); if (r.kill) parts.push('KILLER ' + r.kill);
  el.innerHTML = '📘 <b style="color:#8a4a1c">노트에 실릴 문제 ' + r.total + '문항</b> (한 쪽 2문제 · 문제 쪽 약 ' + r.pages + '쪽)' + (parts.length > 1 ? ' = ' + parts.join(' + ') : '') + (r.warn.length ? '<br><span style="color:#c0392b">⚠ ' + r.warn.map(esc).join(' / ') + '</span>' : '');
 }
-['gsmOn', 'gsmOrig', 'gsmOrigOnce', 'dedupe'].forEach(function (id) { var el = $('#' + id); if (el) el.addEventListener('change', planShow); });
+['gsmOn', 'gsmOrig', 'dedupe'].forEach(function (id) { var el = $('#' + id); if (el) el.addEventListener('change', planShow); });
 /* 문제별 "최초 정답률": 학생마다 그 문제를 처음 푼 결과 하나씩만 셈 (오답노트 재풀이는 빼요) · ○ = 정답, ✕·△(고침) = 오답 · 지금 불러온 채점 기록 기준 */
 function firstRates() {
  var ex = (DATA.exams || []).filter(function (e) { return e.ox && e.items && e.items.length && !/^오답노트/.test(e.n || '') && String(e.cls || '').indexOf('note:') !== 0; })
@@ -1351,7 +1392,7 @@ function attempts(sid, cut) {                                    // cut = { id, 
    var c = ox.charAt(i); if ('OXT'.indexOf(c) < 0 || c === '') continue;
    var it = e.items[i] || {}; done++; if (c === 'O') ok++;
    var un = it.unit || ''; if (un && !isNote) { var u = unit[un] || (unit[un] = { ok: 0, wrong: 0 }); if (c === 'O') u.ok++; else u.wrong++; }   // 단원별은 처음 푼 시험만 (오답노트 재풀이는 따로 셈)
-   if (it.h) (byH[it.h] || (byH[it.h] = [])).push({ c: c, md: md, name: e.n, no: i + 1, note: isNote });
+   if (it.h) (byH[it.h] || (byH[it.h] = [])).push({ c: c, md: md, d: e.date, name: e.n, no: i + 1, note: isNote });
   }
   if (!done) return;
   var pc = Math.round(100 * ok / done), allX = ok === 0 && done >= 10;
