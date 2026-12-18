@@ -292,7 +292,7 @@ main.wrap{margin-top:-30px;position:relative;z-index:3;padding-bottom:50px}
 
       <div class="err" id="formErr" hidden style="text-align:center;margin-top:16px"></div>
       <div class="btns"><button class="btn mint" id="sendBtn" type="button">제출하기</button></div>
-      <p class="hint" style="text-align:center;margin-top:12px" id="deadlineHint">12월 18일 오후 2시까지는 이 페이지에서 몇 번이든 다시 바꾸실 수 있어요. 마지막으로 낸 내용이 기준이에요.</p>
+      <p class="hint" style="text-align:center;margin-top:12px" id="deadlineHint">12월 18일 오후 6시까지는 이 페이지에서 몇 번이든 다시 바꾸실 수 있어요. 마지막으로 낸 내용이 기준이에요.</p>
     </div>
   </section>
 
@@ -312,7 +312,7 @@ main.wrap{margin-top:-30px;position:relative;z-index:3;padding-bottom:50px}
 <script>
 const SUPABASE_URL = "https://eqllmvfbcdtzercliicy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV";
-const CLOSE_AT = Date.UTC(2026, 11, 18, 5, 0, 0);    // 12월 18일 오후 2시(한국 시간) = 05:00 UTC
+const CLOSE_AT = Date.UTC(2026, 11, 18, 9, 0, 0);    // 12월 18일 오후 6시(한국 시간) = 09:00 UTC
 const isClosed = () => Date.now() >= CLOSE_AT;
 
 const $ = (s, r=document) => r.querySelector(s);
@@ -446,8 +446,8 @@ function showDone(row){
   const ok = row.status === '참석';
   $('#doneTitle').textContent = ok ? '참석 신청이 완료됐어요' : '참석 어려움으로 전달했어요';
   $('#doneMsg').innerHTML = ok
-    ? '12월 18일(금) 저녁 7시, 분당미래탐구에서 뵙겠습니다.<br>일정이 바뀌어도 12월 18일 오후 2시까지는 이 페이지에서 다시 바꾸실 수 있어요.'
-    : '알려 주셔서 감사해요. 마음이 바뀌시면 12월 18일 오후 2시까지는 이 페이지에서 다시 신청하실 수 있어요.';
+    ? '12월 18일(금) 저녁 7시, 분당미래탐구에서 뵙겠습니다.<br>일정이 바뀌어도 12월 18일 오후 6시까지는 이 페이지에서 다시 바꾸실 수 있어요.'
+    : '알려 주셔서 감사해요. 마음이 바뀌시면 12월 18일 오후 6시까지는 이 페이지에서 다시 신청하실 수 있어요.';
   $('#doneMine').innerHTML =
     '<div><span>학생</span><span>' + esc(row.student_name) + '</span></div>' +
     '<div><span>학부모</span><span>' + esc(row.parent_name) + '</span></div>' +
