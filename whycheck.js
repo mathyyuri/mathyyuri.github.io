@@ -162,7 +162,7 @@
     ensure();
     return '<div class="card" id="whycard"><h3 style="margin-top:0">틀린 문제 원인 체크 ' + (isNote() ? '<span class="tag hard">필수</span>' : '<span class="tag">MEN BOOK에서 체크</span>') + '</h3><div id="whybox">' + boxHtml() + '</div></div>';
   };
-  function paint() { var b = $q('#whybox'); if (b) b.innerHTML = boxHtml(); }
+  function paint() { var b = $q('#whybox'); if (b) b.innerHTML = boxHtml(); if (window.mbcPaint) window.mbcPaint(); }
   window.whyPaint = paint;
   window.whyMissingAll = missingAll;
 

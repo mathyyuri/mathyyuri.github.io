@@ -8,8 +8,9 @@
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="whycheck.js?v=5"></script>
+<script src="whycheck.js?v=6"></script>
 <script src="signal.js?v=1"></script>
+<script src="mbcomment.js?v=1"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f4f1ea;--card:#fff;--ok:#2f7d5b;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR","Malgun Gothic",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -629,6 +630,7 @@ function vInput(){
    rs.map(function(r){var k=r.k;return '<tr data-row="'+k+'"'+(gDirty(k)?' class="dirty"':'')+'><td class="gn">'+badge(r.cls)+' <b>'+esc(r.name)+'</b>'+btns(k)+'<div class="gs" data-gs="'+k+'">'+gSum(k)+'</div></td>'+S.G[k].map(function(c,i){return '<td class="c-'+c+(i%5===4?' g5':'')+'" data-a="cell" data-k="'+k+'" data-i="'+i+'" title="'+esc(r.name)+' · '+(i+1)+'번">'+gSym(c)+'</td>'}).join('')+(S.ES?S.ES.max.map(function(m,q){return '<td class="esc"><input class="esin'+esInCls(k,q)+'" type="number" inputmode="decimal" step="0.5" min="0" max="'+m+'" data-es="'+k+'_'+q+'" value="'+esc(S.ESV[k][q])+'" placeholder="/'+m+'">'+esFxBtn(k,q)+'</td>'}).join(''):'')+'</tr>'}).join('')+'</table></div>';
  }
  h+='<div style="margin-top:12px">'+whyInputCard()+'</div>';
+ if(window.mbcCard)h+='<div style="margin-top:12px">'+mbcCard()+'</div>';
  if(isStaff())setTimeout(gAnsLoad,0);
  h+='<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">이번 미션 닉네임 (선택)</summary><div class="muted sm" style="margin:6px 0">비우면 기본 닉네임이 보여요.</div><table class="tbl">'+rs.map(function(r){return '<tr><td>'+badge(r.cls)+'</td><td class="l"><b>'+esc(r.name)+'</b></td><td><input class="oxin" style="min-width:120px;letter-spacing:0;font-family:inherit" data-nk="'+r.k+'" maxlength="10" value="'+esc(S.GN[r.k]!==undefined?S.GN[r.k]:(r.enick||''))+'" placeholder="'+esc(r.nick)+'" autocomplete="off"></td></tr>'}).join('')+'</table></details>';
  return h}
@@ -650,6 +652,7 @@ function gPaint(el,c){
 function gNs(k){if(nsEff(k)){S.NS[k]=false}else{S.NS[k]=true;S.G[k]=S.G[k].map(function(){return '-'});[].forEach.call(document.querySelectorAll('[data-a="cell"][data-k="'+k+'"]'),function(el){gPaint(el,'-')})}gRefresh(k)}
 function gRefresh(k){
  if(window.whyPaint)whyPaint();
+ if(window.mbcPaint)mbcPaint();
  [].forEach.call(document.querySelectorAll('[data-a="gns"][data-k="'+k+'"]'),function(b){b.classList.toggle('on',nsEff(k))});
  [].forEach.call(document.querySelectorAll('[data-gs="'+k+'"]'),function(e){e.innerHTML=gSum(k)});
  var tr=document.querySelector('tr[data-row="'+k+'"]');if(tr)tr.classList.toggle('dirty',gDirty(k));
@@ -956,6 +959,7 @@ document.addEventListener('change',function(ev){var t=ev.target;
  if(t.id==='ovsel'){S.ovSid=t.value;S.hist=null;render();loadHist().then(render)}
  if(t.id==='impf'&&t.files&&t.files[0])readImp(t.files[0]);});
 document.addEventListener('input',function(ev){var t=ev.target;if(t.getAttribute&&t.getAttribute('data-nk')&&S.GN)S.GN[t.getAttribute('data-nk')]=t.value;if(t.classList&&t.classList.contains('oxin')&&t.getAttribute('data-k')){var k=t.getAttribute('data-k'),v=normOx(t.value),n=S.C?S.C.n:0,L=document.querySelector('[data-len="'+k+'"]');if(L)L.innerHTML=v?'<span style="color:'+(v.length===n?'#2f7d5b':'#b84a4a')+'">'+v.length+'/'+n+'</span>':''}});
+if(window.mbcInit)mbcInit({S:S,esc:esc,api:api,isStaff:isStaff,gRows:gRows,badge:badge});
 if(window.sigInit)sigInit({S:S,esc:esc,call:call,isStaff:isStaff,whoRow:whoRow,gRows:gRows});
 if(window.whyInit)whyInit({S:S,esc:esc,call:call,guard:guard,isStaff:isStaff,render:render,openMission:openMission,badge:badge,cn:cn,ms:ms,gRows:gRows});
 render();if(S.tok)boot();
