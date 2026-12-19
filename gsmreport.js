@@ -34,6 +34,18 @@
     RV[id] = (j && j.ok) ? (j.rows || []) : []; return RV[id];
   }
   window.gsmEssLoad = essOf; window.gsmEssPeek = function (id) { return ESS[id]; };
+  /* 과제 확신(학습 신호등) — 아이가 누른 확실(s)·애매(u)·모름(n). 운영진은 학생 id 별, 학생은 '__me' 하나. 자료 없으면 null */
+  var SGC = {};
+  async function sigOf(it) {
+    var id = it.m.id; if (SGC[id] !== undefined) return SGC[id];
+    var staff = typeof isStaff === 'function' && isStaff(), j = await callApi('ac_hw', staff ? 'rows' : 'open', { exam_id: id }), o = { rows: {} };
+    if (j && j.ok) {
+      if (staff) (j.rows || []).forEach(function (r) { if (r.conf && r.conf.length) o.rows[r.sid] = r.conf; });
+      else if (j.mine && j.mine.conf && j.mine.conf.length) o.rows['__me'] = j.mine.conf;
+    }
+    SGC[id] = Object.keys(o.rows).length ? o : null; return SGC[id];
+  }
+  window.gsmSigLoad = sigOf; window.gsmSigPeek = function (id) { return SGC[id]; };
   /* 서술형 오답 상태: 감점(만점 미만)=X, 선생님이 고침 표시=T, 만점=O, 채점 전=''. key=학생 id(운영진), 없으면 본인 줄 */
   window.gsmEssState = function (id, key) {
     var eo = ESS[id]; if (eo === undefined) return undefined; if (!eo) return null;
