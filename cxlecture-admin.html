@@ -128,8 +128,9 @@ footer{height:50px}
       <div class="panel"><div id="listTbl"></div>
         <div class="acts2 noprint"><button class="btn ghost sm" id="printList">명단 인쇄</button></div></div></div>
 
-    <div class="sec-title sec">입금 계좌 설정 <small>(학부모가 신청을 마친 뒤에만 보여요 · 사이트 코드에는 저장되지 않아요)</small></div>
+    <div class="sec-title sec">입금 계좌 <small>(학부모가 신청을 마친 뒤에만 보여요 · 사이트 코드에는 저장되지 않아요)</small></div>
     <div class="panel sec noprint">
+      <p class="hintp"><b>기본은 '교재 주문 → 설정'에 적어 둔 교재 계좌를 그대로 써요.</b> 특강만 다른 계좌로 받고 싶을 때만 아래에 적어 주세요. 비워 두면 교재 계좌가 보여요.</p>
       <div class="setf">
         <div><label for="sBank">은행</label><input type="text" id="sBank" maxlength="20" placeholder="예: 국민은행"></div>
         <div><label for="sAcct">계좌번호</label><input type="text" id="sAcct" maxlength="31" placeholder="숫자와 - 만"></div>
@@ -299,7 +300,7 @@ async function loadAcct(){
     if(r.status === 404){ $('#acctState').textContent = 'cx_settings 표가 아직 없어요 (SQL Run 필요)'; return; }
     const rows = await r.json(); const m = {}; rows.forEach(x => m[x.key] = x.value);
     $('#sBank').value = m.bank || ''; $('#sAcct').value = m.acct || ''; $('#sHolder').value = m.holder || '';
-    $('#acctState').textContent = m.acct ? '저장됨 — 학부모에게 보여요' : '아직 비어 있어요 — 입력하고 저장해 주세요';
+    $('#acctState').textContent = m.acct ? '저장됨 — 학부모에게 보여요' : '비어 있어요 — 교재 주문의 계좌가 그대로 쓰여요';
   }catch(_){}
 }
 $('#saveAcct').addEventListener('click', async () => {

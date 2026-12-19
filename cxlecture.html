@@ -105,7 +105,14 @@ input:focus,textarea:focus{border-color:var(--k);box-shadow:0 0 0 3px rgba(255,2
 .acct .row:last-child{border-bottom:0}
 .acct .row>span:first-child{color:var(--muted);flex:none;font-size:13.5px}
 .acct .row .v{font-weight:700;text-align:right;word-break:break-all}
-.acct .row .big{font-family:var(--han);font-weight:400;font-size:22px}
+.acct .row .big{font-family:var(--han);font-weight:400;font-size:clamp(16px,5vw,21px);white-space:nowrap;word-break:keep-all}
+.paym{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.paym label{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:700;font-size:15px}
+.paym label.on{border-color:var(--k);background:var(--y2)}
+.paym label.dis{opacity:.55;background:#f1ecd6}
+.paym em{font-style:normal;font-size:11px;background:var(--k);color:var(--y);border-radius:999px;padding:1px 8px;margin-left:auto}
+.acct h4{font-size:15px;font-weight:900;padding-top:8px}
+.acct .sm{font-size:12.5px;color:var(--muted);margin:2px 0 4px}
 .cp{border:2px solid var(--k);background:var(--y);border-radius:8px;font-size:12.5px;font-weight:700;padding:4px 10px;margin-left:8px;flex:none}
 .done-t{font-family:var(--han);font-weight:400;font-size:28px;line-height:1.25;text-align:center}
 .done-m{text-align:center;margin-top:8px;font-size:15.5px}
@@ -244,8 +251,11 @@ footer b{font-family:var(--han);font-weight:400;color:var(--k);letter-spacing:.0
     <div class="step" data-id="pay" hidden>
       <div class="no">STEP 6</div>
       <h2>교재비 입금 안내</h2>
-      <div class="note" style="margin-top:6px"><b>아직은 카드 결제가 안 돼서, 계좌이체로 부탁드려요.</b><br>아래 입금자명을 적고 신청을 완료하시면 입금 계좌를 보여 드려요.</div>
       <div class="recap" id="paySum"></div>
+      <div class="field"><span class="lbl">결제 방법</span>
+        <div class="paym"><label class="on"><input type="radio" name="pm" checked> 계좌이체</label><label class="dis"><input type="radio" name="pm" disabled> 카드 결제 <em>준비 중</em></label></div>
+        <p class="hint" style="margin-top:8px"><b>아직은 카드 결제가 안 돼서, 계좌이체로 부탁드려요.</b> 신청을 완료하시면 입금 계좌를 보여 드려요.</p>
+      </div>
       <div class="field"><label class="lbl" for="dep">입금하실 때 찍히는 이름 (입금자명)</label>
         <input type="text" id="dep" maxlength="20" autocomplete="off" placeholder="예: 홍길동">
         <p class="hint">부모님 이름으로 입금하시면 그 이름을 적어 주세요. 이름이 맞아야 확인이 빨라요.</p></div>
@@ -373,9 +383,9 @@ async function sendRow(row){
   const r = await fetch(SUPABASE_URL + '/rest/v1/cx_lecture_signup', {method:'POST', headers:{...H, 'Prefer':'return=minimal'}, body: JSON.stringify(row)});
   if(!r.ok){ const e = new Error('send ' + r.status); e.status = r.status; throw e; }
 }
-async function payInfo(){
+async function payInfo(row){
   try{
-    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/cx_pay_info', {method:'POST', headers:H, body:'{}'});
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/cx_pay_info', {method:'POST', headers:H, body: JSON.stringify({p_name: row.student_name, p_parent: row.parent_name, p_p4: row.phone4})});
     if(!r.ok) return null; return await r.json();
   }catch(_){ return null; }
 }
@@ -407,9 +417,9 @@ async function showDone(row){
     $('#doneT').innerHTML = row.attend === '참석' ? '신청이 완료됐어요!<br>특강 때 뵙겠습니다' : '신청이 완료됐어요!<br>교재는 데스크에 맡겨 둘게요';
     $('#doneM').innerHTML = '아래 계좌로 교재비 <b>' + won(PRICE) + '</b>을 입금해 주세요.';
     $('#acctBox').innerHTML = '<div class="acct"><div class="row"><span>계좌 확인 중…</span></div></div>';
-    const p = await payInfo();
+    const p = await payInfo(row);
     if(p && p.acct){
-      $('#acctBox').innerHTML = '<div class="acct">' +
+      $('#acctBox').innerHTML = '<div class="acct"><h4>아래 계좌로 입금해 주세요</h4><div class="sm">입금하신 뒤 원장님이 확인하면 \'결제 완료\'로 바뀌어요</div>' +
         '<div class="row"><span>은행</span><span class="v">' + esc(p.bank || '-') + '</span></div>' +
         '<div class="row"><span>계좌번호</span><span class="v big">' + esc(p.acct) + '</span><button class="cp" type="button" data-cp="' + esc(p.acct) + '">복사</button></div>' +
         '<div class="row"><span>예금주</span><span class="v">' + esc(p.holder || '-') + '</span></div>' +
@@ -419,7 +429,7 @@ async function showDone(row){
       $('#acctBox').innerHTML = '<div class="note warn" style="margin-top:14px">입금 계좌는 곧 문자로 따로 알려 드릴게요. 신청은 이미 접수됐어요.</div>';
     }
     $('#doneNotes').innerHTML =
-      '<div class="note">· 금액을 정확히, 위에 적은 <b>입금자명</b>으로 보내 주세요.<br>· 계좌가 바뀌었다는 문자를 받으시면 먼저 학원으로 확인해 주세요.</div>' +
+      '<div class="note">· 금액을 <b>정확히</b>, 위에 적힌 <b>입금자명</b>으로 보내 주세요.<br>· 계좌가 바뀌었다는 문자·카톡을 받으면 먼저 선생님께 물어보세요.<br>· 이미 입금하셨는데 오래 확인이 안 되면 학원(<a href="tel:0317111222" style="color:inherit">031-711-1222</a>)으로 말씀해 주세요.</div>' +
       '<div class="note warn">입금 후 오지 못하게 되셔도 <b>전액 환불</b>해 드리니 걱정하지 마세요.</div>';
   }
   $('#doneSum').innerHTML =
