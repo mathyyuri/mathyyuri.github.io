@@ -226,8 +226,28 @@ var AUTOD = false;
 /* 공수내모 서술형: 만점보다 낮고 아직 '오답 완료'가 아닌 서술형을 오답노트 문제로 넣어요 (번호 1001~ = 서술형 1번~). 서버 103번 필요 */
 var ESS = {}, ESSH = {}, ESSOH = {}, ESSTOK = 0;
 function NL(no) { return no > 1000 ? '서술형 ' + (no - 1000) + '번' : no + '번'; }
+/* 공수내모 과제의 확신(확실 s·애매 u·모름 n) — 맞혔어도 애매·모름으로 체크한 문제는 '풀어야 할 문제'로 오답노트에 같이 넣어요 (ac_hw 'rows' = 학습 신호등과 같은 자료) */
+var CONFS = {}, CONFTOK = 0;
+async function confLoad() {
+ if (!STU || STU.cls !== '공수내모' || !DATA) return; var sid = STU.id, tk = ++CONFTOK, NC = {};
+ try {
+  var L = (DATA.exams || []).filter(function (e) { return /^공수내모/.test(e.n || '') && exInfo(e.n || '').kind === '과제'; });
+  for (var i = 0; i < L.length; i++) {
+   if (tk !== CONFTOK) return;
+   var j = await call('ac_hw', { p_action: 'rows', p_token: tok, p_args: { exam_id: L[i].id } });
+   var me = j && j.ok ? (j.rows || []).filter(function (r) { return r.sid === sid; })[0] : null;
+   if (me && me.conf && me.conf.length) NC[L[i].id] = me.conf;
+  }
+ } catch (x) { return; }
+ if (tk === CONFTOK && STU && STU.id === sid) {
+  CONFS = NC; var before = {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { before[r.id + '|' + it.i] = 1; }); });
+  compute(false);
+  var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {};
+  ROWS.forEach(function (r) { r.its.forEach(function (it) { if (!it.cf || before[r.id + '|' + it.i]) return; var hn = (HH[it.h] || []).filter(function (a) { return a.note; }); if (skipF && hn.length && hn[hn.length - 1].c === 'O') return; SEL[r.id + '|' + it.i] = 1; }); }); render();
+ }
+}
 async function essLoad() {
- if (!STU || STU.cls !== '공수내모' || !DATA) return; var sid = STU.id, tk = ++ESSTOK, NE = {};
+ if (!STU || STU.cls !== '공수내모' || !DATA) return; confLoad(); var sid = STU.id, tk = ++ESSTOK, NE = {};
  try {
   var L = (DATA.exams || []).filter(function (e) { var inf = exInfo(e.n || ''); return /^공수내모/.test(e.n || '') && (inf.kind === '동형' || inf.kind === '과제'); });
   for (var i = 0; i < L.length; i++) {
@@ -255,10 +275,11 @@ function compute(selectAll) {
   for (var i = 0; i < e.items.length; i++) {
    var c = ox.charAt(i); if (c === '') continue;
    var it = e.items[i] || {};
+   var cf = (CONFS[e.id] || [])[i]; cf = (cf === 'u' || cf === 'n') ? cf : '';          // 과제에서 애매·모름으로 체크한 칸
    if (isN && 'OXT'.indexOf(c) >= 0) view.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h || '', sel: ws.indexOf(c) >= 0 && !!it.h });
-   if (ws.indexOf(c) < 0) continue;
+   if (ws.indexOf(c) < 0 && !(cf && c === 'O')) continue;
    if (!it.h) { nodata++; continue; }
-   its.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '' });
+   its.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', cf: cf });
   }
   var EX = !isN && ESS[e.id];
   if (EX && EX.tot != null) EX.max.forEach(function (mx, k) {          // 서술형: 만점보다 낮으면 ✕, '오답 완료'를 눌렀으면 △
@@ -270,7 +291,7 @@ function compute(selectAll) {
   if (its.length || nodata || (isN && view.length)) ROWS.push({ id: e.id, name: e.n, short: e.short || '', date: e.date, its: its, nodata: nodata, total: e.items.length, view: isN ? view : null });
  });
  ROWS.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
- if (selectAll) { SEL = {}; var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { var hs = HH[it.h] || []; if (skipF && hs.length && hs[hs.length - 1].c === 'O') return; SEL[r.id + '|' + it.i] = 1; }); }); }
+ if (selectAll) { SEL = {}; var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { var hs = HH[it.h] || [], hn = hs.filter(function (a) { return a.note; }); if (skipF && (it.cf ? (hn.length && hn[hn.length - 1].c === 'O') : (hs.length && hs[hs.length - 1].c === 'O'))) return; SEL[r.id + '|' + it.i] = 1; }); }); }
  else { Object.keys(SEL).forEach(function (k) { var ok = ROWS.some(function (r) { return r.its.some(function (it) { return r.id + '|' + it.i === k; }); }); if (!ok) delete SEL[k]; }); }
  render();
 }
@@ -371,7 +392,7 @@ function pgCardEl(k, r, it, p, o) {                                  // o: {orig
  var h = orig ? o.ref.h : it.h, chs = (p && p.ch) || [], on = !!SEL[k];
  if (orig) el.dataset.qh = it.h || '';
  var head = orig ? ('<input type="checkbox" class="ogck" checked title="체크하면 이 원본을 노트에 싣고, 끄면 안 실어요"><b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg ogwhy"></span>')
-  : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
+  : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매했어요)' : ' (모름이었어요)') : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
  var body;
  if (!p) body = '<div class="pgmsg">이 문제는 문제 DB에서 찾지 못했어요</div>';
  else body = '<div class="q pvq pgq" data-h="' + esc(h) + '"><div class="qb">' + fixEq2(p.stem || '') + '</div>' + (chs.length ? '<div class="ch">' + chs.map(function (c, i) { return '<span><b>' + CIRC5.charAt(i) + '</b><span class="cv">' + fixEq2(c) + '</span></span>'; }).join('') + '</div>' : '') + '</div>'
@@ -487,7 +508,7 @@ function chipHtml(r, ri, it) {
  }
  var from = '';
  if (/^오답노트/.test(r.name)) { var o1 = hs.filter(function (a) { return !a.note; })[0]; if (o1) from = ' ← ' + miniName(o1.name) + ' ' + o1.no + '번'; }
- var can = r.view ? it.sel : true, label = NL(it.no) + from + (it.c === 'T' ? ' (고침)' : '');
+ var can = r.view ? it.sel : true, label = NL(it.no) + from + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매)' : ' (모름)') : '');
  return '<span class="chip l-' + last + (can && SEL[r.id + '|' + it.i] ? ' on' : '') + (can ? '' : ' ro') + '"' + (can ? ' data-c="' + ri + ':' + it.i + '"' : '') + ' title="' + esc((it.src ? it.src + String.fromCharCode(10) : '') + tl) + '">' + label + sh + oh + (it.h ? '<span class="pv" data-pv="' + ri + ':' + it.i + '" title="문제 미리보기·수정">🔍</span>' : '') + '</span>';
 }
 /* 고른 문제 중 같은 문제(문제 DB 의 같은 h)가 두 번 이상 들어 있는 것 찾기 — [{list:[{name,no,src}]}] */
