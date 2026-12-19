@@ -122,6 +122,9 @@ input:focus,textarea:focus{border-color:var(--k);box-shadow:0 0 0 3px rgba(255,2
 .cp{border:2px solid var(--k);background:var(--y);border-radius:8px;font-size:12.5px;font-weight:700;padding:4px 10px;margin-left:8px;flex:none}
 .done-t{font-family:var(--han);font-weight:400;font-size:28px;line-height:1.25;text-align:center}
 .done-m{text-align:center;margin-top:8px;font-size:15.5px}
+.where{margin-top:16px;background:#fff;border:2px solid var(--line);border-left:6px solid var(--y,#FFC914);border-radius:14px;padding:12px 14px;text-align:left}
+.where .wh{font-size:12px;font-weight:800;color:var(--muted)}.where .wt{font-size:18px;font-weight:900;margin-top:2px}.where .ws{font-size:16px;font-weight:800;margin-top:1px}
+.where .wd{font-size:13px;color:var(--muted);margin-top:6px}.where .wd a{color:inherit}
 .recap{margin-top:16px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
 .recap div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .recap div:last-child{border-bottom:0}.recap span:first-child{color:var(--muted);flex:none}.recap span:last-child{text-align:right;font-weight:700}
@@ -139,7 +142,7 @@ footer b{font-family:var(--han);font-weight:400;color:var(--k);letter-spacing:.0
     <div class="eb">MATHY YURI · 분당미래탐구</div>
     <h1>복소수,<br>이제는 <em>자신있다</em></h1>
     <p class="sub">25·26년 분당지역 기출 복소수 140제 무료특강</p>
-    <div class="pills"><span class="pill">12/20 (일)</span><span class="pill">저녁 7시 · 2시간</span><span class="pill">분당미래탐구</span></div>
+    <div class="pills"><span class="pill">12/20 (일)</span><span class="pill">저녁 7시 · 2시간</span><span class="pill">분당미래탐구 고등센터 3층</span></div>
   </div>
 </header>
 
@@ -271,6 +274,7 @@ footer b{font-family:var(--han);font-weight:400;color:var(--k);letter-spacing:.0
     <div class="step" data-id="done" hidden>
       <div class="done-t" id="doneT"></div>
       <p class="done-m" id="doneM"></p>
+      <div id="whereBox"></div>
       <div id="acctBox"></div>
       <div class="recap" id="doneSum"></div>
       <div class="notes" id="doneNotes"></div>
@@ -428,6 +432,9 @@ async function showDone(row){
   lastWho = row;
   const buy = row.buy_book;
   seq = []; go('done'); $('#nav').hidden = true;
+  $('#whereBox').innerHTML = (buy && row.attend === '참석')
+    ? '<div class="where"><div class="wh">특강 장소</div><div class="wt">분당미래탐구 고등센터</div><div class="ws">다운타운 빌딩 3층</div><div class="wd">12월 20일(일) 저녁 7시 · 2시간 · 문의 <a href="tel:0317111222">031-711-1222</a></div></div>'
+    : '';
   if(!buy){
     $('#doneT').textContent = '알려 주셔서 감사해요';
     $('#doneM').innerHTML = '다음에는 꼭 함께해요.<br>복소수 특강 자료가 궁금하시면 편하게 연락 주세요.';
