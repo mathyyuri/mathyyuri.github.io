@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>복소수 무료특강 신청 | MATHY YURI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffc914;--y2:#ffe27a;--k:#111;--cream:#fff9e6;--card:#fffdf4;--line:#eadca4;--muted:#7a6d3f;--red:#d4402a;--green:#1f7a4f;
+--han:'Black Han Sans','Noto Sans KR',sans-serif;--sans:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--cream);color:var(--k);font-family:var(--sans);line-height:1.65;font-size:16px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+button{font-family:var(--sans);cursor:pointer}
+
+.top{background:var(--k);color:var(--y);position:sticky;top:0;z-index:10}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:46px}
+.top b{font-family:var(--han);font-size:17px;letter-spacing:.04em;font-weight:400}
+.top span{font-size:13px;color:#e9dfae}
+.bar{height:4px;background:#2a2a2a}.bar i{display:block;height:100%;width:0;background:var(--y);transition:width .3s}
+
+.hero{background:var(--y);padding:34px 0 40px;text-align:center;position:relative;overflow:hidden}
+.hero .eb{font-weight:900;letter-spacing:.14em;font-size:12px}
+.hero h1{font-family:var(--han);font-weight:400;font-size:clamp(30px,9.4vw,44px);line-height:1.2;margin-top:10px}
+.hero .sub{padding:0 6px;word-break:keep-all}
+.hero h1 em{font-style:normal;background:var(--k);color:var(--y);padding:0 10px;border-radius:8px;display:inline-block;transform:rotate(-1.5deg)}
+.hero .sub{font-weight:700;margin-top:12px;font-size:16px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.pill{background:var(--k);color:var(--y);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+
+.card{background:var(--card);border:2px solid var(--k);border-radius:20px;padding:22px 18px;margin-top:-22px;position:relative;box-shadow:5px 5px 0 var(--k)}
+.step{animation:in .28s ease both}
+@keyframes in{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.no{font-family:var(--han);font-size:14px;letter-spacing:.1em;color:var(--red)}
+h2{font-family:var(--han);font-weight:400;font-size:24px;line-height:1.3;margin:2px 0 6px}
+.desc{color:var(--muted);font-size:14px;margin-bottom:14px}
+.field{margin-top:16px}
+.lbl{display:block;font-size:14px;font-weight:700;margin-bottom:7px}
+.lbl small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],textarea{width:100%;font-family:var(--sans);font-size:16px;color:var(--k);background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;-webkit-appearance:none;appearance:none}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus{border-color:var(--k);box-shadow:0 0 0 3px rgba(255,201,20,.5)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;border:2px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:500;transition:.12s}
+.chip input:checked+span{background:var(--k);border-color:var(--k);color:var(--y);font-weight:700}
+.chip input:focus-visible+span{box-shadow:0 0 0 3px rgba(255,201,20,.7)}
+.chip.none span{border-style:dashed;color:var(--muted)}
+.chip.none input:checked+span{color:var(--y)}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .box{display:block;border:2px solid var(--line);background:#fff;border-radius:14px;padding:13px 16px 13px 48px;position:relative;transition:.12s}
+.opt .box::before{content:"";position:absolute;left:16px;top:17px;width:18px;height:18px;border:2px solid var(--muted);border-radius:50%;background:#fff}
+.opt input:checked+.box{border-color:var(--k);background:var(--y2)}
+.opt input:checked+.box::before{background:var(--k);border-color:var(--k);box-shadow:inset 0 0 0 3px #fff}
+.opt input:focus-visible+.box{box-shadow:0 0 0 3px rgba(255,201,20,.7)}
+.opt .t{display:block;font-weight:700;font-size:15.5px}
+.opt .s{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.prog{display:grid;gap:8px;margin-top:6px}
+.prog .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:7px 12px}
+.prog .nm{display:flex;flex-direction:column;line-height:1.3}
+.prog .nm b{font-size:15px}.prog .nm small{font-size:11.5px;color:var(--muted)}
+.prog .chips{gap:6px;flex:none}.prog .chip span{padding:7px 14px;font-size:13.5px}
+.err{color:var(--red);font-size:14px;margin-top:12px;font-weight:700;text-align:center}
+.btns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:22px}
+.btns.one{grid-template-columns:1fr}
+.btn{border:2px solid var(--k);background:var(--y);color:var(--k);font-family:var(--han);font-size:18px;padding:14px;border-radius:14px;box-shadow:3px 3px 0 var(--k);transition:.08s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
+.btn.ghost{background:#fff;font-family:var(--sans);font-weight:700;font-size:15px;box-shadow:none}
+.btn.dark{background:var(--k);color:var(--y)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.divider{height:2px;background:var(--line);margin:22px 0 4px;border-radius:2px}
+
+.intro-list{list-style:none;margin:6px 0 4px}
+.intro-list li{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.intro-list li:last-child{border-bottom:0}
+.intro-list b.n{flex:none;font-family:var(--han);font-weight:400;background:var(--k);color:var(--y);width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-size:13px;margin-top:2px}
+
+.book{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center;margin-top:8px}
+@media(max-width:420px){.book{grid-template-columns:1fr}.book img{max-width:210px;margin:0 auto}}
+.book img{width:100%;height:auto;border:2px solid var(--k);border-radius:8px;box-shadow:4px 4px 0 var(--k);display:block}
+.book h3{font-family:var(--han);font-weight:400;font-size:21px;line-height:1.3}
+.book p{font-size:14px;color:#3b3517;margin-top:6px}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.price div{border:2px solid var(--k);border-radius:14px;padding:12px;text-align:center;background:#fff}
+.price div small{display:block;font-size:12.5px;color:var(--muted)}
+.price div b{font-family:var(--han);font-weight:400;font-size:26px}
+.price div.hl{background:var(--y)}.price div.hl small{color:#4a3f10}
+.notes{margin-top:16px;display:grid;gap:10px}
+.note{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px}
+.note b{font-weight:900}
+.note.green{border-color:var(--green);background:#eaf6ef}
+.note.warn{border-color:var(--red);background:#fff1ee}
+
+.acct{background:#fff;border:2px solid var(--k);border-radius:16px;padding:6px 14px;margin-top:14px}
+.acct .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.acct .row:last-child{border-bottom:0}
+.acct .row>span:first-child{color:var(--muted);flex:none;font-size:13.5px}
+.acct .row .v{font-weight:700;text-align:right;word-break:break-all}
+.acct .row .big{font-family:var(--han);font-weight:400;font-size:22px}
+.cp{border:2px solid var(--k);background:var(--y);border-radius:8px;font-size:12.5px;font-weight:700;padding:4px 10px;margin-left:8px;flex:none}
+.done-t{font-family:var(--han);font-weight:400;font-size:28px;line-height:1.25;text-align:center}
+.done-m{text-align:center;margin-top:8px;font-size:15.5px}
+.recap{margin-top:16px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 14px}
+.recap div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.recap div:last-child{border-bottom:0}.recap span:first-child{color:var(--muted);flex:none}.recap span:last-child{text-align:right;font-weight:700}
+.closed{background:#fff1ee;border:2px solid var(--red);color:var(--red);border-radius:14px;padding:16px;text-align:center;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 16px 40px}
+footer b{font-family:var(--han);font-weight:400;color:var(--k);letter-spacing:.06em;font-size:14px;display:block;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><b>MATHY YURI</b><span id="stepTxt">복소수 무료특강</span></div></div>
+<div class="bar"><i id="barI"></i></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eb">MATHY YURI · 분당미래탐구</div>
+    <h1>복소수,<br>이제는 <em>자신있다</em></h1>
+    <p class="sub">25·26년 분당지역 기출 복소수 140제 무료특강</p>
+    <div class="pills"><span class="pill">12/20 (일)</span><span class="pill">저녁 7시 · 2시간</span><span class="pill">분당미래탐구</span></div>
+  </div>
+</header>
+
+<main class="wrap" style="padding-bottom:10px">
+  <section class="card" id="card">
+
+    <div class="closed" id="closedBox" hidden>신청이 마감됐어요. 문의가 있으시면 학원(<a href="tel:0317111222" style="color:var(--red)">031-711-1222</a>)으로 전화 주세요.</div>
+
+    <!-- 0 소개 -->
+    <div class="step" data-id="intro">
+      <div class="no">WELCOME</div>
+      <h2>특강 신청, 1분이면 돼요</h2>
+      <p class="desc">몇 가지만 눌러서 알려 주시면, 아이에게 맞춰 특강을 준비해요.</p>
+      <ul class="intro-list">
+        <li><b class="n">1</b><span><b>우리 아이 알려 주기</b> — 이름·학년·희망 고등학교·선행 진도</span></li>
+        <li><b class="n">2</b><span><b>지금 수학 수준 체크</b> — 부모님이 보시는 수준, 공통수학1 예상 등급</span></li>
+        <li><b class="n">3</b><span><b>교재 안내와 입금</b> — 특강은 무료, 교재비 10,000원은 계좌이체로 미리 입금</span></li>
+      </ul>
+      <div class="btns one"><button class="btn" id="startBtn" type="button">시작하기</button></div>
+    </div>
+
+    <!-- 1 아이 정보 -->
+    <div class="step" data-id="info" hidden>
+      <div class="no">STEP 1</div>
+      <h2>우리 아이를 알려 주세요</h2>
+      <div class="field"><label class="lbl" for="nm">학생 이름</label><input type="text" id="nm" autocomplete="off" maxlength="40" placeholder="이름"></div>
+      <div class="field"><label class="lbl">현재 학년</label>
+        <div class="chips" id="gradeChips">
+          <label class="chip"><input type="radio" name="grade" value="중1"><span>중1</span></label>
+          <label class="chip"><input type="radio" name="grade" value="중2"><span>중2</span></label>
+          <label class="chip"><input type="radio" name="grade" value="중3(예비고1)"><span>중3 (예비고1)</span></label>
+          <label class="chip"><input type="radio" name="grade" value="고1"><span>고1</span></label>
+          <label class="chip"><input type="radio" name="grade" value="그 외"><span>그 외</span></label>
+        </div>
+      </div>
+      <div class="field"><label class="lbl" for="pn">학부모님 이름</label><input type="text" id="pn" autocomplete="off" maxlength="40" placeholder="학부모님 성함"></div>
+      <div class="field"><label class="lbl" for="p4">학부모님 전화번호 뒤 4자리</label><input type="tel" id="p4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 1234"></div>
+    </div>
+
+    <!-- 2 학교·선행 -->
+    <div class="step" data-id="school" hidden>
+      <div class="no">STEP 2</div>
+      <h2>희망 학교와 선행 진도</h2>
+      <div class="field"><label class="lbl" for="hope">희망하는 고등학교</label>
+        <input type="text" id="hope" maxlength="40" list="hopeList" autocomplete="off" placeholder="예: 서현고 (여러 곳이면 쉼표로 구분)">
+        <datalist id="hopeList"><option value="낙생고"><option value="늘푸른고"><option value="돌마고"><option value="보평고"><option value="분당고"><option value="분당대진고"><option value="불곡고"><option value="서현고"><option value="송림고"><option value="수내고"><option value="야탑고"><option value="영덕여고"><option value="운중고"><option value="이매고"><option value="태원고"><option value="판교고"><option value="한솔고"><option value="외대부고"><option value="북일고"><option value="김천고"><option value="외고"><option value="중앙과학고"><option value="동탄국제고"></datalist>
+        <div class="chips" style="margin-top:10px"><label class="chip none"><input type="checkbox" id="hopeNone"><span>아직 정하지 못했어요</span></label></div>
+      </div>
+      <div class="field"><label class="lbl">현재 선행 진도 <small>끝낸 과목의 '기본', '응용'을 눌러 주세요 (둘 다 했으면 둘 다)</small></label>
+        <div class="prog" id="prog"></div>
+        <div class="chips" style="margin-top:10px"><label class="chip none"><input type="checkbox" id="progNone"><span>아직 선행 전이에요</span></label></div>
+      </div>
+    </div>
+
+    <!-- 3 수준·등급 -->
+    <div class="step" data-id="level" hidden>
+      <div class="no">STEP 3</div>
+      <h2>지금 수학, 어느 정도라고 보세요?</h2>
+      <p class="desc">정답은 없어요. 부모님이 느끼시는 대로 눌러 주세요.</p>
+      <div class="opts" id="levelOpts">
+        <label class="opt"><input type="radio" name="level" value="최상위"><span class="box"><span class="t">최상위</span><span class="s">심화·경시 문제도 곧잘 풀어요</span></span></label>
+        <label class="opt"><input type="radio" name="level" value="상위권"><span class="box"><span class="t">상위권</span><span class="s">학교 시험은 심화까지 잘 해요</span></span></label>
+        <label class="opt"><input type="radio" name="level" value="중상"><span class="box"><span class="t">중상</span><span class="s">기본은 탄탄한데 심화는 아직이에요</span></span></label>
+        <label class="opt"><input type="radio" name="level" value="중간"><span class="box"><span class="t">중간</span><span class="s">기본 문제는 푸는 정도예요</span></span></label>
+        <label class="opt"><input type="radio" name="level" value="보강 필요"><span class="box"><span class="t">보강 필요</span><span class="s">기초부터 다시 다지는 중이에요</span></span></label>
+      </div>
+      <div class="divider"></div>
+      <div class="field"><label class="lbl">고1 <b>공통수학1</b> 내신, 예상 등급은요?</label>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="eg" value="1등급"><span>1등급</span></label>
+          <label class="chip"><input type="radio" name="eg" value="2등급"><span>2등급</span></label>
+          <label class="chip"><input type="radio" name="eg" value="3등급"><span>3등급</span></label>
+          <label class="chip"><input type="radio" name="eg" value="4등급"><span>4등급</span></label>
+          <label class="chip"><input type="radio" name="eg" value="5등급"><span>5등급</span></label>
+          <label class="chip none"><input type="radio" name="eg" value="잘 모르겠어요"><span>잘 모르겠어요</span></label>
+        </div>
+        <p class="hint">고교 내신은 5등급제예요. (1등급 = 상위 10%)</p>
+      </div>
+    </div>
+
+    <!-- 4 참석 -->
+    <div class="step" data-id="attend" hidden>
+      <div class="no">STEP 4</div>
+      <h2>12월 20일(일) 저녁 7시, 참석하실 수 있나요?</h2>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="att" value="참석"><span class="box"><span class="t">참석할게요</span><span class="s">특강은 무료, 교재를 받아요</span></span></label>
+        <label class="opt"><input type="radio" name="att" value="교재만"><span class="box"><span class="t">참석은 어렵지만 교재는 받고 싶어요</span><span class="s">데스크에 잘 맡겨 둘게요</span></span></label>
+        <label class="opt"><input type="radio" name="att" value="불참"><span class="box"><span class="t">이번엔 어려워요</span><span class="s">알려 주셔서 감사해요</span></span></label>
+      </div>
+      <div class="field"><label class="lbl" for="note">특강에서 특히 알고 싶은 게 있으세요? <small>(선택)</small></label>
+        <textarea id="note" maxlength="400" placeholder="예: 허근이 나오는 문제가 항상 어려워해요"></textarea></div>
+    </div>
+
+    <!-- 5 교재 안내 -->
+    <div class="step" data-id="book" hidden>
+      <div class="no">STEP 5</div>
+      <h2>교재를 소개할게요</h2>
+      <div class="book">
+        <img src="cx_cover.jpg" alt="복소수 기출 140제 교재 표지" width="680" height="961">
+        <div><h3>복소수 기출 140제</h3>
+          <p>25·26년 분당 17개교 시험에서 뽑은 복소수 <b>140문항</b>.<br>유형별 이론 정리와 빠른 정답이 들어 있어요.</p></div>
+      </div>
+      <div class="price">
+        <div><small>특강 수강료</small><b>무료</b></div>
+        <div class="hl"><small>교재비</small><b>10,000원</b></div>
+      </div>
+      <div class="notes">
+        <div class="note green"><b>특강은 무료</b>예요. 다만 수업에 쓰는 교재(자료집)는 <b>교재비 10,000원</b>이 있어요.</div>
+        <div class="note"><b>교재만 구입하셔도 괜찮아요.</b> 부득이하게 특강에 참석하지 못하시면, 교재를 데스크에 잘 맡겨 둘게요.</div>
+        <div class="note warn"><b>걱정 마세요.</b> 교재비를 입금하셨다가 오지 못하시게 되면 <b>전액 환불</b>해 드려요.</div>
+      </div>
+    </div>
+
+    <!-- 6 결제 -->
+    <div class="step" data-id="pay" hidden>
+      <div class="no">STEP 6</div>
+      <h2>교재비 입금 안내</h2>
+      <div class="note" style="margin-top:6px"><b>아직은 카드 결제가 안 돼서, 계좌이체로 부탁드려요.</b><br>아래 입금자명을 적고 신청을 완료하시면 입금 계좌를 보여 드려요.</div>
+      <div class="recap" id="paySum"></div>
+      <div class="field"><label class="lbl" for="dep">입금하실 때 찍히는 이름 (입금자명)</label>
+        <input type="text" id="dep" maxlength="20" autocomplete="off" placeholder="예: 홍길동">
+        <p class="hint">부모님 이름으로 입금하시면 그 이름을 적어 주세요. 이름이 맞아야 확인이 빨라요.</p></div>
+    </div>
+
+    <!-- 완료 -->
+    <div class="step" data-id="done" hidden>
+      <div class="done-t" id="doneT"></div>
+      <p class="done-m" id="doneM"></p>
+      <div id="acctBox"></div>
+      <div class="recap" id="doneSum"></div>
+      <div class="notes" id="doneNotes"></div>
+      <div class="btns one"><button class="btn ghost" id="againBtn" type="button">내용 다시 바꿔서 제출하기</button></div>
+    </div>
+
+    <div class="err" id="err" hidden></div>
+    <div class="btns" id="nav" hidden>
+      <button class="btn ghost" id="backBtn" type="button">이전</button>
+      <button class="btn" id="nextBtn" type="button">다음</button>
+    </div>
+  </section>
+</main>
+
+<footer><b>MATHY YURI</b>분당미래탐구 · 문의 <a href="tel:0317111222" style="color:inherit">031-711-1222</a></footer>
+
+<script>
+const SUPABASE_URL = "https://eqllmvfbcdtzercliicy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV";
+const CLOSE_AT = Date.UTC(2026, 11, 20, 10, 0, 0);     // 12월 20일 오후 7시(한국 시간) = 10:00 UTC
+const PRICE = 10000;
+const isClosed = () => Date.now() >= CLOSE_AT;
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const won = n => Number(n).toLocaleString('ko-KR') + '원';
+
+/* ---------- 선행진도 칸 ---------- */
+const COURSES = [['공수1','공통수학1'],['공수2','공통수학2'],['대수','대수'],['미적1','미적분 Ⅰ'],['기하','기하'],['확통','확률과 통계'],['미적2','미적분 Ⅱ']];
+$('#prog').innerHTML = COURSES.map(([k,full]) =>
+  `<div class="pr"><div class="nm"><b>${k}</b><small>${full}</small></div>
+     <div class="chips"><label class="chip"><input type="checkbox" data-c="${k}" value="기본"><span>기본</span></label>
+     <label class="chip"><input type="checkbox" data-c="${k}" value="응용"><span>응용</span></label></div></div>`).join('');
+$$('#prog input').forEach(x => x.addEventListener('change', () => { if(x.checked) $('#progNone').checked = false; }));
+$('#progNone').addEventListener('change', e => { if(e.target.checked) $$('#prog input').forEach(x => x.checked = false); });
+function getPrior(){
+  if($('#progNone').checked) return '아직 선행 전';
+  return COURSES.map(([k]) => {
+    const lv = $$('#prog input[data-c="'+k+'"]:checked').map(x => x.value);
+    return lv.length ? k + ' ' + lv.join('·') : '';
+  }).filter(Boolean).join(', ');
+}
+$('#hopeNone').addEventListener('change', e => { if(e.target.checked) $('#hope').value = ''; });
+$('#hope').addEventListener('input', () => { if($('#hope').value.trim()) $('#hopeNone').checked = false; });
+
+/* ---------- 화면 넘김 ---------- */
+let seq = ['info','school','level','attend'];     // 참석 선택에 따라 book·pay 가 이어져요
+let cur = 'intro', data = null;
+const radio = n => { const x = $('input[name="'+n+'"]:checked'); return x ? x.value : ''; };
+const needBook = () => radio('att') === '참석' || radio('att') === '교재만';
+function buildSeq(){ seq = ['info','school','level','attend'].concat(needBook() ? ['book','pay'] : []); }
+function go(id){
+  cur = id;
+  $$('.step').forEach(s => s.hidden = (s.dataset.id !== id));
+  const st = $('.step[data-id="'+id+'"]'); st.style.animation = 'none'; void st.offsetWidth; st.style.animation = '';
+  const i = seq.indexOf(id);
+  $('#nav').hidden = (i < 0);
+  $('#err').hidden = true;
+  if(i >= 0){
+    $('#barI').style.width = ((i + 1) / seq.length * 100) + '%';
+    $('#stepTxt').textContent = (i + 1) + ' / ' + seq.length;
+    const last = (i === seq.length - 1);
+    $('#nextBtn').textContent = last ? (id === 'pay' ? '신청 완료하기' : '제출하기') : '다음';
+    $('#backBtn').hidden = false;
+  } else { $('#barI').style.width = id === 'done' ? '100%' : '0'; $('#stepTxt').textContent = id === 'done' ? '완료' : '복소수 무료특강'; }
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+function fail(msg, el){ const e = $('#err'); e.textContent = msg; e.hidden = false; (el || e).scrollIntoView({behavior:'smooth', block:'center'}); return false; }
+function validate(id){
+  if(id === 'info'){
+    if(!$('#nm').value.trim()) return fail('학생 이름을 적어 주세요.', $('#nm'));
+    if(!radio('grade')) return fail('현재 학년을 골라 주세요.', $('#gradeChips'));
+    if(!$('#pn').value.trim()) return fail('학부모님 이름을 적어 주세요.', $('#pn'));
+    if(!/^[0-9]{4}$/.test($('#p4').value.trim())) return fail('전화번호 뒤 4자리(숫자)를 적어 주세요.', $('#p4'));
+  }
+  if(id === 'school'){
+    if(!$('#hope').value.trim() && !$('#hopeNone').checked) return fail('희망 고등학교를 적어 주세요. 아직 정하지 못하셨다면 "아직 정하지 못했어요"를 눌러 주세요.', $('#hope'));
+    if(!getPrior()) return fail('선행 진도를 눌러 주세요. 아직 시작 전이면 "아직 선행 전이에요"를 눌러 주세요.', $('#prog'));
+  }
+  if(id === 'level'){
+    if(!radio('level')) return fail('현재 수학 수준을 골라 주세요.', $('#levelOpts'));
+    if(!radio('eg')) return fail('공통수학1 예상 등급을 골라 주세요. 잘 모르시면 "잘 모르겠어요"를 눌러 주세요.', $('#levelOpts'));
+  }
+  if(id === 'attend'){
+    if(!radio('att')) return fail('참석 여부를 골라 주세요.', $('input[name="att"]'));
+  }
+  if(id === 'pay'){
+    if(!$('#dep').value.trim()) return fail('입금하실 때 찍히는 이름(입금자명)을 적어 주세요.', $('#dep'));
+  }
+  return true;
+}
+function paySummary(){
+  const att = radio('att');
+  $('#paySum').innerHTML =
+    '<div><span>학생</span><span>' + esc($('#nm').value.trim()) + '</span></div>' +
+    '<div><span>참석</span><span>' + (att === '참석' ? '참석 + 교재' : '교재만 (데스크에 맡겨 둘게요)') + '</span></div>' +
+    '<div><span>입금할 금액</span><span>' + won(PRICE) + '</span></div>';
+  if(!$('#dep').value) $('#dep').value = $('#pn').value.trim();
+}
+$('#startBtn').addEventListener('click', () => { if(isClosed()){ closeUi(); return; } buildSeq(); go('info'); });
+$('#backBtn').addEventListener('click', () => { const i = seq.indexOf(cur); if(i <= 0) go('intro'); else go(seq[i-1]); });
+$('#nextBtn').addEventListener('click', async () => {
+  if(isClosed()){ closeUi(); return; }
+  if(!validate(cur)) return;
+  buildSeq();
+  const i = seq.indexOf(cur);
+  if(i < seq.length - 1){ const nx = seq[i+1]; if(nx === 'pay') paySummary(); go(nx); return; }
+  await submit();
+});
+$$('input[name="att"]').forEach(r => r.addEventListener('change', () => { buildSeq(); if(cur === 'attend'){ const i = seq.indexOf('attend'); $('#nextBtn').textContent = (i === seq.length - 1) ? '제출하기' : '다음'; $('#barI').style.width = ((i+1)/seq.length*100)+'%'; $('#stepTxt').textContent = (i+1)+' / '+seq.length; } }));
+function closeUi(){ $('#closedBox').hidden = false; $$('.step').forEach(s => s.hidden = true); $('#nav').hidden = true; $('#err').hidden = true; }
+
+/* ---------- 서버 ---------- */
+const H = {'apikey':SUPABASE_KEY, 'Content-Type':'application/json'};
+async function sendRow(row){
+  const r = await fetch(SUPABASE_URL + '/rest/v1/cx_lecture_signup', {method:'POST', headers:{...H, 'Prefer':'return=minimal'}, body: JSON.stringify(row)});
+  if(!r.ok){ const e = new Error('send ' + r.status); e.status = r.status; throw e; }
+}
+async function payInfo(){
+  try{
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/cx_pay_info', {method:'POST', headers:H, body:'{}'});
+    if(!r.ok) return null; return await r.json();
+  }catch(_){ return null; }
+}
+async function submit(){
+  const att = radio('att'), buy = (att === '참석' || att === '교재만');
+  const row = {
+    student_name: $('#nm').value.trim(), grade: radio('grade'), parent_name: $('#pn').value.trim(), phone4: $('#p4').value.trim(),
+    hope_school: $('#hope').value.trim() || '아직 미정', prior: getPrior(), level: radio('level'), expect_grade: radio('eg'),
+    attend: att, buy_book: buy, amount: buy ? PRICE : 0, depositor: buy ? $('#dep').value.trim() : null, note: $('#note').value.trim() || null
+  };
+  const b = $('#nextBtn'); b.disabled = true; const old = b.textContent; b.textContent = '보내는 중…';
+  try{
+    await sendRow(row);
+    try{ localStorage.setItem('cx_who', JSON.stringify({name:row.student_name, parent:row.parent_name, p4:row.phone4, grade:row.grade})); }catch(_){}
+    await showDone(row);
+  }catch(e){
+    if(e.status === 401 || e.status === 403) closeUi();
+    else fail('전송에 실패했어요. 잠시 후 다시 시도해 주시거나 학원(031-711-1222)으로 알려 주세요.');
+  }finally{ b.disabled = false; b.textContent = old; }
+}
+async function showDone(row){
+  const buy = row.buy_book;
+  seq = []; go('done'); $('#nav').hidden = true;
+  if(!buy){
+    $('#doneT').textContent = '알려 주셔서 감사해요';
+    $('#doneM').innerHTML = '다음에는 꼭 함께해요.<br>복소수 특강 자료가 궁금하시면 편하게 연락 주세요.';
+    $('#acctBox').innerHTML = ''; $('#doneNotes').innerHTML = '';
+  } else {
+    $('#doneT').innerHTML = row.attend === '참석' ? '신청이 완료됐어요!<br>특강 때 뵙겠습니다' : '신청이 완료됐어요!<br>교재는 데스크에 맡겨 둘게요';
+    $('#doneM').innerHTML = '아래 계좌로 교재비 <b>' + won(PRICE) + '</b>을 입금해 주세요.';
+    $('#acctBox').innerHTML = '<div class="acct"><div class="row"><span>계좌 확인 중…</span></div></div>';
+    const p = await payInfo();
+    if(p && p.acct){
+      $('#acctBox').innerHTML = '<div class="acct">' +
+        '<div class="row"><span>은행</span><span class="v">' + esc(p.bank || '-') + '</span></div>' +
+        '<div class="row"><span>계좌번호</span><span class="v big">' + esc(p.acct) + '</span><button class="cp" type="button" data-cp="' + esc(p.acct) + '">복사</button></div>' +
+        '<div class="row"><span>예금주</span><span class="v">' + esc(p.holder || '-') + '</span></div>' +
+        '<div class="row"><span>입금 금액</span><span class="v big">' + won(PRICE) + '</span><button class="cp" type="button" data-cp="' + PRICE + '">복사</button></div>' +
+        '<div class="row"><span>입금자명</span><span class="v">' + esc(row.depositor) + '</span></div></div>';
+    } else {
+      $('#acctBox').innerHTML = '<div class="note warn" style="margin-top:14px">입금 계좌는 곧 문자로 따로 알려 드릴게요. 신청은 이미 접수됐어요.</div>';
+    }
+    $('#doneNotes').innerHTML =
+      '<div class="note">· 금액을 정확히, 위에 적은 <b>입금자명</b>으로 보내 주세요.<br>· 계좌가 바뀌었다는 문자를 받으시면 먼저 학원으로 확인해 주세요.</div>' +
+      '<div class="note warn">입금 후 오지 못하게 되셔도 <b>전액 환불</b>해 드리니 걱정하지 마세요.</div>';
+  }
+  $('#doneSum').innerHTML =
+    '<div><span>학생</span><span>' + esc(row.student_name) + ' (' + esc(row.grade) + ')</span></div>' +
+    '<div><span>학부모</span><span>' + esc(row.parent_name) + '</span></div>' +
+    '<div><span>참석</span><span>' + (row.attend === '참석' ? '참석' : row.attend === '교재만' ? '교재만 구입' : '이번엔 어려워요') + '</span></div>' +
+    '<div><span>희망 고등학교</span><span>' + esc(row.hope_school) + '</span></div>' +
+    '<div><span>선행 진도</span><span>' + esc(row.prior) + '</span></div>' +
+    '<div><span>현재 수준</span><span>' + esc(row.level) + '</span></div>' +
+    '<div><span>공통수학1 예상</span><span>' + esc(row.expect_grade) + '</span></div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cp]'); if(!b) return;
+  try{ await navigator.clipboard.writeText(b.dataset.cp); b.textContent = '복사됨'; }
+  catch(_){ const t = document.createElement('textarea'); t.value = b.dataset.cp; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); b.textContent = '복사됨'; }catch(__){ b.textContent = '직접 선택'; } t.remove(); }
+  setTimeout(() => b.textContent = '복사', 1500);
+});
+$('#againBtn').addEventListener('click', () => { if(isClosed()){ closeUi(); return; } buildSeq(); go('info'); });
+
+/* 같은 폰이면 지난번 입력한 이름·번호를 채워 둬요 */
+try{ const w = JSON.parse(localStorage.getItem('cx_who') || 'null'); if(w){ $('#nm').value = w.name || ''; $('#pn').value = w.parent || ''; $('#p4').value = w.p4 || ''; if(w.grade){ const g = $('input[name="grade"][value="'+w.grade+'"]'); if(g) g.checked = true; } } }catch(_){}
+if(isClosed()) closeUi(); else go('intro');
+</script>
+</body>
+</html>

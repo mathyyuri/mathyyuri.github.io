@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>복소수 특강 관리자 | MATHY YURI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffc914;--k:#111;--cream:#fff9e6;--card:#fffdf4;--line:#eadca4;--muted:#7a6d3f;--red:#d4402a;--green:#1f7a4f;--han:'Black Han Sans','Noto Sans KR',sans-serif;--sans:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--k);font-family:var(--sans);line-height:1.6;font-size:15px}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px}
+[hidden]{display:none!important}
+button{font-family:var(--sans);cursor:pointer}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--k);padding:20px}
+.lbox{background:var(--card);border-radius:18px;padding:30px 24px;width:100%;max-width:380px}
+.lbox .eb{font-weight:900;letter-spacing:.2em;font-size:11px;color:var(--muted)}
+.lbox h1{font-family:var(--han);font-weight:400;font-size:24px;margin:6px 0 18px}
+input[type=text],input[type=email],input[type=password],textarea,select{width:100%;font-family:var(--sans);font-size:16px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{border-color:var(--k)}
+.lbox input{margin-bottom:10px}
+.btn{border:2px solid var(--k);background:var(--k);color:var(--y);border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px}
+.btn.full{width:100%;padding:12px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--k)}
+.btn.y{background:var(--y);color:var(--k)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.msg{color:var(--red);font-size:13.5px;margin-top:10px}
+.top{background:var(--k);color:var(--y);padding:14px 0;position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top h1{font-family:var(--han);font-weight:400;font-size:18px}
+.top h1 small{display:block;font-family:var(--sans);font-weight:700;letter-spacing:.2em;font-size:10px;color:#e9dfae}
+.top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.top .btn{border-color:var(--y)}.top .btn.ghost{color:var(--y)}.top .btn.y{color:var(--k)}
+.sec-title{font-family:var(--han);font-weight:400;color:var(--red);font-size:16px;margin:26px 0 8px}
+.sec-title small{color:var(--muted);font-family:var(--sans);font-size:12px;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat .n{font-family:var(--han);font-size:28px;line-height:1.15}
+.stat .n small{font-size:13px;font-family:var(--sans);font-weight:500;color:var(--muted);margin-left:3px}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.stat.hl{background:var(--k);color:var(--y);border-color:var(--k)}.stat.hl .l,.stat.hl .n small{color:#e9dfae}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.hintp{font-size:13px;color:var(--muted);margin-bottom:10px}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tally{list-style:none}.tally li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}.tally li:last-child{border-bottom:0}.tally b{font-family:var(--han);font-weight:400;font-size:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+table.t{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:10px;overflow:hidden}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.t th{background:#fff1b8;font-weight:700;white-space:nowrap}
+table.t td.c{text-align:center}table.t td.num{text-align:center;font-family:var(--han);width:46px}
+.badge{font-size:12px;border-radius:999px;padding:2px 9px;font-weight:700;background:#eee}
+.badge.ok{background:#cfeedd;color:#0c4a2a}.badge.wait{background:#ffe9a8;color:#6b4b00}.badge.no{background:#f4cdd5;color:#6b2536}
+.ptab{border-collapse:collapse;font-size:12.5px}.ptab th,.ptab td{border:1px solid var(--line);padding:2px 5px;text-align:center;min-width:30px;white-space:nowrap}.ptab th{background:#fff;color:var(--muted)}.ptab td.on{background:var(--y);font-weight:800}.ptab td.off{color:#d6cfae}
+.ptab-none{display:inline-block;background:#ddd;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700}
+.cmp-g{margin-top:14px;font-size:14px;line-height:1.8}.cmp-g b{display:block}.cmp-g .ln{padding:3px 0;border-bottom:1px dashed var(--line)}
+.cmp-g.miss b{color:var(--red)}.cmp-g.chk b{color:#a06a00}.cmp-g.ok b{color:var(--green)}
+textarea.roster{min-height:120px;font-size:14px;line-height:1.5}
+.setf{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.setf label{font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+.raw{font-size:13px}.raw .rw{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}.raw .rw.old{opacity:.55}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--k);color:var(--y);padding:11px 18px;border-radius:999px;font-size:14px;z-index:50}
+.print-title{display:none}
+footer{height:50px}
+@media print{
+  body{background:#fff;font-size:12pt}
+  #login,.top,.noprint,.sec{display:none!important}
+  body[data-print="list"] #secListBox{display:block!important}
+  .print-title{display:block;font-family:var(--han);font-size:18pt;margin:0 0 8px}
+  .panel{border:0;padding:0;background:#fff}
+  table.t th,table.t td{padding:6px 8px;font-size:12pt}
+  @page{size:A4;margin:12mm}
+}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="lbox" id="lform">
+    <div class="eb">MATHY YURI · ADMIN</div>
+    <h1>복소수 특강 관리자</h1>
+    <input type="email" id="email" placeholder="이메일" autocomplete="username" required>
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" required>
+    <button class="btn full" type="submit">로그인</button>
+    <p class="msg" id="lmsg" hidden></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top"><div class="wrap">
+    <h1><small>MATHY YURI · ADMIN</small>복소수 무료특강 · 12/20(일) 저녁 7시</h1>
+    <div class="acts">
+      <button class="btn y sm" id="refresh">새로고침</button>
+      <button class="btn ghost sm" id="csv">엑셀(CSV) 받기</button>
+      <button class="btn ghost sm" id="logout">로그아웃</button>
+    </div>
+  </div></header>
+
+  <main class="wrap">
+    <div class="sec-title sec">한눈에 보기</div>
+    <div class="grid sec" id="stats"></div>
+
+    <div class="sec-title sec">입금 확인 <small>(교재비 10,000원 · 은행 앱에서 입금을 직접 확인한 뒤에만 눌러 주세요)</small></div>
+    <div class="panel sec"><div id="payTbl" style="overflow-x:auto"></div></div>
+
+    <div class="sec-title sec">아직 응답 안 한 분 찾기 <small>(문자 보낸 명단을 붙여넣고 비교)</small></div>
+    <div class="panel sec noprint">
+      <p class="hintp">문자를 보낸 <b>학생 이름과 전화번호</b>가 한 줄에 한 가정씩 들어 있으면 돼요. 이 브라우저에만 저장돼요.</p>
+      <textarea class="roster" id="roster" placeholder="예)&#10;김가나 / 홍길동 / 010-1234-5678"></textarea>
+      <div class="acts2"><button class="btn y sm" id="cmpBtn">비교하기</button><button class="btn ghost sm" id="copyMiss" hidden>미응답 줄 복사</button></div>
+      <div id="cmpOut"></div>
+    </div>
+
+    <div class="sec-title sec">답해 주신 것 <small>(참석·교재만 신청한 분 기준)</small></div>
+    <div class="three sec">
+      <div class="panel"><ul class="tally" id="levelTally"></ul></div>
+      <div class="panel"><ul class="tally" id="egTally"></ul></div>
+      <div class="panel"><ul class="tally" id="gradeTally"></ul></div>
+      <div class="panel"><ul class="tally" id="progTally"></ul></div>
+      <div class="panel"><ul class="tally" id="hopeTally"></ul></div>
+    </div>
+    <div class="panel sec" style="margin-top:10px"><div id="infoTbl" style="overflow-x:auto"></div></div>
+
+    <div class="sec-title sec" id="secList">참석 명단 · 교재 준비 <small>(가나다순)</small></div>
+    <div class="sec" id="secListBox"><div class="print-title">복소수 무료특강 · 12/20(일) 저녁 7시</div>
+      <div class="panel"><div id="listTbl"></div>
+        <div class="acts2 noprint"><button class="btn ghost sm" id="printList">명단 인쇄</button></div></div></div>
+
+    <div class="sec-title sec">입금 계좌 설정 <small>(학부모가 신청을 마친 뒤에만 보여요 · 사이트 코드에는 저장되지 않아요)</small></div>
+    <div class="panel sec noprint">
+      <div class="setf">
+        <div><label for="sBank">은행</label><input type="text" id="sBank" maxlength="20" placeholder="예: 국민은행"></div>
+        <div><label for="sAcct">계좌번호</label><input type="text" id="sAcct" maxlength="31" placeholder="숫자와 - 만"></div>
+        <div><label for="sHolder">예금주</label><input type="text" id="sHolder" maxlength="20" placeholder="예금주 이름"></div>
+      </div>
+      <div class="acts2"><button class="btn y sm" id="saveAcct">계좌 저장</button><span id="acctState" style="font-size:13px;color:var(--muted);align-self:center"></span></div>
+    </div>
+
+    <div class="sec-title sec">접수 기록 전체 <small>(같은 분이 다시 낸 것도 보여요 · 맨 위가 최신)</small></div>
+    <div class="panel sec raw" id="raw"></div>
+  </main>
+  <footer></footer>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const SUPABASE_URL = "https://eqllmvfbcdtzercliicy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV";
+const TABLE = "cx_lecture_signup";
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').replace(/\s/g,'').toLowerCase();
+const ko = (a,b) => String(a).localeCompare(String(b), 'ko');
+const won = n => Number(n||0).toLocaleString('ko-KR') + '원';
+let token = null, all = [], people = [];
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2400); }
+function hdr(withToken){ const h = {'apikey':SUPABASE_KEY,'Content-Type':'application/json'}; if(withToken) h.Authorization = 'Bearer ' + withToken; return h; }
+
+/* ---------- 로그인 (스커담 관리자와 같은 계정·같은 로그인 유지) ---------- */
+$('#lform').addEventListener('submit', async e => {
+  e.preventDefault(); const msg = $('#lmsg'); msg.hidden = true;
+  try{
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {method:'POST', headers:hdr(null), body:JSON.stringify({email:$('#email').value.trim(), password:$('#pw').value})});
+    if(!r.ok) throw new Error('login');
+    token = (await r.json()).access_token;
+    try{ sessionStorage.setItem('skdam_t', token); }catch(_){}
+    $('#pw').value = ''; enter();
+  }catch(err){ msg.textContent = '로그인에 실패했어요. 이메일과 비밀번호를 확인해 주세요.'; msg.hidden = false; }
+});
+function enter(){ $('#login').hidden = true; $('#app').hidden = false; load(); loadAcct(); }
+function logout(){ token = null; try{ sessionStorage.removeItem('skdam_t'); }catch(_){} $('#app').hidden = true; $('#login').hidden = false; }
+$('#logout').addEventListener('click', logout);
+function expired(){ logout(); $('#lmsg').textContent='로그인이 만료됐어요. 다시 로그인해 주세요.'; $('#lmsg').hidden=false; }
+
+/* ---------- 데이터 ---------- */
+async function load(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=*&order=created_at.desc`, {headers:hdr(token)});
+    if(r.status === 401 || r.status === 403){ expired(); return; }
+    if(r.status === 404){ toast('서버 표가 아직 없어요. cxlecture_setup.sql 을 Run 해 주세요'); all = []; }
+    else if(!r.ok) throw new Error(r.status);
+    else all = await r.json();
+    /* 같은 분(학생+학부모+뒤4자리)의 기록을 묶어요. 최신 기록이 기준, 입금 확인은 하나라도 되어 있으면 확인으로 봐요 */
+    const m = new Map();
+    all.forEach(x => { const k = norm(x.student_name)+'|'+norm(x.parent_name)+'|'+x.phone4; x._latest = !m.has(k); if(!m.has(k)) m.set(k, {key:k, latest:x, rows:[]}); m.get(k).rows.push(x); });
+    people = [...m.values()].map(g => ({...g.latest, _rows:g.rows, _paid:g.rows.some(r => r.paid), _paidAt:(g.rows.find(r => r.paid)||{}).paid_at}));
+    render();
+  }catch(err){ toast('불러오지 못했어요. 잠시 후 새로고침해 주세요.'); }
+}
+
+/* ---------- 선행진도 표 ---------- */
+const PROG_COURSES = ['공수1','공수2','대수','미적1','기하','확통','미적2'];
+function progTable(prior){
+  if(!prior) return '-';
+  if(prior === '아직 선행 전') return '<span class="ptab-none">아직 선행 전</span>';
+  const m = {}; prior.split(', ').forEach(p => { const sp = p.split(' '); m[sp[0]] = (sp[1] || '').split('·'); });
+  const cell = (k, l) => (m[k] || []).includes(l) ? '<td class="on">●</td>' : '<td class="off">-</td>';
+  return '<table class="ptab"><tr><th></th>' + PROG_COURSES.map(k => `<th>${k}</th>`).join('') + '</tr>' +
+    ['기본','응용'].map(l => `<tr><th>${l}</th>${PROG_COURSES.map(k => cell(k, l)).join('')}</tr>`).join('') + '</table>';
+}
+const fmt = iso => iso ? new Date(iso).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+function tally(list, order){ const m = new Map(); list.forEach(x => { if(x) m.set(x, (m.get(x)||0)+1); }); const e = [...m.entries()]; return order ? e.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])) : e.sort((a,b)=>b[1]-a[1]||ko(a[0],b[0])); }
+const li = (title, entries) => `<li style="color:var(--muted)"><span>${title}</span><b></b></li>` + (entries.length ? entries.map(([k,v]) => `<li><span>${esc(k)}</span><b>${v}</b></li>`).join('') : '<li style="color:var(--muted)">아직 없어요</li>');
+
+/* ---------- 화면 ---------- */
+function render(){
+  const att = people.filter(p => p.attend === '참석'), bookOnly = people.filter(p => p.attend === '교재만'), no = people.filter(p => p.attend === '불참');
+  const buyers = people.filter(p => p.buy_book), paid = buyers.filter(p => p._paid);
+  $('#stats').innerHTML = `
+    <div class="stat hl"><div class="n">${people.length}<small>가정</small></div><div class="l">신청(응답)</div></div>
+    <div class="stat"><div class="n">${att.length}<small>가정</small></div><div class="l">참석</div></div>
+    <div class="stat"><div class="n">${bookOnly.length}<small>가정</small></div><div class="l">교재만</div></div>
+    <div class="stat"><div class="n">${no.length}<small>가정</small></div><div class="l">이번엔 어려움</div></div>
+    <div class="stat"><div class="n">${paid.length}<small>/ ${buyers.length}</small></div><div class="l">입금 확인</div></div>
+    <div class="stat"><div class="n">${won(paid.length * 10000).replace('원','')}<small>원</small></div><div class="l">확인된 교재비</div></div>`;
+
+  /* 입금 확인 */
+  const pl = buyers.slice().sort((a,b) => (a._paid - b._paid) || ko(a.student_name, b.student_name));
+  $('#payTbl').innerHTML = pl.length
+    ? `<table class="t"><tr><th>학생</th><th>학부모</th><th>입금자명</th><th>금액</th><th>구분</th><th>상태</th></tr>` +
+      pl.map(p => `<tr><td><b>${esc(p.student_name)}</b></td><td>${esc(p.parent_name)}</td><td>${esc(p.depositor||'-')}</td><td>${won(p.amount)}</td><td>${p.attend === '참석' ? '참석' : '교재만'}</td>` +
+        `<td>${p._paid ? '<span class="badge ok">입금 확인</span> <button class="btn ghost sm" data-pay="0" data-k="'+esc(p._rows.map(r=>r.id).join(','))+'" type="button">취소</button>'
+                      : '<span class="badge wait">입금 대기</span> <button class="btn y sm" data-pay="1" data-k="'+esc(p._rows.map(r=>r.id).join(','))+'" type="button">입금 확인</button>'}</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--muted)">아직 교재를 신청한 분이 없어요</div>';
+
+  /* 답변 모음 (불참 제외) */
+  const ans = people.filter(p => p.attend !== '불참');
+  $('#levelTally').innerHTML = li('학부모가 보는 수준', tally(ans.map(p => p.level), ['최상위','상위권','중상','중간','보강 필요']));
+  $('#egTally').innerHTML = li('공통수학1 예상 등급', tally(ans.map(p => p.expect_grade), ['1등급','2등급','3등급','4등급','5등급','잘 모르겠어요']));
+  $('#gradeTally').innerHTML = li('현재 학년', tally(ans.map(p => p.grade), ['중1','중2','중3(예비고1)','고1','그 외']));
+  const lv = (k, l) => ans.filter(p => (p.prior || '').split(', ').some(x => x.indexOf(k + ' ') === 0 && x.split(' ')[1].split('·').includes(l))).length;
+  $('#progTally').innerHTML = `<li style="color:var(--muted)"><span>선행 진도 (과목별)</span><b>기본 · 응용</b></li>` + PROG_COURSES.map(k => `<li><span>${k}</span><b>${lv(k,'기본')} · ${lv(k,'응용')}</b></li>`).join('') + `<li><span>아직 선행 전</span><b>${ans.filter(p => p.prior === '아직 선행 전').length}</b></li>`;
+  const hc = new Map(); ans.forEach(p => (p.hope_school||'').split(/[,，、/]/).map(s => s.trim()).filter(Boolean).forEach(s => hc.set(s, (hc.get(s)||0)+1)));
+  $('#hopeTally').innerHTML = li('희망 고등학교 (중복 포함)', [...hc.entries()].sort((a,b)=>b[1]-a[1]||ko(a[0],b[0])));
+  $('#infoTbl').innerHTML = ans.length
+    ? `<table class="t"><tr><th>학생</th><th>학년</th><th>선행 진도</th><th>수준·예상</th><th>희망 고교</th><th>알고 싶은 것</th></tr>` +
+      ans.slice().sort((a,b)=>ko(a.student_name,b.student_name)).map(p => `<tr><td><b>${esc(p.student_name)}</b></td><td>${esc(p.grade||'-')}</td><td>${progTable(p.prior)}</td><td>${esc(p.level||'-')}<br><span style="color:var(--muted)">${esc(p.expect_grade||'-')}</span></td><td>${esc(p.hope_school||'-')}</td><td>${esc(p.note||'')}</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--muted)">아직 응답이 없어요</div>';
+
+  /* 참석 명단 */
+  const lst = att.concat(bookOnly).sort((a,b) => ko(a.student_name, b.student_name));
+  $('#listTbl').innerHTML = (lst.length
+    ? `<div style="margin-bottom:8px;font-size:14px">인쇄해 둘 교재: <b>${buyers.length}부</b> (참석 ${att.length} + 교재만 ${bookOnly.length}) · 입금 확인 ${paid.length}부</div>` +
+      `<table class="t"><tr><th>번호</th><th>학생</th><th>학부모</th><th>구분</th><th>입금</th><th>출석</th><th>교재 전달</th></tr>` +
+      lst.map((p,i) => `<tr><td class="num">${i+1}</td><td><b>${esc(p.student_name)}</b></td><td>${esc(p.parent_name)}</td><td>${p.attend === '참석' ? '참석' : '<b>교재만</b>(데스크)'}</td><td class="c">${p._paid ? '확인' : '대기'}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('') + '</table>'
+    : '<div style="color:var(--muted)">아직 신청이 없어요</div>');
+
+  $('#raw').innerHTML = all.length
+    ? all.map(x => `<div class="rw ${x._latest?'':'old'}"><span><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) · <span class="badge ${x.attend==='불참'?'no':'ok'}">${esc(x.attend)}</span>${x._latest?'':' <span class="badge">이전</span>'} <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></span><button class="btn ghost sm" data-del="${esc(x.id)}" type="button" style="color:var(--red);border-color:var(--red)">지우기</button></div>`).join('')
+    : '<div style="color:var(--muted)">아직 접수된 게 없어요</div>';
+  compare();
+}
+
+/* ---------- 입금 확인 ---------- */
+$('#payTbl').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pay]'); if(!b) return;
+  const ids = b.dataset.k.split(','), on = b.dataset.pay === '1';
+  b.disabled = true;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=in.(${ids.map(encodeURIComponent).join(',')})`, {method:'PATCH', headers:{...hdr(token),'Prefer':'return=representation'}, body:JSON.stringify({paid:on, paid_at: on ? new Date().toISOString() : null})});
+  if(r.status === 401 || r.status === 403){ expired(); return; }
+  const g = r.ok ? await r.json().catch(()=>[]) : [];
+  if(Array.isArray(g) && g.length){ toast(on ? '입금 확인으로 표시했어요' : '입금 확인을 취소했어요'); load(); } else { b.disabled = false; toast('저장하지 못했어요'); }
+});
+
+/* ---------- 명단 비교 ---------- */
+let missingLines = [];
+function compare(){
+  const lines = $('#roster').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const out = $('#cmpOut'); missingLines = []; $('#copyMiss').hidden = true;
+  if(!lines.length){ out.innerHTML = ''; return; }
+  const ok = [], chk = [], miss = [];
+  lines.forEach(line => {
+    const n = norm(line);
+    const last4 = (line.match(/[0-9][0-9\- ]{2,}[0-9]/g) || []).map(s => s.replace(/\D/g,'')).filter(s => s.length >= 4).map(s => s.slice(-4));
+    const cand = people.filter(x => n.indexOf(norm(x.student_name)) >= 0);
+    if(!cand.length){ miss.push(line); return; }
+    if(!last4.length || cand.some(x => last4.indexOf(x.phone4) >= 0)){ ok.push(line + ' → ' + cand.filter(x => !last4.length || last4.indexOf(x.phone4) >= 0).map(x => x.attend).join('/')); return; }
+    chk.push(line + ' → 이름은 같은데 전화 뒤 4자리가 달라요 (' + cand.map(x => x.phone4).join(', ') + ')');
+  });
+  missingLines = miss;
+  out.innerHTML =
+    `<div class="cmp-g miss"><b>아직 응답 안 함 ${miss.length}가정</b>${miss.length ? miss.map(l => `<div class="ln">${esc(l)}</div>`).join('') : '<div class="ln" style="color:var(--green)">모두 응답했어요 🎉</div>'}</div>` +
+    (chk.length ? `<div class="cmp-g chk"><b>확인이 필요해요 ${chk.length}건</b>${chk.map(l => `<div class="ln">${esc(l)}</div>`).join('')}</div>` : '') +
+    `<div class="cmp-g ok"><b>응답함 ${ok.length}가정</b>${ok.map(l => `<div class="ln">${esc(l)}</div>`).join('')}</div>`;
+  $('#copyMiss').hidden = !miss.length;
+}
+$('#cmpBtn').addEventListener('click', () => { try{ localStorage.setItem('cx_roster', $('#roster').value); }catch(_){} compare(); });
+$('#copyMiss').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(missingLines.join('\n')); toast('미응답 ' + missingLines.length + '가정을 복사했어요'); }catch(_){ toast('복사가 막혀 있어요. 직접 선택해서 복사해 주세요'); } });
+try{ $('#roster').value = localStorage.getItem('cx_roster') || ''; }catch(_){}
+
+/* ---------- 입금 계좌 설정 ---------- */
+async function loadAcct(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/cx_settings?select=key,value`, {headers:hdr(token)});
+    if(r.status === 401 || r.status === 403){ return; }
+    if(r.status === 404){ $('#acctState').textContent = 'cx_settings 표가 아직 없어요 (SQL Run 필요)'; return; }
+    const rows = await r.json(); const m = {}; rows.forEach(x => m[x.key] = x.value);
+    $('#sBank').value = m.bank || ''; $('#sAcct').value = m.acct || ''; $('#sHolder').value = m.holder || '';
+    $('#acctState').textContent = m.acct ? '저장됨 — 학부모에게 보여요' : '아직 비어 있어요 — 입력하고 저장해 주세요';
+  }catch(_){}
+}
+$('#saveAcct').addEventListener('click', async () => {
+  const body = [['bank',$('#sBank').value.trim()],['acct',$('#sAcct').value.trim()],['holder',$('#sHolder').value.trim()]].map(([key,value]) => ({key,value}));
+  if(!body[1].value){ toast('계좌번호를 적어 주세요'); return; }
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/cx_settings?on_conflict=key`, {method:'POST', headers:{...hdr(token),'Prefer':'resolution=merge-duplicates,return=minimal'}, body:JSON.stringify(body)});
+  if(r.status === 401 || r.status === 403){ expired(); return; }
+  if(r.ok){ toast('계좌를 저장했어요'); $('#acctState').textContent = '저장됨 — 학부모에게 보여요'; } else toast('저장하지 못했어요');
+});
+
+/* ---------- 버튼 ---------- */
+$('#refresh').addEventListener('click', () => { load(); toast('새로고침했어요'); });
+$('#printList').addEventListener('click', () => { document.body.dataset.print = 'list'; window.print(); setTimeout(() => { delete document.body.dataset.print; }, 500); });
+$('#csv').addEventListener('click', () => {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"';
+  const head = ['접수시간','학생','학년','학부모','전화뒤4자리','구분','교재비','입금자명','입금확인','희망고교','선행진도','현재수준','공통수학1예상','알고 싶은 것'];
+  const body = people.slice().sort((a,b)=>ko(a.student_name,b.student_name)).map(p => [fmt(p.created_at), p.student_name, p.grade, p.parent_name, p.phone4, p.attend, p.amount, p.depositor, p._paid ? 'O' : '', p.hope_school, p.prior, p.level, p.expect_grade, p.note].map(q).join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + head.map(q).join(',') + '\n' + body], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cxlecture.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+});
+$('#raw').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if(!b) return;
+  const x = all.find(r => r.id === b.dataset.del); if(!x) return;
+  if(!confirm(`'${x.student_name}' (${x.parent_name}) 접수 기록을 지울까요?\n\n지우면 되돌릴 수 없어요.`)) return;
+  b.disabled = true;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${encodeURIComponent(x.id)}`, {method:'DELETE', headers:{...hdr(token),'Prefer':'return=representation'}});
+  const gone = r.ok ? await r.json().catch(() => []) : [];
+  if(Array.isArray(gone) && gone.length){ toast('지웠어요'); load(); } else { b.disabled = false; toast('지우지 못했어요. 로그인이 만료됐을 수 있어요'); }
+});
+
+(function init(){ let t = null; try{ t = sessionStorage.getItem('skdam_t'); }catch(_){} if(t){ token = t; enter(); } })();
+</script>
+</body>
+</html>
