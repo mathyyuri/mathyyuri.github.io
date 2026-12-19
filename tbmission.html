@@ -115,7 +115,14 @@ async function call(fn,args){
  if(!r.ok)return {ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 4_교과서미션_서버.sql 을 먼저 실행해 주세요':'')};
  try{return await r.json()}catch(e){return {ok:false,error:'서버 응답을 읽지 못했어요'}}}
 async function api(a,args){var j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);return j}
-async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok&&isTa()&&S.me&&S.me.academy==='bd')j.list=(j.list||[]).filter(function(m){return m.cls==='공수내모'});return j}   /* 분당미래탐구 조교는 공수내모 반 미션만 보여요 */
+async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok&&isTa()&&S.me){await taLoad();j.list=(j.list||[]).filter(taOkMission)}return j}   /* 조교는 원장님이 정한 설정(조교 메뉴 설정)대로 미션이 보여요 — 기본: 분당 조교=공수내모 미션+오답노트 */
+var TA_DEF={bd:{scope:'gsm',notes:true,why:true,tabs:['main']},ds:{scope:'all',notes:false,why:true,tabs:['main']}};
+var TA_TABS=[['main','정오표 · 분석'],['my','학생별 성적'],['board','전체 성적표'],['rate','번호별 정답률'],['note','오답노트']];
+function taCfgOf(ac){var d=TA_DEF[ac]||TA_DEF.bd,c=(S.tacfg&&S.tacfg[ac])||{},ok=TA_TABS.map(function(x){return x[0]});return {scope:(c.scope==='all'||c.scope==='gsm')?c.scope:d.scope,notes:typeof c.notes==='boolean'?c.notes:d.notes,why:typeof c.why==='boolean'?c.why:d.why,tabs:Array.isArray(c.tabs)?c.tabs.filter(function(t){return ok.indexOf(t)>=0}):d.tabs.slice()}}
+function taCfg(){var ac=S.me&&S.me.academy;return (ac==='bd'||ac==='ds')?taCfgOf(ac):{scope:'all',notes:true,why:true,tabs:TA_TABS.map(function(x){return x[0]})}}
+async function taLoad(force){if(S.tacfg!==undefined&&!force)return;var j=await call('ac_tacfg',{p_token:S.tok,p_act:'get',p_arg:{}});S.tacfg=(j&&j.ok&&j.cfg&&typeof j.cfg==='object')?j.cfg:null}
+function taOkMission(m){var c=taCfg();return isNoteM(m)?c.notes:(c.scope==='all'||m.cls==='공수내모')}
+
 function guard(j){if(j&&j.ok===false&&/다시 로그인/.test(j.error||''))logout(true)}
 function logout(soft){S.tok=null;S.me=null;try{localStorage.removeItem(TK)}catch(e){}if(!soft||true)render()}
 var isTa=function(){return !!S.me&&S.me.role==='ta'&&!/^(대표원장|원장|부원장)/.test(String(S.me.name||''))};
@@ -251,12 +258,13 @@ function catBar(list){
 function vList(){
  var ta=isTa();
  var h=ta?'<div class="note1">미션을 누르면 바로 <b>채점</b>하고, <b>정오표 · 분석</b>을 볼 수 있어요.</div>':'<div class="note1">'+(isStaff()?'미션을 눌러 정오표를 입력하고 분석을 보세요. 미션은 <b>교재 생성기의 [서버 저장·불러오기]</b>에서 만들어요.':'미션을 눌러 내 성적과 전체 정오표, 문제 분석, 오답노트를 확인하세요.')+'</div>';
- h+='<div class="row" style="margin-bottom:10px"><button class="btn" data-w="open">'+(isStaff()?'오답 원인 분석 (5단계 체크)':'나의 오답 스타일 보기')+'</button></div>';
+ if(!ta||taCfg().why)h+='<div class="row" style="margin-bottom:10px"><button class="btn" data-w="open">'+(isStaff()?'오답 원인 분석 (5단계 체크)':'나의 오답 스타일 보기')+'</button></div>';
  if(!ta)h+='<div class="row" style="margin-bottom:10px"><button class="btn gold" data-a="ov">'+(isStaff()?'학생별 기록 한눈에 보기':'내 기록 한눈에 보기')+' · 성적 그래프 · 정오표 클리어</button>'+(isStaff()?'<button class="btn sec" data-a="new">＋ 미션 올리기</button><span class="muted sm">카드를 끌어서 순서를 바꿀 수 있어요 (▲▼ 도 돼요)</span>':'')+'</div>';
+ if(isAdmin())h+='<div class="row" style="margin-bottom:10px"><button class="btn sec sm3" data-a="tacfg">👥 조교 메뉴 설정</button><span class="muted sm">조교가 로그인했을 때 보이는 미션·메뉴를 정해요</span></div>';
  if(isStaff()&&!ta&&S.prep&&S.prep.list){var todo=S.prep.list.filter(function(m){return prepAcOk(m)&&!S.list.some(function(x){return x.name===m.name&&x.date===(m.date||ymd())})});if(todo.length){var po=prepOpen();h+='<div class="note1" style="border-color:#c9a15a;background:#fff4dc"><div class="row" style="align-items:center;gap:10px"><b>준비된 미션 '+todo.length+'개</b><span class="muted sm">누르면 문제 DB와 연결된 미션이 바로 만들어지고 정오표 입력 화면으로 가요</span><span class="sp"></span><button type="button" class="btn sec sm3" data-a="preptog">'+(po?'접기 ▲':'펼치기 ▼')+'</button></div>'+(po?'<div class="row" style="gap:8px;margin-top:8px">'+todo.map(function(m){return '<button class="btn gold" data-a="prepmk" data-i="'+S.prep.list.indexOf(m)+'">'+esc(m.name)+' 만들기 ('+m.items.length+'문항)</button>'}).join('')+'</div>':'')+'</div>'}}
  if(!S.list.length)return h+pastBar()+'<div class="card"><div class="empty">아직 올라온 미션이 없어요.</div></div>';
  h+=acBar()+pastBar()+seasonBar(AL())+catBar(AL());
- if(isStaff()&&!ta&&S.cat==='오답미션'){h+=vNotes();if(!filtered().length)return h}
+ if(isStaff()&&(!ta||taCfg().notes)&&S.cat==='오답미션'){h+=vNotes();if(!filtered().length)return h}
  var all=filtered(),lim=S.lim||30,vis=all.slice(0,lim);
  if(!all.length)return h+'<div class="card"><div class="empty">이 시즌에는 아직 미션이 없어요.</div></div>';
  h+='<div class="mlist">'+vis.map(function(m){
@@ -297,18 +305,18 @@ function vNotes(){
  if(!S.notes||S.notes.loading){if(!S.notes)loadNotes();return '<div class="card"><div class="empty">오답노트 채점 현황을 불러오는 중…</div></div>'}
  var cell={},maxR=3,hasNote={},nNote=0;
  S.list.forEach(function(m){if(!isNoteM(m))return;var sid=m.cls.slice(5),r=noteRound(m);if(!r)return;var k=sid+'|'+r;if(!cell[k]||String(m.date)>=String(cell[k].date))cell[k]=m;if(r>maxR)maxR=r;hasNote[sid]=1;nNote++});
- var bdv=isAdmin()&&S.acf==='bd',all=(S.studs||[]).slice(),shown=all.filter(function(r){if(bdv)return r.ac==='bd';return S.noteAll||['S+','S'].indexOf(cn(r.cls))>=0});   /* 분당미래탐구 화면: 반 이름이 '공수내모' 등이라 S·S+ 만 보면 빈 표가 되므로 분당 학생 전원을 보여 줌 (12-18) */
+ var bdv=(isAdmin()&&S.acf==='bd')||(isTa()&&S.me.academy==='bd'),all=(S.studs||[]).slice(),shown=all.filter(function(r){if(bdv)return r.ac==='bd';return S.noteAll||['S+','S'].indexOf(cn(r.cls))>=0});   /* 분당미래탐구 화면: 반 이름이 '공수내모' 등이라 S·S+ 만 보면 빈 표가 되므로 분당 학생 전원을 보여 줌 (12-18) */
  shown.sort(function(a,b){var o=clsOrd(a.cls,b.cls);return o!==0?o:String(a.name).localeCompare(String(b.name),'ko')});
  var hid=all.filter(function(r){return shown.indexOf(r)<0&&hasNote[r.id]}).length,done=0,nabs=0,rows='',lastCls=null,nc=maxR+2;
  shown.forEach(function(r){
   if(r.cls!==lastCls){lastCls=r.cls;rows+='<tr class="ncl"><td colspan="'+nc+'">'+esc(cn(r.cls))+'반</td></tr>'}
   var tds='',sum=0,cnt=0;
-  for(var k=1;k<=maxR;k++){var m=cell[r.id+'|'+k];if(!m){tds+='<td class="nc nx"><span>·</span><button class="btn sec" data-a="noteabsent" data-sid="'+r.id+'" data-r="'+k+'" title="교재 미제출 등으로 이 회차 미참여로 표시">미참여</button></td>';continue}var c=noteCell(m,r.id);tds+=c.h;if(c.pct!=null){sum+=c.pct;cnt++;done++}else if(c.absent)nabs++}
+  for(var k=1;k<=maxR;k++){var m=cell[r.id+'|'+k];if(!m){tds+='<td class="nc nx"><span>·</span>'+(isTa()?'':'<button class="btn sec" data-a="noteabsent" data-sid="'+r.id+'" data-r="'+k+'" title="교재 미제출 등으로 이 회차 미참여로 표시">미참여</button>')+'</td>';continue}var c=noteCell(m,r.id);tds+=c.h;if(c.pct!=null){sum+=c.pct;cnt++;done++}else if(c.absent)nabs++}
   rows+='<tr><th class="nn">'+esc(r.name)+'</th>'+tds+'<td class="na">'+(cnt?Math.round(sum/cnt)+'%':'')+'</td></tr>'});
  var head='<tr><th class="nn">이름</th>';for(var q=1;q<=maxR;q++)head+='<th>'+q+'회차</th>';head+='<th>평균</th></tr>';
  return '<div class="note1">학생 이름 줄마다 회차별 오답노트가 가로로 놓여 있어요. 칸을 누르면 그 노트의 정오표를 입력하고, 채점한 칸은 정답률이 높을수록 진하게 보여요.</div>'
   +'<div class="row" style="margin:6px 0 10px;gap:8px"><b>채점 완료 '+done+' / 노트 '+(nNote-nabs)+'개</b>'+(nabs?'<span class="muted sm">· 미참여 '+nabs+'명</span>':'')+'<span class="muted sm">○ 맞음 · ✕ 틀림 · △ 고침</span><span class="sp"></span>'
-  +(noteBulk().length?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="noteshift" title="늦게 합류한 학생처럼 회차 번호를 바꿔야 할 때 (예: 김서영 1회차 → 2회차)">회차 번호 옮기기</button><button class="btn sec sm3" data-a="notepin" title="1회차는 12/5, 2회차는 12/12로 날짜를 고정해요">1·2회차 날짜 맞추기</button><button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
+  +(noteBulk().length&&!isTa()?'<button class="btn gold sm3" data-a="notebulk" title="교재 미제출자를 해당 회차 미참여로 표시해요">교재 미제출 미참여 처리 ('+noteBulk().map(function(t){return t.st.name+' '+t.r+'회'}).join('·')+')</button>':'')+(isTa()?'':'<button class="btn sec sm3" data-a="noteall">'+(S.noteAll?'S·S+반만 보기':'다른 반도 보기')+'</button><button class="btn sec sm3" data-a="noteshift" title="늦게 합류한 학생처럼 회차 번호를 바꿔야 할 때 (예: 김서영 1회차 → 2회차)">회차 번호 옮기기</button><button class="btn sec sm3" data-a="notepin" title="1회차는 12/5, 2회차는 12/12로 날짜를 고정해요">1·2회차 날짜 맞추기</button>')+'<button class="btn sec sm3" data-a="noterefresh">새로 불러오기</button></div>'
   +(hid?'<div class="muted sm" style="margin-bottom:6px">S·S+ 밖의 반 학생 노트 '+hid+'명은 [다른 반도 보기]에서 볼 수 있어요.</div>':'')
   +'<div class="nmxw"><table class="nmx"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'}
 
@@ -371,11 +379,11 @@ async function loadCards(){
  await Promise.all([w(),w(),w(),w()]);S.cardBusy=false;
  if(!S.ex&&visList().some(function(m){return S.cards[m.id]===undefined}))loadCards()}
 function tabsFor(){
- if(isTa())return [['input','채점하기'],['main','정오표 · 분석']];
+ if(isTa()){var tcs=taCfg().tabs,tt=[['input','채점하기']];TA_TABS.forEach(function(x){if(tcs.indexOf(x[0])>=0)tt.push(x)});return tt}
  var t=[['main','정오표 · 분석'],['my',isStaff()?'학생별 성적':'내 성적'],['board','전체 성적표'],['rate','번호별 정답률'],['note','오답노트']];
  if(isStaff())t.push(['input','정오표 입력'],['mng','미션 관리']);return t}
 function vDetail(){
- var C=S.C,h='<div class="row" style="margin-bottom:10px"><button class="btn sec sm3" data-a="back">← 미션 목록</button><button class="btn sec sm3" data-a="home">🏠 홈</button>'+(isStaff()?'<button class="btn sec sm3" data-a="nickview">'+(NICK?'실명으로 보기':'닉네임으로 보기')+'</button>':'')+'<b style="font-family:var(--fk);font-size:18px">'+esc(S.ex.name)+'</b><span class="muted sm">'+esc(S.ex.date)+' · '+C.n+'문항 · 만점 '+C.tot+'점 · 채점 '+C.G.length+'명</span>'+(isStaff()&&S.ex.cls==='공수내모'&&['내모미션','과제미션','원본미션'].indexOf(S.ex.cat)>=0?'<span class="sp"></span><button class="btn gold sm3" data-a="rpt" title="점수·등급·서술형 분석이 든 학생별 성적표를 만들어 PDF로 저장해요">📄 성적표 출력 (PDF)</button>':'')+(isStaff()&&S.ex.cls==='공수내모'&&['내모미션','과제미션','원본미션'].indexOf(S.ex.cat)>=0?'<button class="btn sec sm3" data-a="omrbulk" title="학생들 OMR 답안지 사진·PDF를 한꺼번에 올려서 정오표까지 자동으로 넣어요">📷 OMR 사진·PDF 올리기</button>':'')+'</div>';
+ var C=S.C,h='<div class="row" style="margin-bottom:10px"><button class="btn sec sm3" data-a="back">← 미션 목록</button><button class="btn sec sm3" data-a="home">🏠 홈</button>'+(isStaff()?'<button class="btn sec sm3" data-a="nickview">'+(NICK?'실명으로 보기':'닉네임으로 보기')+'</button>':'')+'<b style="font-family:var(--fk);font-size:18px">'+esc(S.ex.name)+'</b><span class="muted sm">'+esc(S.ex.date)+' · '+C.n+'문항 · 만점 '+C.tot+'점 · 채점 '+C.G.length+'명</span>'+(isStaff()&&S.ex.cls==='공수내모'&&['내모미션','과제미션','원본미션'].indexOf(S.ex.cat)>=0?'<span class="sp"></span><button class="btn gold sm3" data-a="rpt" title="점수·등급·서술형 분석이 든 학생별 성적표를 만들어 PDF로 저장해요">📄 성적표 출력 (PDF)</button>':'')+(isStaff()&&S.ex.cls==='공수내모'&&['내모미션','과제미션','원본미션'].indexOf(S.ex.cat)>=0?'<button class="btn sec sm3" data-a="omrbulk" title="학생들 OMR 답안지 사진·PDF를 한꺼번에 올려서 정오표까지 자동으로 넣어요">📷 OMR 사진·PDF 올리기</button>'+(isAdmin()?'<button class="btn sec sm3" data-a="omrone" title="OMR 사진 · 서술형 점수 · 답 확인 화면을 이 미션으로 바로 열어요">📝 OMR·서술형 점수</button><button class="btn sec sm3" data-a="esrev" title="서술형 첨삭 이미지를 올리고 학생에게 공개해요">✍ 서술형 첨삭 올리기</button>':'')+'':'')+'</div>';
  h='<div class="acstrip '+(S.ex.ac==='ds'||S.ex.ac==='bd'?S.ex.ac:'no')+'">'+esc(AC[S.ex.ac]||'공통')+(S.ex.cls&&String(S.ex.cls).indexOf('note:')!==0?' · '+esc(S.ex.cls)+'반':'')+' 미션 채점</div>'+h;
  h+='<div class="tabs">'+tabsFor().map(function(t){return '<button data-a="view" data-v="'+t[0]+'" class="'+(S.view===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>';
  var f={main:vMain,my:vMy,board:vBoard,grid:vGrid,rate:vRate,ana:vAna,note:vNote,input:vInput,mng:vMng}[S.view];
@@ -681,6 +689,27 @@ async function saveOx(){
  var wr=window.whySaveAll?await whySaveAll():{saved:0,err:'',n:0},wmiss=0;
  if(window.whyMissingAll)wmiss=whyMissingAll();
  S.Gex=null;S.G=null;try{window.parent.postMessage({tbmsaved:1},location.origin)}catch(e){}await openMission(S.ex.id,'input');alert((eserr.length?'⚠ 서술형 점수를 저장하지 못한 학생이 있어요:\n'+eserr.join('\n')+(/찾지|권한|제출/.test(eserr.join())?'\n(서버에 81_서술형점수_제출없이도_입력_서버.sql 을 실행했는지 확인해 주세요)':'')+'\n\n':'')+(wr.err?'⚠ 원인 체크를 저장하지 못했어요: '+wr.err+'\n\n':'')+(wmiss?'⚠ 원인을 안 고른 ✕ 가 '+wmiss+'개 있어요. 화면 아래 빨간 칸에서 골라 저장해 주세요.\n\n':'')+'저장했어요 (원인 체크 '+wr.saved+'개 · 정오표 '+j.n+'명'+(j.cleared?' · 지움 '+j.cleared+'명':'')+(j.nsn?' · 미시작 표시 '+j.nsn+'명':'')+(j.nicks?' · 닉네임 '+j.nicks+'명':'')+(esn?' · 서술형 점수 '+esn+'명':'')+')')}
+async function openTaCfg(){
+ var m=$('#mb');$('#md').hidden=false;m.innerHTML='<h3>조교 메뉴 설정</h3><div class="muted sm">불러오는 중…</div>';
+ await taLoad(true);
+ var h='<h3>조교 메뉴 설정</h3><div class="muted sm" style="margin-bottom:10px">조교가 로그인했을 때 보이는 미션과 메뉴를 학원별로 정해요. 저장하면 조교가 화면을 새로고침할 때 바뀌어요. <b>채점하기</b>는 항상 보여요.</div>';
+ [['bd','분당미래탐구 조교'],['ds','대치에스플러스 조교']].forEach(function(p){
+  var c=taCfgOf(p[0]);
+  h+='<div class="card" data-tc="'+p[0]+'" style="margin:8px 0"><h3 style="margin:0 0 8px">'+p[1]+'</h3>'
+   +'<div class="fld"><label>볼 수 있는 미션</label><div class="seg tcs"><button type="button" data-sc="gsm" class="'+(c.scope==='gsm'?'on':'')+'">공수내모 반 미션만</button><button type="button" data-sc="all" class="'+(c.scope==='all'?'on':'')+'">이 학원 미션 전체</button></div></div>'
+   +'<label class="sm" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" data-tk="notes"'+(c.notes?' checked':'')+'> <b>오답노트(오답미션) 채점</b> — 학생별 오답노트 현황판이 보이고 채점할 수 있어요</label>'
+   +'<label class="sm" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" data-tk="why"'+(c.why?' checked':'')+'> 오답 원인 분석(5단계 체크) 버튼</label>'
+   +'<div class="sm" style="margin:8px 0 2px"><b>미션 안에서 볼 수 있는 탭</b></div><div class="row" style="gap:12px">'+TA_TABS.map(function(x){return '<label class="sm" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-tt="'+x[0]+'"'+(c.tabs.indexOf(x[0])>=0?' checked':'')+'> '+x[1]+'</label>'}).join('')+'</div></div>'});
+ h+='<div class="muted sm" id="tcmsg" style="margin-top:6px"></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sec" data-a="close">닫기</button><button class="btn" data-a="tacfgsave">저장</button></div>';
+ m.innerHTML=h}
+async function saveTaCfg(){
+ var cfg={};[].forEach.call(document.querySelectorAll('#mb [data-tc]'),function(box){
+  var k=box.getAttribute('data-tc'),on=box.querySelector('.tcs button.on');
+  cfg[k]={scope:on?on.getAttribute('data-sc'):'gsm',notes:box.querySelector('[data-tk="notes"]').checked,why:box.querySelector('[data-tk="why"]').checked,tabs:[].filter.call(box.querySelectorAll('[data-tt]'),function(i){return i.checked}).map(function(i){return i.getAttribute('data-tt')})}});
+ var msg=$('#tcmsg');msg.textContent='저장하는 중…';
+ var j=await call('ac_tacfg',{p_token:S.tok,p_act:'set',p_arg:{cfg:cfg}});guard(j);
+ if(j&&j.ok){S.tacfg=j.cfg;msg.textContent='저장했어요. 조교 화면은 새로고침하면 바뀌어요.';return}
+ msg.textContent=(j&&/404/.test(j.error||''))?'서버에 118_조교메뉴설정_서버.sql 을 먼저 실행해 주세요 (Supabase SQL Editor)':((j&&j.error)||'저장하지 못했어요')}
 function openPaste(){
  var m=$('#mb');$('#md').hidden=false;m.innerHTML='<h3>정오표 붙여넣기</h3><div class="muted sm" style="margin-bottom:8px">한 줄에 한 명: <b>이름 O/X문자열 닉네임(있으면)</b> — 숫자도 돼요: <b>1 맞음 · 2 틀림 · 3 고침 · 0 안 푼 문제(= 기록 안 함)</b> (예: 홍길동 1121310) (탭·공백·쉼표 모두 가능). 닉네임은 이번 미션에서만 써요. 이름이 같은 학생이 여러 명이면 위 표에서 직접 입력해 주세요.</div><textarea id="pst" placeholder="김하준 OOXOOOXO... 번개\n이서윤 OXOXOOOO... 별똥별"></textarea><div id="pres" class="sm" style="margin-top:8px"></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sec" data-a="close">닫기</button><button class="btn" data-a="pasteok">입력칸에 넣기</button></div>'}
 function pasteOk(){
@@ -869,6 +898,7 @@ async function boot(){
  if(isAdmin()&&qs.get('up')==='1'&&!window.__upDone){window.__upDone=1;setTimeout(function(){try{openNew()}catch(e){}},80)}}
 document.addEventListener('click',async function(ev){
  var t=ev.target;
+ var tsc=t.closest&&t.closest('#mb .tcs button');if(tsc){[].forEach.call(tsc.parentNode.querySelectorAll('button'),function(b){b.classList.toggle('on',b===tsc)});return}
  var seg=t.closest('#lac button');if(seg){LOGIN.ac=seg.getAttribute('data-ac');[].forEach.call(document.querySelectorAll('#lac button'),function(b){b.classList.toggle('on',b===seg)});return}
  seg=t.closest('#lrole button');if(seg){LOGIN.role=seg.getAttribute('data-role');[].forEach.call(document.querySelectorAll('#lrole button'),function(b){b.classList.toggle('on',b===seg)});var st=LOGIN.role==='admin'||LOGIN.role==='ta';$('#fname').style.display=st?'none':'';$('#lpl').textContent=st?'비밀번호':'학부모 전화번호 뒤 4자리';$('#lpin').setAttribute('inputmode',st?'text':'numeric');return}
  var b=t.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
@@ -898,8 +928,11 @@ document.addEventListener('click',async function(ev){
  if(a==='sort'){S.sort=b.getAttribute('data-v');render();return}
  if(a==='prob'){showProb(+b.getAttribute('data-no'));return}
  if(a==='close'){$('#md').hidden=true;return}
+ if(a==='tacfg'){openTaCfg();return}if(a==='tacfgsave'){saveTaCfg();return}
  if(a==='icls'){S.icls=b.getAttribute('data-v');render();return}
  if(a==='paste'){openPaste();return}if(a==='pasteok'){pasteOk();return}
+ if(a==='omrone'){window.open('omr_submit.html?exam='+encodeURIComponent(S.ex.id),'_blank');return}
+ if(a==='esrev'){window.open('essay_review.html?exam='+encodeURIComponent(S.ex.id)+'&tab=up','_blank');return}
  if(a==='omrbulk'){window.open('omr_submit.html?bulk='+encodeURIComponent(S.ex.id),'_blank');return}
  if(a==='rpt'){var rid=S.ex.id;if(EMB&&window.parent!==window){try{window.parent.postMessage({tbmrpt:rid},location.origin)}catch(e){}}else{location.href='index.html?rpt='+encodeURIComponent(rid)}return}
  if(a==='saveox'){saveOx();return}
