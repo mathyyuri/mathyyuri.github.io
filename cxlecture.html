@@ -278,7 +278,7 @@ footer b{font-family:var(--han);font-weight:400;color:var(--k);letter-spacing:.0
         <div class="pe">MATHY YURI</div>
         <div class="pt">특강 말고, 수업도 궁금하시죠?</div>
         <p>분당 17개교 내신 분석과 공통수학 내신동형 모의고사 수업을 소개해 드려요.</p>
-        <a class="pbtn y" href="gsm_intro.html">MATHY YURI 알아보기</a>
+        <a class="pbtn y" id="promoGo" href="gsm_intro.html">MATHY YURI 알아보기</a>
       </div>
       <div class="btns one"><button class="btn ghost" id="againBtn" type="button">내용 다시 바꿔서 제출하기</button></div>
     </div>
@@ -418,7 +418,14 @@ async function submit(){
     else fail('전송에 실패했어요. 잠시 후 다시 시도해 주시거나 학원(031-711-1222)으로 알려 주세요.');
   }finally{ b.disabled = false; b.textContent = old; }
 }
+/* 'MATHY YURI 알아보기' 를 누른 분을 기록해요(누가 관심을 보였는지 알려고요). 실패해도 이동은 그대로 돼요 */
+let lastWho = null;
+$('#promoGo').addEventListener('click', () => {
+  if(!lastWho) return;
+  try{ fetch(SUPABASE_URL + '/rest/v1/cx_clicks', {method:'POST', keepalive:true, headers:{...H, 'Prefer':'return=minimal'}, body: JSON.stringify({student_name:lastWho.student_name, parent_name:lastWho.parent_name, phone4:lastWho.phone4, target:'gsm_intro'})}).catch(()=>{}); }catch(_){}
+});
 async function showDone(row){
+  lastWho = row;
   const buy = row.buy_book;
   seq = []; go('done'); $('#nav').hidden = true;
   if(!buy){

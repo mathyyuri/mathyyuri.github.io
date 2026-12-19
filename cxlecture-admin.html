@@ -105,6 +105,9 @@ footer{height:50px}
     <div class="sec-title sec">입금 확인 <small>(교재비 10,000원 · 은행 앱에서 입금을 직접 확인한 뒤에만 눌러 주세요)</small></div>
     <div class="panel sec"><div id="payTbl" style="overflow-x:auto"></div></div>
 
+    <div class="sec-title sec">수업에 관심 보인 분 <small>(신청 완료 화면에서 'MATHY YURI 알아보기'를 누른 분)</small></div>
+    <div class="panel sec"><div id="clickBox"></div></div>
+
     <div class="sec-title sec">아직 응답 안 한 분 찾기 <small>(문자 보낸 명단을 붙여넣고 비교)</small></div>
     <div class="panel sec noprint">
       <p class="hintp">문자를 보낸 <b>학생 이름과 전화번호</b>가 한 줄에 한 가정씩 들어 있으면 돼요. 이 브라우저에만 저장돼요.</p>
@@ -188,8 +191,29 @@ async function load(){
     const m = new Map();
     all.forEach(x => { const k = norm(x.student_name)+'|'+norm(x.parent_name)+'|'+x.phone4; x._latest = !m.has(k); if(!m.has(k)) m.set(k, {key:k, latest:x, rows:[]}); m.get(k).rows.push(x); });
     people = [...m.values()].map(g => ({...g.latest, _rows:g.rows, _paid:g.rows.some(r => r.paid), _paidAt:(g.rows.find(r => r.paid)||{}).paid_at}));
+    await loadClicks();
     render();
   }catch(err){ toast('불러오지 못했어요. 잠시 후 새로고침해 주세요.'); }
+}
+
+/* ---------- 홍보 버튼 클릭 기록 ---------- */
+let clicks = null;   // null = 표가 아직 없음
+async function loadClicks(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/cx_clicks?select=*&order=created_at.desc`, {headers:hdr(token)});
+    clicks = r.ok ? await r.json() : null;
+  }catch(_){ clicks = null; }
+}
+function renderClicks(){
+  const box = $('#clickBox');
+  if(clicks === null){ box.innerHTML = '<div style="color:var(--muted)">클릭 기록 표가 아직 없어요 (cxlecture_v3_clicks.sql 을 Run 해 주세요)</div>'; return; }
+  if(!clicks.length){ box.innerHTML = '<div style="color:var(--muted)">아직 누른 분이 없어요 (기록은 이 기능이 켜진 뒤부터 쌓여요)</div>'; return; }
+  const m = new Map();
+  clicks.forEach(c => { const k = norm(c.student_name)+'|'+norm(c.parent_name)+'|'+c.phone4; if(!m.has(k)) m.set(k, {c, n:0, last:c.created_at}); m.get(k).n++; });
+  const list = [...m.values()].sort((a,b) => ko(a.c.student_name, b.c.student_name));
+  box.innerHTML = `<div style="margin-bottom:8px;font-size:14px"><b>${list.length}가정</b>이 눌렀어요 (총 ${clicks.length}번) · 신청한 ${people.length}가정 중 ${Math.round(list.length / Math.max(people.length,1) * 100)}%</div>` +
+    `<table class="t"><tr><th>학생</th><th>학부모</th><th>누른 횟수</th><th>마지막으로 누른 때</th></tr>` +
+    list.map(x => `<tr><td><b>${esc(x.c.student_name)}</b></td><td>${esc(x.c.parent_name||'-')}</td><td class="c">${x.n}</td><td>${esc(fmt(x.last))}</td></tr>`).join('') + '</table>';
 }
 
 /* ---------- 선행진도 표 ---------- */
@@ -249,6 +273,7 @@ function render(){
       lst.map((p,i) => `<tr><td class="num">${i+1}</td><td><b>${esc(p.student_name)}</b></td><td>${esc(p.parent_name)}</td><td>${p.attend === '참석' ? '참석' : '<b>교재만</b>(데스크)'}</td><td class="c">${p._paid ? '확인' : '대기'}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('') + '</table>'
     : '<div style="color:var(--muted)">아직 신청이 없어요</div>');
 
+  renderClicks();
   $('#raw').innerHTML = all.length
     ? all.map(x => `<div class="rw ${x._latest?'':'old'}"><span><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) · <span class="badge ${x.attend==='불참'?'no':'ok'}">${esc(x.attend)}</span>${x._latest?'':' <span class="badge">이전</span>'} <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></span><button class="btn ghost sm" data-del="${esc(x.id)}" type="button" style="color:var(--red);border-color:var(--red)">지우기</button></div>`).join('')
     : '<div style="color:var(--muted)">아직 접수된 게 없어요</div>';
