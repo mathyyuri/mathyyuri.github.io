@@ -8,6 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <style>
 :root{--y:#ffc914;--k:#111;--cream:#fff9e6;--card:#fffdf4;--line:#eadca4;--muted:#7a6d3f;--red:#d4402a;--green:#1f7a4f;--han:'Black Han Sans','Noto Sans KR',sans-serif;--sans:'Noto Sans KR',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -111,6 +114,9 @@ footer{height:50px}
     <div class="sec-title sec">진단 리포트 열람 현황 <small>(학생 이름 + 학부모 번호로 로그인해 리포트를 본 분)</small></div>
     <div class="panel sec"><div id="viewBox" style="overflow-x:auto"></div></div>
 
+    <div class="sec-title sec">진단 결과 전체 비교 <small>(점수 · 문항별 · OX · 점수대 — 열 이름을 누르면 그 기준으로 정렬돼요)</small></div>
+    <div class="panel sec"><div id="scoreBox" style="overflow-x:auto"></div></div>
+
     <div class="sec-title sec">아직 응답 안 한 분 찾기 <small>(문자 보낸 명단을 붙여넣고 비교)</small></div>
     <div class="panel sec noprint">
       <p class="hintp">문자를 보낸 <b>학생 이름과 전화번호</b>가 한 줄에 한 가정씩 들어 있으면 돼요. 이 브라우저에만 저장돼요.</p>
@@ -196,6 +202,7 @@ async function load(){
     people = [...m.values()].map(g => ({...g.latest, _rows:g.rows, _paid:g.rows.some(r => r.paid), _paidAt:(g.rows.find(r => r.paid)||{}).paid_at}));
     await loadClicks();
     await loadViews();
+    await loadScores();
     render();
   }catch(err){ toast('불러오지 못했어요. 잠시 후 새로고침해 주세요.'); }
 }
@@ -260,6 +267,66 @@ function renderViews(){
     `<table class="t"><tr><th>학생</th><th>학부모(신청 정보)</th>` + (viewCols ? '<th>열람</th><th>횟수</th><th>처음 본 때</th><th>마지막으로 본 때</th><th>공수내모 알아보기</th>' : '') + `<th>후기</th></tr>${rows}</table>`;
 }
 
+
+/* ---------- 진단 결과 전체 비교 (관리자만 읽을 수 있는 서버 자료) ---------- */
+let scoreRows = null, scoreSort = {k:'tot', dir:-1};
+const PTS = {1:6,2:6,3:6,4:6,5:6,6:10,7:10,8:10,9:20,10:20};
+const GRP = {'기초':[1,2,3,4,5], '중':[6,7,8], '상':[9,10]};
+async function loadScores(){
+  scoreRows = null;
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/cx_report?select=student_name,phone4,scores:data->ST->scores,oxitems:data->ST->ox->items&order=student_name.asc`, {headers:hdr(token)});
+    if(r.ok){
+      const rows = await r.json();
+      scoreRows = rows.filter(x => x.scores && !String(x.student_name).startsWith('_')).map(x => {
+        const sc = x.scores, g = k => GRP[k].reduce((a,n) => a + (+sc[n]||0), 0);
+        const items = x.oxitems || [];
+        return {name:x.student_name, p4:x.phone4, sc, tot:g('기초')+g('중')+g('상'), g1:g('기초'), g2:g('중'), g3:g('상'), items, ox:items.filter(i=>i.ok).length};
+      });
+    }
+  }catch(_){ scoreRows = null; }
+}
+function setScoreSort(k){ scoreSort = {k, dir: scoreSort.k === k ? -scoreSort.dir : (k === 'name' ? 1 : -1)}; renderScores(); }
+function scoreCsv(){
+  const L = scoreRows.slice().sort((a,b) => b.tot-a.tot);
+  const head = ['학생','총점','기초','중','상','OX'].concat([1,2,3,4,5,6,7,8,9,10].map(n => n+'번'));
+  const lines = [head].concat(L.map(r => [r.name,r.tot,r.g1,r.g2,r.g3,r.ox].concat([1,2,3,4,5,6,7,8,9,10].map(n => +r.sc[n]||0))));
+  const csv = '\ufeff' + lines.map(l => l.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = '복소수특강_진단결과.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+function renderScores(){
+  const box = $('#scoreBox');
+  if(scoreRows === null){ box.innerHTML = '<div style="color:var(--muted)">진단 결과를 읽지 못했어요 (관리자로 로그인했는지, 리포트 SQL을 Run 했는지 확인해 주세요)</div>'; return; }
+  if(!scoreRows.length){ box.innerHTML = '<div style="color:var(--muted)">아직 올라간 진단 결과가 없어요</div>'; return; }
+  const n = scoreRows.length, avg = f => Math.round(scoreRows.reduce((a,r) => a + f(r), 0) / n * 10) / 10;
+  const key = scoreSort.k, val = r => key === 'name' ? r.name : key === 'tot' ? r.tot : key === 'g1' ? r.g1 : key === 'g2' ? r.g2 : key === 'g3' ? r.g3 : key === 'ox' ? r.ox : (+r.sc[key]||0);
+  const L = scoreRows.slice().sort((a,b) => key === 'name' ? ko(a.name,b.name)*scoreSort.dir : (val(a)-val(b))*scoreSort.dir || ko(a.name,b.name));
+  const cell = (v, max) => { const bg = v >= max ? '#d9f2e3' : v <= 0 ? '#fbd9d3' : '#fff1b8'; return `<td class="c" style="background:${bg}">${v}</td>`; };
+  const th = (k, t, tip) => `<th class="c" style="cursor:pointer" title="${tip||''}" onclick="setScoreSort('${k}')">${t}${key === k ? (scoreSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+  const nums = [1,2,3,4,5,6,7,8,9,10];
+  const rows = L.map((r,i) => `<tr><td class="c">${i+1}</td><td style="white-space:nowrap"><b>${esc(r.name)}</b></td><td class="c"><b>${r.tot}</b></td>${cell(r.g1,30)}${cell(r.g2,30)}${cell(r.g3,40)}<td class="c">${r.ox}</td>` + nums.map(k => cell(+r.sc[k]||0, PTS[k])).join('') + '</tr>').join('');
+  const avgRow = `<tr style="background:#fff1b8;font-weight:700"><td></td><td>평균</td><td class="c">${avg(r=>r.tot)}</td><td class="c">${avg(r=>r.g1)}</td><td class="c">${avg(r=>r.g2)}</td><td class="c">${avg(r=>r.g3)}</td><td class="c">${avg(r=>r.ox)}</td>` + nums.map(k => `<td class="c">${avg(r=>+r.sc[k]||0)}</td>`).join('') + '</tr>';
+  const rateRow = `<tr style="background:#fffdf4;font-weight:700"><td></td><td>득점률</td><td class="c">${Math.round(avg(r=>r.tot))}%</td><td class="c">${Math.round(avg(r=>r.g1)/30*100)}%</td><td class="c">${Math.round(avg(r=>r.g2)/30*100)}%</td><td class="c">${Math.round(avg(r=>r.g3)/40*100)}%</td><td class="c">${Math.round(avg(r=>r.ox)/40*100)}%</td>` + nums.map(k => `<td class="c">${Math.round(avg(r=>+r.sc[k]||0)/PTS[k]*100)}%</td>`).join('') + '</tr>';
+  const full = `<tr style="background:#fffdf4"><td></td><td>만점자</td><td class="c">${scoreRows.filter(r=>r.tot>=100).length}</td><td class="c">${scoreRows.filter(r=>r.g1>=30).length}</td><td class="c">${scoreRows.filter(r=>r.g2>=30).length}</td><td class="c">${scoreRows.filter(r=>r.g3>=40).length}</td><td class="c">${scoreRows.filter(r=>r.ox>=40).length}</td>` + nums.map(k => `<td class="c">${scoreRows.filter(r=>(+r.sc[k]||0)>=PTS[k]).length}</td>`).join('') + '</tr>';
+  const table = `<div style="margin-bottom:8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>채점된 <b>${n}명</b> · 평균 <b>${avg(r=>r.tot)}점</b> · 최고 <b>${Math.max(...scoreRows.map(r=>r.tot))}점</b> · 최저 <b>${Math.min(...scoreRows.map(r=>r.tot))}점</b> · OX 평균 <b>${avg(r=>r.ox)}/40</b></span><button class="btn sm y noprint" onclick="scoreCsv()">엑셀(CSV)로 저장</button></div>` +
+    `<table class="t" style="min-width:760px"><tr><th class="c">순위</th>${th('name','학생')}${th('tot','총점','총점 (100)')}${th('g1','기초','기초 30점')}${th('g2','중','중 30점')}${th('g3','상','상 40점')}${th('ox','OX','OX 40개 중 맞힌 개수')}` + nums.map(k => th(k, k+'번', k+'번 ('+PTS[k]+'점)')).join('') + `</tr>${rows}${avgRow}${rateRow}${full}</table>` +
+    `<div style="font-size:12px;color:var(--muted);margin-top:4px">칸 색: 초록=만점 · 노랑=부분 점수 · 빨강=0점 (문항 만점: 1~5번 6점, 6~8번 10점, 9·10번 20점)</div>`;
+  /* 점수대 */
+  const bk = {}; scoreRows.forEach(r => { const b = Math.min(9, Math.floor(r.tot/10)); (bk[b] = bk[b] || []).push(r); });
+  const dist = '<div class="sec-title" style="margin:16px 0 6px;font-size:14px">점수대별 분포</div>' + Object.keys(bk).map(Number).sort((a,b)=>b-a).map(b =>
+    `<div style="display:flex;gap:8px;align-items:center;margin:3px 0;font-size:13.5px"><span style="width:62px;font-weight:700">${b===9?'90점 이상':b*10+'점대'}</span><span style="display:inline-block;height:14px;background:var(--y);border:1px solid var(--k);border-radius:4px;width:${bk[b].length*26}px"></span><span>${bk[b].length}명 · ${bk[b].sort((x,y)=>y.tot-x.tot).map(r=>esc(r.name)+' '+r.tot).join(', ')}</span></div>`).join('');
+  /* OX 많이 틀린 문항 */
+  const wrong = {};
+  scoreRows.forEach(r => r.items.forEach(it => { if(!it.ok){ const w = wrong[it.no] = wrong[it.no] || {no:it.no, tag:it.tag, q:it.q, ans:it.ans, who:[]}; w.who.push({n:r.name, m:it.mine}); } }));
+  const top = Object.values(wrong).sort((a,b) => b.who.length-a.who.length || a.no-b.no).slice(0,10);
+  const oxs = top.length ? '<div class="sec-title" style="margin:16px 0 6px;font-size:14px">OX 많이 틀린 문장 TOP 10 <small>(전체 40개 · 칸 표시: 학생이 쓴 답)</small></div>' +
+    '<table class="t"><tr><th class="c">번호</th><th>유형</th><th>문장</th><th class="c">정답</th><th class="c">틀린 사람</th><th>누가 (쓴 답)</th></tr>' +
+    top.map(w => `<tr><td class="num">${w.no}</td><td>${esc(w.tag||'')}</td><td style="min-width:200px">${w.q||''}</td><td class="c"><b>${esc(w.ans)}</b></td><td class="c"><b>${w.who.length}/${n}</b></td><td style="font-size:12.5px">${w.who.map(x => esc(x.n)+'('+esc(x.m||'-')+')').join(', ')}</td></tr>`).join('') + '</table>' : '';
+  box.innerHTML = table + dist + oxs;
+  if(window.renderMathInElement) renderMathInElement(box, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false});
+}
+
 /* ---------- 선행진도 표 ---------- */
 const PROG_COURSES = ['공수1','공수2','대수','미적1','기하','확통','미적2'];
 function progTable(prior){
@@ -319,6 +386,7 @@ function render(){
 
   renderClicks();
   renderViews();
+  renderScores();
   $('#raw').innerHTML = all.length
     ? all.map(x => `<div class="rw ${x._latest?'':'old'}"><span><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) · <span class="badge ${x.attend==='불참'?'no':'ok'}">${esc(x.attend)}</span>${x._latest?'':' <span class="badge">이전</span>'} <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></span><button class="btn ghost sm" data-del="${esc(x.id)}" type="button" style="color:var(--red);border-color:var(--red)">지우기</button></div>`).join('')
     : '<div style="color:var(--muted)">아직 접수된 게 없어요</div>';
