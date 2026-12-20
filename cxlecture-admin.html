@@ -226,10 +226,22 @@ async function loadViews(){
   views = null; viewCols = true;
   const base = `${SUPABASE_URL}/rest/v1/cx_report?select=`;
   try{
-    let r = await fetch(base + 'student_name,phone4,view_count,first_viewed,last_viewed,gsm_clicks,gsm_last_click,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)});
-    if(!r.ok){ viewCols = false; r = await fetch(base + 'student_name,phone4,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)}); }
+    let r = await fetch(base + 'student_name,phone4,view_count,first_viewed,last_viewed,gsm_clicks,gsm_last_click,feedback,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)});
+    if(!r.ok){ viewCols = false; r = await fetch(base + 'student_name,phone4,feedback,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)}); }
     views = r.ok ? await r.json() : null;
   }catch(_){ views = null; }
+}
+function fbHtml(f){
+  if(!f || typeof f !== 'object') return '';
+  const st = n => n ? '★'.repeat(n)+'☆'.repeat(5-n)+' '+n : '-';
+  const row = (k, v) => v ? `<div style="margin:3px 0"><span style="color:var(--muted)">${k}</span> ${v}</div>` : '';
+  const topics = (f.topics||[]).concat(f.topic_etc ? [f.topic_etc] : []).map(esc).join(', ');
+  return `<details style="margin-top:4px"><summary style="cursor:pointer;color:#1f6fc2;font-weight:700">후기 내용 보기 ▾</summary>` +
+    `<div style="margin-top:6px;padding:8px 10px;background:#FFF9E6;border:1px solid #ecd98a;border-radius:8px;font-size:13px;line-height:1.5;min-width:240px">` +
+    row('전체 만족도', st(f.sat)) + row('이해하기 쉬움', st(f.view)) + row('첨삭 도움', st(f.eval)) + row('계속 받고 싶음', st(f.next)) +
+    row('원하는 특강', topics) + row('공수내모 인지', esc(f.know||'')) + row('상담', esc(f.counsel||'')) +
+    (f.review ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #d9c46a;white-space:pre-wrap">${esc(f.review)}</div>` : '') +
+    `</div></details>`;
 }
 function renderViews(){
   const box = $('#viewBox');
@@ -242,7 +254,7 @@ function renderViews(){
     const vc = v.view_count||0;
     return `<tr><td><b>${esc(v.student_name)}</b></td><td>${esc(pp ? (pp.parent_name||'-') : '(신청 기록 없음)')}</td>` +
       (viewCols ? `<td class="c">${vc ? '<b style="color:#1f7a4f">본 분</b>' : '<span style="color:#D4402A">아직 안 봄</span>'}</td><td class="c">${vc}</td><td>${esc(fmt(v.first_viewed)||'-')}</td><td>${esc(fmt(v.last_viewed)||'-')}</td><td class="c">${(v.gsm_clicks||0) ? '<b>'+v.gsm_clicks+'번</b> · '+esc(fmt(v.gsm_last_click)) : '-'}</td>` : '') +
-      `<td class="c">${v.feedback_at ? '<b style="color:#1f7a4f">남김</b> · '+esc(fmt(v.feedback_at)) : '-'}</td></tr>`;
+      `<td>${v.feedback_at ? '<b style="color:#1f7a4f">남김</b> · '+esc(fmt(v.feedback_at))+fbHtml(v.feedback) : '-'}</td></tr>`;
   }).join('');
   box.innerHTML = note + `<div style="margin-bottom:8px;font-size:14px">리포트가 올라간 <b>${views.length}가정</b> 중 <b>${seen}가정</b>이 열어 봤어요` + (viewCols ? ` · 공수내모 알아보기를 누른 가정 <b>${gs}</b> · 후기를 남긴 가정 <b>${fb}</b>` : '') + '</div>' +
     `<table class="t"><tr><th>학생</th><th>학부모(신청 정보)</th>` + (viewCols ? '<th>열람</th><th>횟수</th><th>처음 본 때</th><th>마지막으로 본 때</th><th>공수내모 알아보기</th>' : '') + `<th>후기</th></tr>${rows}</table>`;
