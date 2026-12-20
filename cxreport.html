@@ -33,7 +33,7 @@
     <button id="go" type="button">리포트 보기</button>
     <div class="msg" id="msg"></div>
   </div>
-  <div class="sm">본인 자녀의 리포트만 볼 수 있어요. 5번 틀리면 10분 동안 잠깁니다.<br>문의 031-711-1222</div>
+  <div class="sm">복소수 무료특강(12/20) 진단평가 결과와 전체 총평을 볼 수 있어요.<br>본인 자녀의 리포트만 볼 수 있어요. 5번 틀리면 10분 동안 잠깁니다.<br>문의 031-711-1222</div>
 </div>
 <div id="root" hidden></div>
 <script src="cxreport_view.js"></script>
@@ -60,6 +60,7 @@ async function go(){
       window.CXR_SAVE = async fb => { const x = await rpc('cx_report_feedback', {p_name:nm, p_p4:p4, p_fb:fb}); if(!x.ok) throw new Error('save'); };
       $('#login').hidden = true; $('#root').hidden = false;
       renderReport($('#root'), D);
+      const gl = document.getElementById('cx_gsm'); if(gl) gl.addEventListener('click', () => { rpc('cx_report_gsm', {p_name:nm, p_p4:p4}).catch(() => {}); });
       if(j.feedback_done){ const m = document.getElementById('cx_msg'); if(m) m.textContent = '이미 후기를 남겨 주셨어요. 다시 보내시면 새 내용으로 바뀝니다.'; }
       window.scrollTo(0,0);
     }

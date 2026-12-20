@@ -108,6 +108,9 @@ footer{height:50px}
     <div class="sec-title sec">수업에 관심 보인 분 <small>(신청 완료 화면에서 'MATHY YURI 알아보기'를 누른 분)</small></div>
     <div class="panel sec"><div id="clickBox"></div></div>
 
+    <div class="sec-title sec">진단 리포트 열람 현황 <small>(학생 이름 + 학부모 번호로 로그인해 리포트를 본 분)</small></div>
+    <div class="panel sec"><div id="viewBox" style="overflow-x:auto"></div></div>
+
     <div class="sec-title sec">아직 응답 안 한 분 찾기 <small>(문자 보낸 명단을 붙여넣고 비교)</small></div>
     <div class="panel sec noprint">
       <p class="hintp">문자를 보낸 <b>학생 이름과 전화번호</b>가 한 줄에 한 가정씩 들어 있으면 돼요. 이 브라우저에만 저장돼요.</p>
@@ -192,6 +195,7 @@ async function load(){
     all.forEach(x => { const k = norm(x.student_name)+'|'+norm(x.parent_name)+'|'+x.phone4; x._latest = !m.has(k); if(!m.has(k)) m.set(k, {key:k, latest:x, rows:[]}); m.get(k).rows.push(x); });
     people = [...m.values()].map(g => ({...g.latest, _rows:g.rows, _paid:g.rows.some(r => r.paid), _paidAt:(g.rows.find(r => r.paid)||{}).paid_at}));
     await loadClicks();
+    await loadViews();
     render();
   }catch(err){ toast('불러오지 못했어요. 잠시 후 새로고침해 주세요.'); }
 }
@@ -214,6 +218,34 @@ function renderClicks(){
   box.innerHTML = `<div style="margin-bottom:8px;font-size:14px"><b>${list.length}가정</b>이 눌렀어요 (총 ${clicks.length}번) · 신청한 ${people.length}가정 중 ${Math.round(list.length / Math.max(people.length,1) * 100)}%</div>` +
     `<table class="t"><tr><th>학생</th><th>학부모</th><th>누른 횟수</th><th>마지막으로 누른 때</th></tr>` +
     list.map(x => `<tr><td><b>${esc(x.c.student_name)}</b></td><td>${esc(x.c.parent_name||'-')}</td><td class="c">${x.n}</td><td>${esc(fmt(x.last))}</td></tr>`).join('') + '</table>';
+}
+
+/* ---------- 진단 리포트 열람 현황 ---------- */
+let views = null, viewCols = true;   // null = 표가 아직 없음 / viewCols=false: 열람 기록 칸(v2 SQL)이 아직 없음
+async function loadViews(){
+  views = null; viewCols = true;
+  const base = `${SUPABASE_URL}/rest/v1/cx_report?select=`;
+  try{
+    let r = await fetch(base + 'student_name,phone4,view_count,first_viewed,last_viewed,gsm_clicks,gsm_last_click,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)});
+    if(!r.ok){ viewCols = false; r = await fetch(base + 'student_name,phone4,feedback_at,updated_at&order=student_name.asc', {headers:hdr(token)}); }
+    views = r.ok ? await r.json() : null;
+  }catch(_){ views = null; }
+}
+function renderViews(){
+  const box = $('#viewBox');
+  if(views === null){ box.innerHTML = '<div style="color:var(--muted)">리포트 표를 읽지 못했어요 (cxreport_setup.sql 을 Run 했는지 확인해 주세요)</div>'; return; }
+  if(!views.length){ box.innerHTML = '<div style="color:var(--muted)">아직 올라간 리포트가 없어요 (리포트_이름.sql 을 Run 하면 올라가요)</div>'; return; }
+  const note = viewCols ? '' : '<div style="color:#D4402A;font-weight:700;margin-bottom:8px">열람 기록 칸이 아직 없어요. cxreport_v2_views.sql 을 Run 하면 그때부터 기록돼요.</div>';
+  const seen = views.filter(v => (v.view_count||0) > 0).length, gs = views.filter(v => (v.gsm_clicks||0) > 0).length, fb = views.filter(v => v.feedback_at).length;
+  const rows = views.slice().sort((a,b) => ko(a.student_name, b.student_name)).map(v => {
+    const pp = people.find(p => norm(p.student_name) === norm(v.student_name) && String(p.phone4) === String(v.phone4));
+    const vc = v.view_count||0;
+    return `<tr><td><b>${esc(v.student_name)}</b></td><td>${esc(pp ? (pp.parent_name||'-') : '(신청 기록 없음)')}</td>` +
+      (viewCols ? `<td class="c">${vc ? '<b style="color:#1f7a4f">본 분</b>' : '<span style="color:#D4402A">아직 안 봄</span>'}</td><td class="c">${vc}</td><td>${esc(fmt(v.first_viewed)||'-')}</td><td>${esc(fmt(v.last_viewed)||'-')}</td><td class="c">${(v.gsm_clicks||0) ? '<b>'+v.gsm_clicks+'번</b> · '+esc(fmt(v.gsm_last_click)) : '-'}</td>` : '') +
+      `<td class="c">${v.feedback_at ? '<b style="color:#1f7a4f">남김</b> · '+esc(fmt(v.feedback_at)) : '-'}</td></tr>`;
+  }).join('');
+  box.innerHTML = note + `<div style="margin-bottom:8px;font-size:14px">리포트가 올라간 <b>${views.length}가정</b> 중 <b>${seen}가정</b>이 열어 봤어요` + (viewCols ? ` · 공수내모 알아보기를 누른 가정 <b>${gs}</b> · 후기를 남긴 가정 <b>${fb}</b>` : '') + '</div>' +
+    `<table class="t"><tr><th>학생</th><th>학부모(신청 정보)</th>` + (viewCols ? '<th>열람</th><th>횟수</th><th>처음 본 때</th><th>마지막으로 본 때</th><th>공수내모 알아보기</th>' : '') + `<th>후기</th></tr>${rows}</table>`;
 }
 
 /* ---------- 선행진도 표 ---------- */
@@ -274,6 +306,7 @@ function render(){
     : '<div style="color:var(--muted)">아직 신청이 없어요</div>');
 
   renderClicks();
+  renderViews();
   $('#raw').innerHTML = all.length
     ? all.map(x => `<div class="rw ${x._latest?'':'old'}"><span><b>${esc(x.student_name)}</b> · ${esc(x.parent_name)} (${esc(x.phone4)}) · <span class="badge ${x.attend==='불참'?'no':'ok'}">${esc(x.attend)}</span>${x._latest?'':' <span class="badge">이전</span>'} <span style="color:var(--muted)">${esc(fmt(x.created_at))}</span></span><button class="btn ghost sm" data-del="${esc(x.id)}" type="button" style="color:var(--red);border-color:var(--red)">지우기</button></div>`).join('')
     : '<div style="color:var(--muted)">아직 접수된 게 없어요</div>';
