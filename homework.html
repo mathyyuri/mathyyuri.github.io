@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="sso.js?v=1"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f6f0e4;--card:#fffdf8;--ok:#2f7d5b;--bad:#b84a4a;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR","Malgun Gothic",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -84,8 +85,8 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function nowMs(){return Date.now()+S.skew}
 async function call(fn,args){var r;try{r=await fetch(RPC+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)})}catch(e){return{ok:false,error:'인터넷 연결을 확인해 주세요'}}
  if(!r.ok)return{ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 68_공수내모_과제제출_서버.sql 을 먼저 실행해 주세요':'')};try{return await r.json()}catch(e){return{ok:false,error:'서버 응답을 읽지 못했어요'}}}
-async function api(a,args){var j=await call('ac_hw',{p_action:a,p_token:S.tok,p_args:args||{}});if(j&&j.now)S.skew=Date.parse(j.now)-Date.now();
- if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){S.tok=null;try{localStorage.removeItem(TK)}catch(e){}S.view='login';render('로그인이 풀렸어요. 다시 들어와 주세요')}return j}
+async function api(a,args){var j=await call('ac_hw',{p_action:a,p_token:S.tok,p_args:args||{}});if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){try{var nt=await SSO.newer(S.tok);if(nt){S.tok=nt;j=await call('ac_hw',{p_action:a,p_token:S.tok,p_args:args||{}})}}catch(e){}}if(j&&j.now)S.skew=Date.parse(j.now)-Date.now();
+ if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){S.tok=null;try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}S.view='login';render('로그인이 풀렸어요. 다시 들어와 주세요')}return j}
 async function ms(a,args){return call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}})}
 function toast(t){var e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},2600)}
 /* ── 날짜 (한국 시간) ── */
@@ -121,13 +122,13 @@ var ROLE='student';
 function bindLogin(){document.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){ROLE=b.dataset.r;document.querySelectorAll('[data-r]').forEach(function(x){x.className='btn'+(x===b?'':' gh')});$('#fs').hidden=ROLE!=='student';$('#ft').hidden=ROLE==='student'}});
  $('#go').onclick=async function(){var args={academy:'bd'};if(ROLE==='student'){args.role='student';args.name=$('#nm').value.trim();args.pin=$('#pin').value.trim();if(!args.name||!args.pin){toast('이름과 뒤 4자리를 넣어 주세요');return}}else{args.role='admin';args.password=$('#pw').value;if(!args.password){toast('비밀번호를 넣어 주세요');return}}
   this.disabled=true;var j=await call('ac_api',{p_action:'login',p_token:null,p_args:args});if((!j||!j.ok)&&ROLE==='admin'){args.role='ta';j=await call('ac_api',{p_action:'login',p_token:null,p_args:args})}this.disabled=false;
-  if(!j||!j.ok){toast((j&&j.error)||'로그인하지 못했어요');return}S.tok=j.token;try{localStorage.setItem(TK,S.tok)}catch(e){}boot()}}
+  if(!j||!j.ok){toast((j&&j.error)||'로그인하지 못했어요');return}S.tok=j.token;try{localStorage.setItem(TK,S.tok)}catch(e){}try{SSO.save(S.tok)}catch(e){}boot()}}
 /* ── 시작 ── */
-async function boot(){if(!S.tok){S.view='login';render();return}
+async function boot(){if(!S.tok){try{S.tok=await SSO.pull()}catch(e){}}if(!S.tok){S.view='login';render();return}
  var j=await api('list');if(!j||!j.ok){if(S.view!=='login'){S.view='login';render((j&&j.error)||'불러오지 못했어요')}return}
  S.list=j.list;S.list.forEach(function(e){if(e.mine&&!e.mine.tries)e.mine=null});S.staff=j.staff;S.admin=j.admin;S.me=j.me;
  $('#who').innerHTML=(S.staff?'선생님':esc((S.me||{}).name)+' 학생')+' <button class="tb" id="out" type="button">로그아웃</button>';
- $('#out').onclick=async function(){await call('ac_api',{p_action:'logout',p_token:S.tok,p_args:{}});S.tok=null;try{localStorage.removeItem(TK)}catch(e){}location.reload()};
+ $('#out').onclick=async function(){await call('ac_api',{p_action:'logout',p_token:S.tok,p_args:{}});S.tok=null;try{localStorage.removeItem(TK)}catch(e){}try{await SSO.clear()}catch(e){}location.reload()};
  S.view='list';render();var want=qs.get('exam');if(want&&S.list.some(function(x){return x.id===want})){S.staff?openRows(want):openExam(want)}}
 /* ── 목록 ── */
 var GUIDE='<div class="card guide"><b>이렇게 제출해요</b><ol><li>문제를 읽고 <b>답(①~⑤)</b>을 눌러요.</li><li>답을 누르면 그 <b>바로 옆</b>에 <b>확신</b> 버튼이 나와요. 얼마나 확신하는지 눌러요 (확실 · 긴가민가 · 모름). 답을 모르겠으면 <b>[답을 모르겠어요]</b>를 눌러요.</li><li><b>서술형</b>은 노트에 푼 풀이를 <b>사진</b>으로 찍어 올려요 (한 문제에 3장까지).</li><li>맨 아래 <b>[제출하기]</b>를 눌러요. 마감 전에는 다시 제출할 수 있어요 (최대 5번).</li><li><b>마감이 지나도</b> 마감 전에 낸 과제는 틀린 문제(✕)를 다시 풀어 <b>[오답 고쳐 내기]</b>로 고칠 수 있어요 (최대 5번, 점수는 그대로 · 고치면 △).</li></ol><div class="muted sm" style="margin-top:6px"><b>서술형 점수는 마감 시간 이후에 선생님이 채점해서 올려요.</b> 그 전에는 객관식 점수만 보여요.<br>마감은 화요일·목요일 밤 11:59예요. 마감 전날과 당일에 알림이 와요.</div></div>';

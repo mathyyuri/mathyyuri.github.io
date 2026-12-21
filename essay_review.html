@@ -27,6 +27,7 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
 .empty{text-align:center;color:var(--mut);padding:26px 8px;font-size:14px;line-height:1.7}
 @media(max-width:560px){.wrap{padding:10px 12px 50px}}
 </style></head><body><div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
+<script src="sso.js?v=1"></script>
 <script>
 (function () {
   var qs = new URLSearchParams(location.search), SBU = qs.get('sb') && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(qs.get('sb')) ? qs.get('sb') : 'https://eqllmvfbcdtzercliicy.supabase.co/', RPC = SBU.replace(/\/?$/, '/') + 'rest/v1/rpc/', KEY = 'sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK = 'acadapp_tok_v1';
@@ -47,8 +48,10 @@ td.ok{color:var(--acc);font-weight:800}td.no{color:var(--bad);font-weight:800}
 
   /* ── 시작 ── */
   async function boot() {
+    if (!S.tok) { try { S.tok = await SSO.pull(); } catch (e) { } }   /* 홈페이지 로그인 열쇠가 IndexedDB 에만 남아 있어도 되살려요 */
     if (!S.tok) return needLogin();
     var j = await rv('exams', {});
+    if (!j.ok && /다시 로그인/.test(j.error || '')) { try { var nt = await SSO.newer(S.tok); if (nt) { S.tok = nt; j = await rv('exams', {}); } } catch (e) { } }   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
     if (!j.ok) { if (/다시 로그인/.test(j.error || '')) return needLogin(); return shell(head('서술형 첨삭 보기') + '<div class="card"><div class="empty">' + esc(j.error) + '</div></div>'); }
     S.staff = !!j.staff; S.exams = j.exams || [];
     if (S.staff) { var l = await call('ac_omr', 'list', {}); S.exlist = (l && l.ok && l.list) ? l.list : []; }

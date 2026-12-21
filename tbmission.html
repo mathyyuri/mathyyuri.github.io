@@ -11,6 +11,7 @@
 <script src="whycheck.js?v=6"></script>
 <script src="signal.js?v=1"></script>
 <script src="mbcomment.js?v=1"></script>
+<script src="sso.js?v=1"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f4f1ea;--card:#fff;--ok:#2f7d5b;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR","Malgun Gothic",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -108,14 +109,16 @@ function badge(c){return '<span class="cb" style="background:'+cc(c)+';color:'+c
 function pct(a,b){return b?Math.round(a*100/b):0}
 var S={tok:null,me:null,list:[],cards:{},sel:null,ex:null,R:[],C:null,view:'my',who:null,prob:{},figs:{},sort:'no',studs:null,msg:'',season:'fin',ov:false,hist:null,fromOv:false,acf:(function(){try{return localStorage.getItem('tbm_acf')||''}catch(e){return ''}})()};
 try{S.tok=localStorage.getItem(TK)}catch(e){}
+try{SSO.watch(function(t){S.tok=t})}catch(e){}   /* 홈페이지·다른 창이 열쇠를 새것으로 바꾸면 따라가요 */
+async function relog(j){if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){try{var t=await SSO.newer(S.tok);if(t){S.tok=t;return true}}catch(e){}}return false}   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
 
 /* ───────── 서버 ───────── */
 async function call(fn,args){
  var r;try{r=await fetch(RPC+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)})}catch(e){return {ok:false,error:'인터넷 연결을 확인해 주세요'}}
  if(!r.ok)return {ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 4_교과서미션_서버.sql 을 먼저 실행해 주세요':'')};
  try{return await r.json()}catch(e){return {ok:false,error:'서버 응답을 읽지 못했어요'}}}
-async function api(a,args){var j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);return j}
-async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok&&isTa()&&S.me){await taLoad();j.list=(j.list||[]).filter(taOkMission)}return j}   /* 조교는 원장님이 정한 설정(조교 메뉴 설정)대로 미션이 보여요 — 기본: 분당 조교=공수내모 미션+오답노트 */
+async function api(a,args){var j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});if(await relog(j))j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);return j}
+async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});if(await relog(j))j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok&&isTa()&&S.me){await taLoad();j.list=(j.list||[]).filter(taOkMission)}return j}   /* 조교는 원장님이 정한 설정(조교 메뉴 설정)대로 미션이 보여요 — 기본: 분당 조교=공수내모 미션+오답노트 */
 var TA_DEF={bd:{scope:'gsm',notes:true,why:true,tabs:['main']},ds:{scope:'all',notes:false,why:true,tabs:['main']}};
 var TA_TABS=[['main','정오표 · 분석'],['my','학생별 성적'],['board','전체 성적표'],['rate','번호별 정답률'],['note','오답노트']];
 function taCfgOf(ac){var d=TA_DEF[ac]||TA_DEF.bd,c=(S.tacfg&&S.tacfg[ac])||{},ok=TA_TABS.map(function(x){return x[0]});return {scope:(c.scope==='all'||c.scope==='gsm')?c.scope:d.scope,notes:typeof c.notes==='boolean'?c.notes:d.notes,why:typeof c.why==='boolean'?c.why:d.why,tabs:Array.isArray(c.tabs)?c.tabs.filter(function(t){return ok.indexOf(t)>=0}):d.tabs.slice()}}
@@ -124,7 +127,7 @@ async function taLoad(force){if(S.tacfg!==undefined&&!force)return;var j=await c
 function taOkMission(m){var c=taCfg();return isNoteM(m)?c.notes:(c.scope==='all'||m.cls==='공수내모')}
 
 function guard(j){if(j&&j.ok===false&&/다시 로그인/.test(j.error||''))logout(true)}
-function logout(soft){S.tok=null;S.me=null;try{localStorage.removeItem(TK)}catch(e){}if(!soft||true)render()}
+function logout(soft){S.tok=null;S.me=null;try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}if(!soft||true)render()}
 var isTa=function(){return !!S.me&&S.me.role==='ta'&&!/^(대표원장|원장|부원장)/.test(String(S.me.name||''))};
 var isStaff=function(){return S.me&&(S.me.role==='admin'||S.me.role==='ta')};
 var isAdmin=function(){return S.me&&S.me.role==='admin'};
@@ -905,7 +908,7 @@ document.addEventListener('click',async function(ev){
  if(a==='login'){var st2=LOGIN.role==='admin'||LOGIN.role==='ta',args={academy:LOGIN.ac,role:LOGIN.role};if(st2)args.password=$('#lpin').value;else{args.name=$('#lname').value.trim();args.pin=$('#lpin').value.trim()}
   b.disabled=true;var j=await call('ac_api',{p_action:'login',p_token:null,p_args:args});b.disabled=false;
   if(!j||!j.ok){$('#lerr').textContent=(j&&j.error)||'로그인하지 못했어요';return}
-  S.tok=j.token;try{localStorage.setItem(TK,S.tok)}catch(e){}await boot();return}
+  S.tok=j.token;try{localStorage.setItem(TK,S.tok)}catch(e){}try{SSO.save(S.tok)}catch(e){}await boot();return}
  if(a==='nickview'){NICK=!NICK;try{localStorage.setItem(NICKK,NICK?'1':'0')}catch(e){}render();return}
  if(a==='home'){goHome();return}
  if(a==='prepmk'){await prepOk(+b.getAttribute('data-i'));return}
@@ -995,6 +998,6 @@ document.addEventListener('input',function(ev){var t=ev.target;if(t.getAttribute
 if(window.mbcInit)mbcInit({S:S,esc:esc,api:api,isStaff:isStaff,gRows:gRows,badge:badge});
 if(window.sigInit)sigInit({S:S,esc:esc,call:call,isStaff:isStaff,whoRow:whoRow,gRows:gRows});
 if(window.whyInit)whyInit({S:S,esc:esc,call:call,guard:guard,isStaff:isStaff,render:render,openMission:openMission,badge:badge,cn:cn,ms:ms,gRows:gRows});
-render();if(S.tok)boot();
+render();if(S.tok)boot();else try{SSO.pull().then(function(t){if(t&&!S.tok){S.tok=t;boot()}})}catch(e){}   /* 홈페이지 로그인 열쇠가 IndexedDB 에만 남아 있어도 되살려요 */
 })();
 </script></body></html>

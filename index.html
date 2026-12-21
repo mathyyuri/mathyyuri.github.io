@@ -664,7 +664,15 @@ function renderLogin(){
 /* 메인 틀 */
 const TABS=[['home','<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>','홈'],['feed','<svg viewBox="0 0 24 24"><path d="M5 4h11v16H7a2 2 0 0 1-2-2zM16 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3"/></svg>','소식'],['lesson','<svg viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v16H7a2 2 0 0 0-2 2zM5 19V5M9 7h6"/></svg>','수업'],['mission','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>','미션'],['exam','<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>','누적성적'],['msg','<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>','메시지']];
 const TAB_ORDER=['home','feed','mission','exam','lesson','msg'];TABS.sort((a,b)=>TAB_ORDER.indexOf(a[0])-TAB_ORDER.indexOf(b[0]));
-const tabsBase=()=>isStaff()?(me().role==='ta'?(isDir()?TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크']]):[['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','오늘의 할일'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','채점']]):TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','관리']])):TABS;
+/* 대치에스플러스 조교(직함 없는 운영진)도 소식·수업(진도)·미션·누적성적(성적차트)을 볼 수 있어요 — 관리 상황을 알도록(2026-12-21). 분당 조교는 그대로. */
+const TA_INFO=['feed','lesson','mission','exam'];
+const taInfo=()=>{try{const u=me();return !!u&&u.role==='ta'&&u.ac==='ds'&&!isDir();}catch(e){return false;}};
+const taInfoTabs=()=>taInfo()?TABS.filter(t=>TA_INFO.indexOf(t[0])>=0):[];
+/* 조교는 이 네 탭을 '보기만' 해요: 글쓰기·일정/수업 추가·미션/시험 올리기·삭제 버튼은 숨기고, 눌러도 막아요(서버는 따로 권한을 확인해요). */
+const TA_RO=['write','editpost','pin','delpost','cform','cdel','newmission','mdone','mdel','newexam','exdel'];
+const taRO=()=>taInfo()&&TA_INFO.indexOf(S.tab)>=0;
+(function(){try{const st=document.createElement('style');st.textContent=TA_RO.map(a=>'body.ta-ro [data-a="'+a+'"]').join(',')+'{display:none!important}';document.head.appendChild(st);}catch(e){}})();
+const tabsBase=()=>isStaff()?(me().role==='ta'?(isDir()?TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크']]):[['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','오늘의 할일'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','채점']].concat(taInfoTabs())):TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','관리']])):TABS;
 const tabsNow=()=>{let L=tabsBase();if(typeof shopTab==='function')L=shopTab(L);if(typeof sinfoTab==='function')L=sinfoTab(L);if(typeof mcTabs==='function')L=mcTabs(L);return L;};   /* 공수내모 반 '교재 구매' 탭은 shop.js 가 끼워 넣어요 */
 function badgeFor(t){const u=me();
  if(t==='feed'){if(isStaff())return feedNewCount();return DB.posts.filter(p=>postVis(p)&&!p.reads.includes(u.id)).length;}
@@ -679,7 +687,7 @@ const EB={home:'welcome back',feed:'news & notice',lesson:'class & schedule',mis
 function titleOf(t){return {home:'홈',feed:'소식',lesson:'수업',mission:'미션',exam:'누적성적',msg:'메시지',admin:(me().role==='ta'?'교과서 미션 채점':'관리'),todo:(me().role==='ta'&&!isDir()?'오늘의 할일':'지시사항'),att:'출석체크',shop:(typeof shopTitle==='function'?shopTitle():'교재 구매'),sinfo:'학생 정보',mcnew:'수강생 등록'}[t]||(String(t).indexOf('mc:')===0&&U[String(t).slice(3)]?U[String(t).slice(3)].name:'');}
 function renderMain(){
  ensurePv();
- if(me().role==='ta'&&!isDir()&&S.tab!=='admin'&&S.tab!=='todo'&&S.tab!=='att'&&S.tab!=='sinfo'){S.tab='todo';}if(S.tab==='admin'&&me().role==='ta'&&isDir()){S.tab='home';}if(typeof mcGuard==='function')mcGuard();
+ if(me().role==='ta'&&!isDir()&&S.tab!=='admin'&&S.tab!=='todo'&&S.tab!=='att'&&S.tab!=='sinfo'&&!(taInfo()&&TA_INFO.indexOf(S.tab)>=0)){S.tab='todo';}document.body.classList.toggle('ta-ro',taRO());if(S.tab==='admin'&&me().role==='ta'&&isDir()){S.tab='home';}if(typeof mcGuard==='function')mcGuard();
  const u=me(),a=AC[curAc()],st=stuOf(u);
  const dn=inMc()?'MATHY CLASS':a.name;   /* MATHY CLASS 수강생에게는 학원 이름 대신 이 이름 */
  const sub=isStaff()?(ROLE[u.role]+' · '+dn):((isMc(st.cls)?'MATHY CLASS':st.cls)+' · '+st.name+(u.role==='parent'?' 학부모':' 학생'));
@@ -2368,6 +2376,7 @@ function saveNotif(){return mut('settings_set',{key:'notif',value:DB.set.notif},
 /* ── 클릭 ── */
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,id=t.dataset.id;
+ if(taRO()&&TA_RO.indexOf(a)>=0){toast('조교는 이 화면을 보기만 할 수 있어요');return;}
  if(a==='open'&&t.tagName!=='BUTTON'&&e.target.closest('a,img'))return;   /* 글 속 버튼·사진을 누를 땐 글이 접히거나 펼쳐지지 않게 */
  if(a==='gopost'){e.preventDefault();S.tab='feed';S.ftype='all';S.open[id]=1;const p=DB.posts.find(x=>x.id===id);if(p)readPost(p);render(0);const el=document.getElementById('post_'+id);if(el)el.scrollIntoView({block:'start'});return;}
  switch(a){
