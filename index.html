@@ -1548,14 +1548,14 @@ async function viewAsStart(){
  const isS=VAM==='student'||VAM==='parent';
  let j;try{const r=await fetch(VIEWAS_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:API_KEY,Authorization:'Bearer '+API_KEY},body:JSON.stringify({p_action:'start',p_token:TOKEN,p_args:isS?{mode:VAM,sid:pid}:{mode:VAM,staff_id:pid}})});j=r.ok?await r.json():{ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 20_미리보기_서버.sql 을 먼저 실행해 주세요':'')};}catch(e){j={ok:false,error:'인터넷 연결을 확인해 주세요'};}
  if(!j||!j.ok){toast((j&&j.error)||'미리보기를 시작하지 못했어요');return;}
- VIEW={orig:TOKEN,ac:S.ac,tab:S.tab,label:j.label};TOKEN=j.token;closeModal();
+ VIEW={orig:TOKEN,ac:S.ac,tab:S.tab,label:j.label};TOKEN=j.token;window.__VIEWTOK=j.token;closeModal();   /* 화면 속 채점 칸(iframe)도 보는 사람의 열쇠로, 보기만 하도록 알려 줘요 */
  viewReset();await resync();S.ac=j.academy||S.ac;S.tab='home';S.cls='all';S.thread=null;S.open={};S.exsel=null;S.rex=null;S.rstu='';render(0);window.scrollTo(0,0);
 }
 function viewReset(){PV=undefined;FEEDPREV=undefined;dropCaches();ATD=undefined;ATDR={};TODOE=null;RX.post={};RX.msg={};Object.keys(RXL).forEach(k=>delete RXL[k]);PUSH_ON=undefined;PUSHMARKED=false;LASTLOAD=Date.now();}
 async function viewEnd(auto){
  if(!VIEW)return;const v=VIEW;
  try{await api('logout');}catch(e){}
- VIEW=null;TOKEN=v.orig;viewReset();await resync();S.ac=v.ac;S.tab=v.tab;S.cls='all';S.thread=null;S.open={};render(0);
+ VIEW=null;window.__VIEWTOK=null;TOKEN=v.orig;viewReset();await resync();S.ac=v.ac;S.tab=v.tab;S.cls='all';S.thread=null;S.open={};render(0);
  toast(auto?'미리보기가 끝나서 원장 화면으로 돌아왔어요':'원장 화면으로 돌아왔어요');
 }
 

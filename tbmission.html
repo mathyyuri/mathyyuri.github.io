@@ -109,11 +109,14 @@ function badge(c){return '<span class="cb" style="background:'+cc(c)+';color:'+c
 function pct(a,b){return b?Math.round(a*100/b):0}
 var S={tok:null,me:null,list:[],cards:{},sel:null,ex:null,R:[],C:null,view:'my',who:null,prob:{},figs:{},sort:'no',studs:null,msg:'',season:'fin',ov:false,hist:null,fromOv:false,acf:(function(){try{return localStorage.getItem('tbm_acf')||''}catch(e){return ''}})()};
 try{S.tok=localStorage.getItem(TK)}catch(e){}
-try{SSO.watch(function(t){S.tok=t})}catch(e){}   /* 홈페이지·다른 창이 열쇠를 새것으로 바꾸면 따라가요 */
-async function relog(j){if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){try{var t=await SSO.newer(S.tok);if(t){S.tok=t;return true}}catch(e){}}return false}   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
+var VIEWM=false;try{if(window.parent&&window.parent!==window&&window.parent.__VIEWTOK){VIEWM=true;S.tok=window.parent.__VIEWTOK}}catch(e){}   /* 원장 미리보기(조교·학생 화면으로 보기) 중이면 보는 사람의 열쇠로, 보기만 해요 */
+var VIEW_OK={ac_api:['sync','public','post_img','logout'],ac_mission:['list','load','problems','history','students'],ac_note:['mine','get','mlist','auto'],ac_tools:['get'],ac_react:['get'],ac_gsm:['me','vstat']};
+try{SSO.watch(function(t){if(!VIEWM)S.tok=t})}catch(e){}   /* 홈페이지·다른 창이 열쇠를 새것으로 바꾸면 따라가요 */
+async function relog(j){if(VIEWM)return false;if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){try{var t=await SSO.newer(S.tok);if(t){S.tok=t;return true}}catch(e){}}return false}   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
 
 /* ───────── 서버 ───────── */
 async function call(fn,args){
+ if(VIEWM){var va=args&&args.p_action;if(!((va&&VIEW_OK[fn]&&VIEW_OK[fn].indexOf(va)>=0)||(fn==='ac_tacfg'&&args&&args.p_act==='get'))){try{console.warn('미리보기 중 막음',fn,va)}catch(e){}return {ok:false,error:'미리보기 중에는 저장·전송이 안 돼요'}}}
  var r;try{r=await fetch(RPC+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)})}catch(e){return {ok:false,error:'인터넷 연결을 확인해 주세요'}}
  if(!r.ok)return {ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 4_교과서미션_서버.sql 을 먼저 실행해 주세요':'')};
  try{return await r.json()}catch(e){return {ok:false,error:'서버 응답을 읽지 못했어요'}}}
@@ -127,7 +130,7 @@ async function taLoad(force){if(S.tacfg!==undefined&&!force)return;var j=await c
 function taOkMission(m){var c=taCfg();return isNoteM(m)?c.notes:(c.scope==='all'||m.cls==='공수내모')}
 
 function guard(j){if(j&&j.ok===false&&/다시 로그인/.test(j.error||''))logout(true)}
-function logout(soft){S.tok=null;S.me=null;try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}if(!soft||true)render()}
+function logout(soft){S.tok=null;S.me=null;if(!VIEWM){try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}}if(!soft||true)render()}
 var isTa=function(){return !!S.me&&S.me.role==='ta'&&!/^(대표원장|원장|부원장)/.test(String(S.me.name||''))};
 var isStaff=function(){return S.me&&(S.me.role==='admin'||S.me.role==='ta')};
 var isAdmin=function(){return S.me&&S.me.role==='admin'};
