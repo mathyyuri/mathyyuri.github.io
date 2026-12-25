@@ -201,10 +201,10 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  function fbSet(uid, k, v) { if (!S.fb) S.fb = {}; var o = S.fb[uid] || (S.fb[uid] = {}); o[k] = v; save(); }
  function whyHtml(fb) {
   var bx = function (k, v, label) { return '<span class="wk' + (fb[k] === v ? ' on' : '') + '" data-k="' + k + '" data-v="' + v + '"><i></i>' + label + '</span>'; };
-  return '<div class="why5"><div class="wh"><b>STEP 1</b><span>틀린 이유</span><em>풀기 전에 1개 꼭 체크 ✔</em></div><div class="wo">'
-   + WHYT.map(function (t, i) { return bx('why', i + 1, CIRC[i] + ' ' + t); }).join('')
-   + '<span class="ws">⑤ 라면 → ' + bx('sub', 'u', '해설 보면 이해') + bx('sub', 'n', '봐도 모름') + '</span></div>'
-   + '<div class="wl"><span>어디서 막혔나요?</span><div class="fbt" data-f="stuck" contenteditable="true"></div></div></div>';
+  return '<div class="why5"><div class="wh"><b>틀린<br>이유</b></div><div class="wr"><div class="wo">'
+   + WHYT.map(function (t, i) { return bx('why', i + 1, t); }).join('')
+   + '</div><div class="ws"><em>못 풀었다면</em>' + bx('sub', 'u', '해설 보면 이해') + bx('sub', 'n', '봐도 모름')
+   + '<span class="wl">막힌 곳</span><div class="fbt" data-f="stuck" contenteditable="true"></div></div></div></div>';
  }
  function tfbHtml(fb) {
   var bx = function (v, label) { return '<span class="wk' + (fb.mark === v ? ' on' : '') + '" data-k="mark" data-v="' + v + '"><i></i>' + label + '</span>'; };
@@ -240,7 +240,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
    h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
   } else if (!t) h += '<div class="ans">답 <u></u></div>';
-  h += whyHtml(fb) + '<div class="sol"><span>STEP 2 · 다시 풀기</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + tfbHtml(fb) + TOOLS_P;
+  h += whyHtml(fb) + '<div class="sol"><span>다시 풀기</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + tfbHtml(fb) + TOOLS_P;
   el.innerHTML = h;
   qa(el, '.fbt').forEach(function (d) { if (fb[d.dataset.f]) d.innerText = fb[d.dataset.f]; });
   var q = el.querySelector('.q'); q.innerHTML = e.stem != null ? e.stem : p.st; prepare(q);
