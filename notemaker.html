@@ -111,7 +111,7 @@ tr.exr:hover{background:#fbf6ea}
   <div class="card" id="gsmCard" style="display:none">
    <h2>② 추가 · 공수내모 MEN BOOK 구성</h2>
    <div class="row" style="margin-bottom:8px">
-    <label class="lab" title="초록·금 표지, 반 이름 '공수내모', 틀린 이유 체크를 문제 글 위에, 단원·난이도 분석 쪽을 넣어요. 공수내모 학생을 고르면 자동으로 켜져요"><input type="checkbox" id="gsmOn"> <b>공수내모 구성</b> <span class="muted">(초록·금 표지 · 반 이름 '공수내모' · 틀린 이유 체크를 문제 위에 · 단원·난이도 분석 쪽)</span></label>
+    <label class="lab" title="초록·금 표지, 반 이름 '공수내모', 단원·난이도 분석 쪽을 넣어요. 공수내모 학생을 고르면 자동으로 켜져요"><input type="checkbox" id="gsmOn"> <b>공수내모 구성</b> <span class="muted">(초록·금 표지 · 반 이름 '공수내모' · 단원·난이도 분석 쪽)</span></label>
    </div>
    <div class="row" style="margin-bottom:8px">
     <label class="lab" title="동형·과제(서술형 포함)에서 틀린 문제마다, 짝이 되는 학교 시험 원본 문제 1개를 바로 옆(한 쪽 왼쪽·오른쪽)에 같이 넣어요. KILLER 변형은 시험 원문제를 짝으로 넣어요. 원본도 채점용 미션에 들어가서 ○✕△ 기록이 계속 쌓여요"><input type="checkbox" id="gsmOrig" checked> 틀린 <b>동형·과제·KILLER 문제마다 원본 문제 1개</b>를 같이 (동형|원본이 한 쪽에 나란히 · 원본의 ○✕△ 기록도 누적)</label>
@@ -1162,7 +1162,7 @@ function buildTheory(nm, per, today, groups, POOL, coverHtml, backInner, AT, rou
  for (var pi = 0; pi < parts; pi++) sumItems.push({ id: 'sum' + (pi + 1), kind: 'pg', cls: 'pg full mbsum ' + ((pi + 2) % 2 === 0 ? 'even' : 'odd'), html: MB.summaryHtml(info, rows.slice(pi * CH, (pi + 1) * CH), pi + 1, parts) });
  var statItem = { id: 'stat', kind: 'pg', cls: 'pg full mbsum ' + ((parts + 2) % 2 === 0 ? 'even' : 'odd'), html: MB.statsHtml(info, AT.stats) };
  var gItems = G ? [{ id: 'gstat', kind: 'pg', cls: 'pg full mbsum ' + ((parts + 2) % 2 === 0 ? 'even' : 'odd'), html: MB.gsmStatsHtml(info, G, AT.stats) }] : [];
- var INTRO = '<div class="parthd mini"><span class="en">WRONG ANSWERS</span><b class="ed">오답 문제</b><p class="ed">' + esc(nm) + ' 학생이 틀린 문제를 교재별로 모았습니다. 한 쪽에 2문제(왼쪽·오른쪽 단에 한 문제씩), 풀이 칸은 남는 공간을 넉넉하게 잡았어요.</p></div>';
+ var INTRO = '<div class="parthd mini"><span class="en">WRONG ANSWERS</span><b class="ed">오답 문제</b></div>';
  return [
   { id: 'cover', kind: 'pg', cls: 'pg full mbcover', html: coverHtml }].concat(sumItems, (G ? [] : [statItem]).concat(gItems, [
   { id: 'mk-intro', kind: 'intro', html: INTRO },

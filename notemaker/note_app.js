@@ -1,4 +1,3 @@
-var WHY5 = '<div class="why5"><b>틀린 이유 (1개)</b><span>□ ① 조건 읽기</span><span>□ ② 개념 부족</span><span>□ ③ 계산 실수</span><span>□ ④ 시간 부족</span><span>□ ⑤ 못 풀었음 <small>(□ 해설 보면 이해 □ 봐도 모름)</small></span></div>';
 function solOf(so) {                                      /* 정답 칸에 보일 풀이: 그림은 빼고 문단째 420자 안팎까지 */
  var s = String(so || '').replace(/<img[^>]*>/g, ' '), ps = s.match(/<p[^>]*>[\s\S]*?<\/p>/g) || [], out = '', len = 0;
  if (!ps.length && s.replace(/<[^>]+>/g, '').trim()) ps = ['<p>' + s + '</p>'];
@@ -196,6 +195,31 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  }
 
  /* ───────── 상자 만들기 ───────── */
+ /* ── 문제마다: 풀이 칸 바로 위 '틀린 이유'(필수) + 아래 '선생님 첨삭'. 화면에서 눌러 표시·적으면 S.fb 에 남아 인쇄에도 그대로 나와요 ── */
+ var WHYT = ['조건 읽기', '개념 부족', '계산 실수', '시간 부족', '못 풀었음'];
+ function fbOf(uid) { return (S.fb || {})[uid] || {}; }
+ function fbSet(uid, k, v) { if (!S.fb) S.fb = {}; var o = S.fb[uid] || (S.fb[uid] = {}); o[k] = v; save(); }
+ function whyHtml(fb) {
+  var bx = function (k, v, label) { return '<span class="wk' + (fb[k] === v ? ' on' : '') + '" data-k="' + k + '" data-v="' + v + '"><i></i>' + label + '</span>'; };
+  return '<div class="why5"><div class="wh"><b>STEP 1</b><span>틀린 이유</span><em>풀기 전에 1개 꼭 체크 ✔</em></div><div class="wo">'
+   + WHYT.map(function (t, i) { return bx('why', i + 1, CIRC[i] + ' ' + t); }).join('')
+   + '<span class="ws">⑤ 라면 → ' + bx('sub', 'u', '해설 보면 이해') + bx('sub', 'n', '봐도 모름') + '</span></div>'
+   + '<div class="wl"><span>어디서 막혔나요?</span><div class="fbt" data-f="stuck" contenteditable="true"></div></div></div>';
+ }
+ function tfbHtml(fb) {
+  var bx = function (v, label) { return '<span class="wk' + (fb.mark === v ? ' on' : '') + '" data-k="mark" data-v="' + v + '"><i></i>' + label + '</span>'; };
+  return '<div class="tfb"><div class="tth"><b>선생님 첨삭</b>' + bx('O', '○ 통과') + bx('T', '△ 보완') + bx('X', '✕ 다시') + '<em>확인</em></div><div class="fbt" data-f="memo" contenteditable="true"></div></div>';
+ }
+ document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.pb .wk'); if (!b) return;
+  var pb = b.closest('.pb'), k = b.dataset.k, v = k === 'why' ? +b.dataset.v : b.dataset.v, on = !b.classList.contains('on');
+  qa(pb, '.wk[data-k="' + k + '"]').forEach(function (x) { x.classList.remove('on'); }); if (on) b.classList.add('on');
+  fbSet(pb.dataset.uid, k, on ? v : null);
+ });
+ document.addEventListener('input', function (e) {
+  var t = e.target; if (!t.classList || !t.classList.contains('fbt')) return;
+  var pb = t.closest('.pb'); if (pb) fbSet(pb.dataset.uid, t.dataset.f, t.innerText);
+ });
  var TOOLS_P = '<span class="ui tools"><button data-a="up" title="앞으로">↑</button><button data-a="dn" title="뒤로">↓</button><button data-a="add" title="이 문제 뒤에 문제 추가">추가</button><button data-a="split" title="(1)(2)… 소문항으로 쪼개서 따로 문제로 만들기">쪼개기</button><button data-a="bogi" title="(1)(2)… 줄을 ㄱ. ㄴ. ㄷ. 보기 상자로 바꾸고, 줄이 없으면 빈 보기 상자를 넣어요">보기 상자</button><button data-a="merge" title="쪼개기로 만든 소문항을 원래 한 문제로 되돌리기">합치기</button><button data-a="meta" title="종류·정답·단원·난이도·해설 고치기, 고친 문제를 서버 문제 DB에 등록">정보·DB</button><button data-a="rst" title="고친 내용을 원래대로">원래대로</button><button data-a="del" class="red" title="이 문제를 교재에서 빼기">빼기</button></span>';
  var TOOLS_T = '<span class="ui tools"><button data-a="tdel" class="red" title="이 덩어리를 교재에서 빼기">빼기</button></span>';
  function mkProblem(uid) {
@@ -209,14 +233,16 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   var G = !!window.NOTE_GSM;
   var tg = (p.pl ? '<span class="ptag ' + (p.pl === '원본 문제' ? 'o' : (p.pl === '동형' || p.pl === '과제') ? 'd' : 'k') + '">' + p.pl + '</span>' : '') + (p.es ? '<span class="ptag s">서술형</span>' : '') + (G && p.lv ? '<span class="ptag l" data-l="' + p.lv + '">' + (p.lv === '킬러' ? 'KILLER' : '난이도 ' + p.lv) + '</span>' : '') + (G && p.un ? '<span class="ptag u">' + p.un + '</span>' : '');
   var hst = (p.hist && p.hist !== '-') ? '<span class="hstc" title="이 문제를 푼 기록 (날짜별 ○ 맞음 · X 틀림 · T 고쳐서 맞힘)">기록 ' + String(p.hist).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : '';
-  var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hst + hcTag + '<span class="srcl ed"></span></div>' + (G ? WHY5 : '') + '<div class="q ed"></div>';
+  var fb = fbOf(uid);
+  var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hst + hcTag + '<span class="srcl ed"></span></div><div class="q ed"></div>';
   if (chs.length) {
    var L = 0, fg = false; chs.forEach(function (c) { L = Math.max(L, plen(c)); if (/<img/.test(c)) fg = true; });
    var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
    h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
   } else if (!t) h += '<div class="ans">답 <u></u></div>';
-  h += '<div class="sol"><span>풀이</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + (G ? '' : WHY5) + TOOLS_P;
+  h += whyHtml(fb) + '<div class="sol"><span>STEP 2 · 다시 풀기</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + tfbHtml(fb) + TOOLS_P;
   el.innerHTML = h;
+  qa(el, '.fbt').forEach(function (d) { if (fb[d.dataset.f]) d.innerText = fb[d.dataset.f]; });
   var q = el.querySelector('.q'); q.innerHTML = e.stem != null ? e.stem : p.st; prepare(q);
   qa(el, '.ch .cv').forEach(function (cv, i) { cv.innerHTML = chs[i]; prepare(cv); });
   (e.cw || []).forEach(function (i) { var c = qa(el, '.ch>span')[i]; if (c) c.classList.add('wide'); });           /* 가로로 늘린 보기 상자 */
