@@ -48,6 +48,7 @@ tr.me td{background:#fff6e0}tr.me td:first-child{box-shadow:inset 4px 0 0 var(--
 .mdl{position:fixed;inset:0;background:rgba(20,26,45,.55);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto}.mdl[hidden]{display:none}.mb{background:#fff;border-radius:14px;width:min(760px,100%);padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.35)}.mb h3{margin:0 0 8px;font-family:var(--fk)}
 .mb textarea{width:100%;min-height:150px;border:1px solid #d9deea;border-radius:10px;padding:10px;font-family:Consolas,monospace;font-size:13px}
 .oxin{width:100%;border:1px solid #d9deea;border-radius:8px;padding:6px 8px;font-family:Consolas,monospace;font-size:14px;letter-spacing:.5px;min-width:160px}
+.pt{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px}.pt td,.pt th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.pt tr[data-a]{cursor:pointer}.pt tr[data-a]:hover{background:#faf7ef}.pt .pmon td{background:#f3efe4;font-weight:800}.pt .pk{width:28px}.pt .pk input{width:18px;height:18px}.pt .pd{white-space:nowrap;color:var(--mute);font-size:12.5px}.pt .pn{font-weight:700;min-width:200px}.pt .pm,.pt .pg{white-space:nowrap;font-size:12.5px}.pt .pb{white-space:nowrap;text-align:right}@media(max-width:600px){.pt td,.pt th{padding:7px 6px}.pt .pn{min-width:0}.pt tr[data-a] .pm{display:none}.pt tr[data-a] .pg{white-space:normal;text-align:right;min-width:48px}.pt .pb{white-space:normal}.pt .pb .btn{margin:2px 0}}
 .note1{background:#fbf3ea;border-left:5px solid #c9855a;padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.7;margin-bottom:12px}
 .empty{padding:30px 10px;text-align:center;color:var(--mute);line-height:1.8}
 .ub{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}.ub .nm{width:130px;flex:none}.ub .bar{flex:1}.ub b{width:70px;text-align:right;font-size:12.5px}
@@ -117,8 +118,10 @@ var S={tok:null,me:null,list:[],cards:{},sel:null,ex:null,R:[],C:null,view:'my',
 try{S.tok=localStorage.getItem(TK)}catch(e){}
 var VIEWM=false;try{if(window.parent&&window.parent!==window&&window.parent.__VIEWTOK){VIEWM=true;S.tok=window.parent.__VIEWTOK}}catch(e){}   /* 원장 미리보기(조교·학생 화면으로 보기) 중이면 보는 사람의 열쇠로, 보기만 해요 */
 var VIEW_OK={ac_api:['sync','public','post_img','logout'],ac_mission:['list','load','problems','history','students'],ac_note:['mine','get','mlist','auto'],ac_tools:['get'],ac_react:['get'],ac_gsm:['me','vstat']};
+function parentTok(){try{if(!VIEWM&&window.parent&&window.parent!==window&&typeof window.parent.__SSOTOK==='function')return window.parent.__SSOTOK()||null}catch(e){}return null}
+(function(){var t=parentTok();if(t){S.tok=t;try{localStorage.setItem(TK,t)}catch(e){}}})();
 try{SSO.watch(function(t){if(!VIEWM)S.tok=t})}catch(e){}   /* 홈페이지·다른 창이 열쇠를 새것으로 바꾸면 따라가요 */
-async function relog(j){if(VIEWM)return false;if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){try{var t=await SSO.newer(S.tok);if(t){S.tok=t;return true}}catch(e){}}return false}   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
+async function relog(j){if(VIEWM)return false;if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){var pt=parentTok();if(pt&&pt!==S.tok){S.tok=pt;return true}try{var t=await SSO.newer(S.tok);if(t){S.tok=t;return true}}catch(e){}}return false}   /* 홈페이지가 더 새 열쇠를 저장해 뒀으면 그걸로 한 번 더 */
 
 /* ───────── 서버 ───────── */
 async function call(fn,args){
@@ -127,7 +130,7 @@ async function call(fn,args){
  if(!r.ok)return {ok:false,error:'서버 오류 '+r.status+(r.status===404?' — 4_교과서미션_서버.sql 을 먼저 실행해 주세요':'')};
  try{return await r.json()}catch(e){return {ok:false,error:'서버 응답을 읽지 못했어요'}}}
 async function api(a,args){var j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});if(await relog(j))j=await call('ac_api',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);return j}
-async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});if(await relog(j))j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok&&isTa()&&S.me){await taLoad();j.list=(j.list||[]).filter(taOkMission)}return j}   /* 조교는 원장님이 정한 설정(조교 메뉴 설정)대로 미션이 보여요 — 기본: 분당 조교=공수내모 미션+오답노트 */
+async function ms(a,args){var j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});if(await relog(j))j=await call('ac_mission',{p_action:a,p_token:S.tok,p_args:args||{}});guard(j);if(a==='list'&&j&&j.ok)j.list=(j.list||[]).filter(function(m){return !m.gone});if(a==='list'&&j&&j.ok&&isTa()&&S.me){await taLoad();j.list=(j.list||[]).filter(taOkMission)}return j}   /* 조교는 원장님이 정한 설정(조교 메뉴 설정)대로 미션이 보여요 — 기본: 분당 조교=공수내모 미션+오답노트 */
 var TA_DEF={bd:{scope:'gsm',notes:true,why:true,tabs:['main']},ds:{scope:'all',notes:false,why:true,tabs:['main']}};
 var TA_TABS=[['main','정오표 · 분석'],['my','학생별 성적'],['board','전체 성적표'],['rate','번호별 정답률'],['note','오답노트']];
 function taCfgOf(ac){var d=TA_DEF[ac]||TA_DEF.bd,c=(S.tacfg&&S.tacfg[ac])||{},ok=TA_TABS.map(function(x){return x[0]});return {scope:(c.scope==='all'||c.scope==='gsm')?c.scope:d.scope,notes:typeof c.notes==='boolean'?c.notes:d.notes,why:typeof c.why==='boolean'?c.why:d.why,tabs:Array.isArray(c.tabs)?c.tabs.filter(function(t){return ok.indexOf(t)>=0}):d.tabs.slice()}}
@@ -214,13 +217,13 @@ function vLogin(){
  '<div class="fld"><label>학원</label><div class="seg" id="lac"><button class="on" data-ac="ds">대치에스플러스</button><button data-ac="bd">분당미래탐구</button></div></div>'+
  '<div class="fld"><label>구분</label><div class="seg" id="lrole"><button class="on" data-role="student">학생</button><button data-role="parent">학부모</button><button data-role="admin">원장</button><button data-role="ta">운영진</button></div></div>'+
  '<div class="fld" id="fname"><label>이름</label><input id="lname" autocomplete="off"></div><div class="fld"><label id="lpl">학부모 전화번호 뒤 4자리</label><input id="lpin" type="password" autocomplete="off" inputmode="numeric"></div>'+
- '<button class="btn" style="width:100%;margin-top:6px" data-a="login">들어가기</button><div class="err" id="lerr"></div></div></div>'}
+ '<button class="btn" style="width:100%;margin-top:6px" data-a="login">들어가기</button><div class="err" id="lerr">'+(S.why?esc(S.why):'')+'</div><div class="muted sm" style="margin-top:8px">홈페이지에 로그인돼 있는데 이 창이 뜨면, 홈페이지 [미션올리기] 탭에서 열어 주세요.</div></div></div>'}
 var LOGIN={ac:'ds',role:'student'};
 function guessCat(n){n=String(n||'');return n.indexOf('내신')>=0?'내신기출':n.indexOf('기출')>=0?'기출':n.indexOf('교과서')>=0?'교과서미션':n.indexOf('오답')>=0?'오답미션':/test/i.test(n)?'TEST':n.indexOf('진도')>=0?'진도미션':'미션'}
 function isNoteM(m){return String(m.cls||'').indexOf('note:')===0}
 function catOf(m){if(isNoteM(m))return '오답미션';return m.cat||guessCat(m.name)}
 function todayList(){var t=ymd();return AL().filter(function(m){return !isNoteM(m)&&String(m.date).slice(0,10)===t})}   /* 오늘 출제된 미션 (시즌·카테고리와 상관없이) */
-function defCat(noToday){if(!noToday&&todayList().length)return '__today';if(isTa())return '';var has=S.list.some(function(m){return seasonOf(m)===S.season&&catOf(m)==='교과서미션'});return has?'교과서미션':''}
+function defCat(noToday){if(!noToday&&todayList().length)return '__today';if(isStaff())return '';var has=S.list.some(function(m){return seasonOf(m)===S.season&&catOf(m)==='교과서미션'});return has?'교과서미션':''}
 var SEAS=[['fin','2학기 기말대비'],['mid','2학기 중간대비']],FIN_FROM='2026-10-15';
 function seasonOf(m){return (m.old||String(m.date)<FIN_FROM)?'mid':'fin'}
 function filtered(){if(S.cat==='__today'){var tl=todayList();if(tl.length)return tl;S.cat=''}return AL().filter(function(m){return !isNoteM(m)&&seasonOf(m)===S.season&&(!S.cat||catOf(m)===S.cat)})}
@@ -268,6 +271,7 @@ function catBar(list){
  if(cats.length<2&&!nt)return '';
  return '<div class="seg" style="margin-bottom:12px">'+(nt?'<button class="'+(S.cat==='__today'?'on':'')+'" data-a="cat" data-v="__today" style="font-weight:800">📌 오늘의 미션 '+nt+'</button>':'')+'<button class="'+(!S.cat?'on':'')+'" data-a="cat" data-v="">전체 '+n+'</button>'+cats.map(function(k){return '<button class="'+(S.cat===k?'on':'')+'" data-a="cat" data-v="'+esc(k)+'">'+esc(k)+' '+cnt[k]+'</button>'}).join('')+'</div>'}
 function vList(){
+ if(isStaff())return vStaffList();
  var ta=isTa();
  var h=ta?'<div class="note1">미션을 누르면 바로 <b>채점</b>하고, <b>정오표 · 분석</b>을 볼 수 있어요.</div>':'<div class="note1">'+(isStaff()?'미션을 눌러 정오표를 입력하고 분석을 보세요. 미션은 <b>교재 생성기의 [서버 저장·불러오기]</b>에서 만들어요.':'미션을 눌러 내 성적과 전체 정오표, 문제 분석, 오답노트를 확인하세요.')+'</div>';
  if(!ta||taCfg().why)h+='<div class="row" style="margin-bottom:10px"><button class="btn" data-w="open">'+(isStaff()?'오답 원인 분석 (5단계 체크)':'나의 오답 스타일 보기')+'</button></div>';
@@ -285,6 +289,77 @@ function vList(){
  return h}
 
 
+
+
+/* ── 선생님 목록 (2026-12-25): 최근 3주만 카드로, 지난 것은 묶어서 한 줄씩. "지우기" = 목록에서 치우기(기록은 남음, 131번 SQL) ── */
+var RECENT_DAYS=21;
+function cutDate(){var d=new Date();d.setDate(d.getDate()-RECENT_DAYS);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function isOld(m){return String(m.date).slice(0,10)<cutDate()}
+function lvNow(){return S.lv||'recent'}
+function catChips(list){
+ var cats=[],cnt={};list.forEach(function(m){var k=catOf(m);if(!cnt[k]){cnt[k]=0;cats.push(k)}cnt[k]++});
+ var nt=todayList().length,notes=S.list.some(isNoteM);
+ var h='<div class="seg" style="margin-bottom:12px">'+(nt&&lvNow()==='recent'?'<button class="'+(S.cat==='__today'?'on':'')+'" data-a="cat" data-v="__today" style="font-weight:800">📌 오늘의 미션 '+nt+'</button>':'')+'<button class="'+(!S.cat?'on':'')+'" data-a="cat" data-v="">전체 '+list.length+'</button>';
+ h+=cats.map(function(k){return '<button class="'+(S.cat===k?'on':'')+'" data-a="cat" data-v="'+esc(k)+'">'+esc(k)+' '+cnt[k]+'</button>'}).join('');
+ if(notes&&cats.indexOf('오답미션')<0)h+='<button class="'+(S.cat==='오답미션'?'on':'')+'" data-a="cat" data-v="오답미션">오답노트</button>';
+ return h+'</div>'}
+function staffCard(m){
+ var ta=isTa();
+ return '<div class="mc '+(m.ac||'')+'" data-a="open" data-id="'+m.id+'"'+(!ta?' draggable="true"':'')+'>'+(!ta?'<span class="mvb"><button data-a="mvup" data-id="'+m.id+'" title="위로">▲</button><button data-a="mvdn" data-id="'+m.id+'" title="아래로">▼</button>'+(isAdmin()?'<button data-a="gone1" data-id="'+m.id+'" title="목록에서 지우기 (기록은 남아요)">🗑</button>':'')+'</span>':'')+
+  '<div class="muted sm">'+esc(m.date)+' · '+acBadge(m.ac)+(m.cat?' · '+esc(m.cat):'')+(m.cls&&String(m.cls).indexOf('note:')!==0?' · '+esc(m.cls):'')+'</div><div class="t">'+esc(m.name)+'</div><div class="sm">'+m.n+'문항 · 채점 '+m.graded+'명</div></div>'}
+function pastRows(list){
+ var adm=isAdmin(),mon='',h='';
+ list.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).forEach(function(m){
+  var k=String(m.date).slice(0,7);
+  if(k!==mon){mon=k;h+='<tr class="pmon"><td colspan="5">'+(+k.slice(0,4))+'년 '+(+k.slice(5,7))+'월'+(adm?' <button type="button" class="btn sec sm3" data-a="pickmon" data-v="'+k+'">이 달 전체 선택</button>':'')+'</td></tr>'}
+  h+='<tr data-a="open" data-id="'+m.id+'">'+(adm?'<td class="pk"><input type="checkbox" data-a="pick" data-id="'+m.id+'"'+((S.pick||{})[m.id]?' checked':'')+'></td>':'<td></td>')+'<td class="pd">'+esc(String(m.date).slice(5,10))+'</td><td class="pn">'+esc(m.name)+'</td><td class="pm">'+acBadge(m.ac)+(m.cat?' '+esc(m.cat):'')+'</td><td class="pg">'+m.n+'문항 · '+m.graded+'명</td></tr>'});
+ return '<div class="gw"><table class="pt">'+h+'</table></div>'}
+function pickIds(){var p=S.pick||{};return Object.keys(p).filter(function(k){return p[k]&&S.list.some(function(m){return m.id===k})})}
+async function mtrash(act,arg){
+ var j=await call('ac_mtrash',{p_token:S.tok,p_act:act,p_arg:arg||{}});
+ if(j&&j.ok===false&&/404/.test(j.error||''))j.error='Supabase 에서 131_지난미션_치우기_서버.sql 을 먼저 실행해 주세요';
+ return j}
+async function goneMissions(ids){
+ if(!ids.length){alert('지울 미션을 먼저 골라 주세요');return}
+ var names=ids.map(function(id){var m=S.list.filter(function(x){return x.id===id})[0];return m?m.name:''}).filter(Boolean);
+ if(!confirm((ids.length===1?'"'+names[0]+'" 미션을':'미션 '+ids.length+'개를')+' 목록에서 지울까요?\n정오표·정답률 기록은 남고, [치운 미션]에서 되살릴 수 있어요.'))return;
+ var j=await mtrash('move',{ids:ids});
+ if(!j||!j.ok){alert((j&&j.error)||'지우지 못했어요');return}
+ S.list=S.list.filter(function(m){return ids.indexOf(m.id)<0});S.pick={};S.trash=null;S.ex=null;render()}
+function loadTrash(){
+ if(S.trashBusy)return;S.trashBusy=true;
+ mtrash('list').then(function(j){S.trashBusy=false;S.trash=(j&&j.ok)?{list:j.list}:{err:(j&&j.error)||'불러오지 못했어요',list:[]};render()})}
+function vTrash(){
+ if(!S.trash){loadTrash();return '<div class="card"><div class="empty">치운 미션을 불러오는 중…</div></div>'}
+ if(S.trash.err)return '<div class="card"><div class="empty">'+esc(S.trash.err)+'</div></div>';
+ var L=S.trash.list.filter(function(m){return !S.acf||!isAdmin()||m.ac===S.acf});
+ if(!L.length)return '<div class="card"><div class="empty">치운 미션이 없어요. 지난 미션에서 지우면 여기에 모여요.</div></div>';
+ return '<div class="note1">지운 미션의 <b>정답률 기록과 문제 출처</b>가 여기에 남아 있어요.</div><div class="gw"><table class="pt">'+L.map(function(m){
+  return '<tr><td class="pd">'+esc(String(m.date).slice(2,10))+'</td><td class="pn">'+esc(m.name)+'</td><td class="pm">'+acBadge(m.ac)+(m.cat?' '+esc(m.cat):'')+'</td><td class="pg">'+m.n+'문항 · '+m.graded+'명'+(m.rate==null?'':' · 평균 <b>'+m.rate+'%</b>')+'</td><td class="pb"><button class="btn sec sm3" data-a="tstat" data-id="'+m.id+'">문항별 정답률</button>'+(isAdmin()?' <button class="btn sec sm3" data-a="trest" data-id="'+m.id+'">되살리기</button>':'')+'</td></tr>'}).join('')+'</table></div>'}
+async function openStats(id){
+ var j=await mtrash('stats',{exam_id:id});
+ if(!j||!j.ok){alert((j&&j.error)||'불러오지 못했어요');return}
+ $('#mb').innerHTML='<h3>'+esc(j.name)+'</h3><div class="note1">'+esc(j.date)+' · 채점 '+j.students+'명 · 출처는 가장 중요한 것 하나만 보여요</div><div style="max-height:60vh;overflow:auto"><table class="pt st"><tr><th>번호</th><th>정답률</th><th>출처</th><th>단원</th></tr>'+
+  j.items.map(function(it){var p=it.t?Math.round(it.o*100/it.t):null;return '<tr><td><b>'+it.no+'</b></td><td style="'+rpSt(p)+'">'+(p==null?'-':p+'%')+'<span class="muted sm"> '+it.o+'/'+it.t+'</span></td><td>'+esc(it.src||'-')+'</td><td class="muted sm">'+esc(it.unit||'')+'</td></tr>'}).join('')+
+  '</table></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn sec" data-a="close">닫기</button></div>';
+ $('#md').hidden=false}
+function vStaffList(){
+ var ta=isTa(),adm=isAdmin(),lv=lvNow();
+ var h='<div class="row" style="margin-bottom:10px;gap:8px">'+(ta?'':'<button class="btn gold" data-a="new">＋ 미션 올리기</button><button class="btn sec" data-a="ov">학생별 기록</button>')+(!ta||taCfg().why?'<button class="btn sec" data-w="open">오답 원인 분석</button>':'')+'<span class="sp"></span>'+(adm?'<button class="btn sec sm3" data-a="tacfg">👥 조교 메뉴 설정</button>':'')+'</div>';
+ if(!ta&&S.prep&&S.prep.list){var todo=S.prep.list.filter(function(m){return prepAcOk(m)&&!S.list.some(function(x){return x.name===m.name&&x.date===(m.date||ymd())})});if(todo.length){var po=prepOpen();h+='<div class="note1" style="border-color:#c9a15a;background:#fff4dc"><div class="row" style="align-items:center;gap:10px"><b>준비된 미션 '+todo.length+'개</b><span class="muted sm">누르면 문제 DB와 연결된 미션이 바로 만들어지고 정오표 입력 화면으로 가요</span><span class="sp"></span><button type="button" class="btn sec sm3" data-a="preptog">'+(po?'접기 ▲':'펼치기 ▼')+'</button></div>'+(po?'<div class="row" style="gap:8px;margin-top:8px">'+todo.map(function(m){return '<button class="btn gold" data-a="prepmk" data-i="'+S.prep.list.indexOf(m)+'">'+esc(m.name)+' 만들기 ('+m.items.length+'문항)</button>'}).join('')+'</div>':'')+'</div>'}}
+ var normal=AL().filter(function(m){return !isNoteM(m)}),rec=normal.filter(function(m){return !isOld(m)}),old=normal.filter(isOld);
+ h+=acBar()+pastBar();
+ h+='<div class="tabs" style="padding-bottom:6px"><button class="'+(lv==='recent'?'on':'')+'" data-a="lv" data-v="recent">최근 3주 <span style="opacity:.7">'+rec.length+'</span></button><button class="'+(lv==='past'?'on':'')+'" data-a="lv" data-v="past">지난 미션 <span style="opacity:.7">'+old.length+'</span></button><button class="'+(lv==='trash'?'on':'')+'" data-a="lv" data-v="trash">치운 미션</button></div>';
+ if(lv==='trash')return h+vTrash();
+ var base=lv==='past'?old:rec;
+ h+=catChips(base);
+ if((!ta||taCfg().notes)&&S.cat==='오답미션')return h+vNotes();
+ var list=S.cat==='__today'&&lv==='recent'&&todayList().length?todayList():base.filter(function(m){return !S.cat||S.cat==='__today'||catOf(m)===S.cat});
+ if(!list.length)return h+'<div class="card"><div class="empty">'+(lv==='past'?'지난 미션이 없어요.':'최근 3주 안에 올린 미션이 없어요. <b>지난 미션</b>을 눌러 보세요.')+'</div></div>';
+ if(lv==='past'){
+  if(adm)h+='<div class="row" style="margin-bottom:8px;gap:8px"><button class="btn sec sm3" data-a="pickall">전체 선택</button><button class="btn rose sm3" data-a="gonepick">선택한 미션 지우기 <span id="pickn">'+pickIds().length+'</span></button><span class="muted sm">지워도 정답률 기록은 남아요</span></div>';
+  return h+pastRows(list)}
+ return h+'<div class="mlist">'+list.map(staffCard).join('')+'</div>'}
 
 function noteBulk(){
  var cfg=(S.prep&&S.prep.noteAbsent)||{},todo=[];
@@ -749,7 +824,7 @@ function pasteOk(){
 function vMng(){
  var e=S.ex;
  return '<div class="card"><h3>미션 관리</h3><div class="row wrap" style="margin-bottom:14px"><b>이름·날짜</b><input id="inm" class="oxin" style="min-width:220px" value="'+esc(e.name)+'" maxlength="100"><input id="idt" type="date" class="oxin" value="'+esc(e.date)+'"><input id="icat" class="oxin" list="ncl2" style="max-width:150px" placeholder="카테고리" value="'+esc(e.cat||'')+'"><datalist id="ncl2">'+catList().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><button class="btn sec sm3" data-a="infosave">저장</button></div><div class="row"><b>해설 공개</b><span class="muted sm">켜면 학생·학부모가 정답과 풀이, 오답노트 해설을 볼 수 있어요.</span><span class="sp"></span><button class="btn '+(e.reveal?'rose':'sec')+'" data-a="reveal">'+(e.reveal?'공개 중 · 끄기':'비공개 · 켜기')+'</button></div>'+
- (isAdmin()?'<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="row"><b>미션 삭제</b><span class="muted sm">정오표 기록도 함께 지워져요.</span><span class="sp"></span><button class="btn rose" data-a="delmis">삭제</button></div>':'')+'</div>'}
+ (isAdmin()?'<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="row"><b>목록에서 지우기</b><span class="muted sm">정오표·정답률 기록은 남아요.</span><span class="sp"></span><button class="btn rose" data-a="delmis">지우기</button></div>':'')+'</div>'}
 
 /* ───────── 미션 추가 · 정보 수정 · 순서 바꾸기 (선생님) ───────── */
 function ymd(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -905,7 +980,7 @@ async function openMission(id,view,who){
  S.sel=id;S.ov=false;S.ex=j.exam;S.R=j.roster;S.view=view||(isStaff()?(isTa()?'input':'main'):'main');S.who=who||null;S.Gex=null;S.G=null;S.icls=S.icls||'';calc();render();window.scrollTo(0,0)}
 async function boot(){
  var j=await api('sync');
- if(!j||!j.ok){S.me=null;render();return}
+ if(!j||!j.ok){S.me=null;S.why=(j&&j.error)||'';render();return}
  S.me=j.me;S.curCls=(j.set&&j.set.classes&&Array.isArray(j.set.classes.ds)&&j.set.classes.ds.length)?j.set.classes.ds.slice():null;var l=await ms('list');S.list=pastApply(l&&l.ok?l.list:[]);
  S.cards={};S.cat='';S.lim=30;
  if(!isStaff())await studentCards();
@@ -913,8 +988,7 @@ async function boot(){
  S.season=S.list.some(function(m){return seasonOf(m)==='fin'})?'fin':'mid';S.cat=defCat();
  var qm=qs.get('m');if(qm&&S.list.some(function(m){return m.id===qm})){await openMission(qm,qs.get('v')||undefined);return}
  var qa=qs.get('ac');if(isAdmin()&&(qa==='ds'||qa==='bd')){S.acf=qa;try{localStorage.setItem('tbm_acf',qa)}catch(e){}S.cat=defCat()}
- render();
- if(isAdmin()&&qs.get('up')==='1'&&!window.__upDone){window.__upDone=1;setTimeout(function(){try{openNew()}catch(e){}},80)}}
+ render();}
 document.addEventListener('click',async function(ev){
  var t=ev.target;
  var tsc=t.closest&&t.closest('#mb .tcs button');if(tsc){[].forEach.call(tsc.parentNode.querySelectorAll('button'),function(b){b.classList.toggle('on',b===tsc)});return}
@@ -935,6 +1009,13 @@ document.addEventListener('click',async function(ev){
  if(a==='prepgo'){await prepGo();return}
  if(a==='newpre'){$('#nnm').value='모의 기출 : '+ymd();$('#ncat').value='기출';$('#ndt').value=ymd();return}
  if(a==='out'){var tk=S.tok;S.ex=null;S.ov=false;S.hist=null;await api('logout');logout();return}
+ if(a==='lv'){S.lv=b.getAttribute('data-v');S.cat='';S.pick={};if(S.lv==='trash')S.trash=null;render();return}
+ if(a==='gone1'){await goneMissions([b.getAttribute('data-id')]);return}
+ if(a==='gonepick'){await goneMissions(pickIds());return}
+ if(a==='pick'){S.pick=S.pick||{};S.pick[b.getAttribute('data-id')]=b.checked;var pn=$('#pickn');if(pn)pn.textContent=pickIds().length;return}
+ if(a==='pickall'||a==='pickmon'){var mon=b.getAttribute('data-v');var boxes=[].slice.call(document.querySelectorAll('.pt input[data-a="pick"]')).filter(function(x){if(a!=='pickmon')return true;var m=S.list.filter(function(y){return y.id===x.getAttribute('data-id')})[0];return m&&String(m.date).slice(0,7)===mon});var on=!boxes.every(function(x){return x.checked});S.pick=S.pick||{};boxes.forEach(function(x){x.checked=on;S.pick[x.getAttribute('data-id')]=on});var pm=$('#pickn');if(pm)pm.textContent=pickIds().length;return}
+ if(a==='tstat'){await openStats(b.getAttribute('data-id'));return}
+ if(a==='trest'){var rj=await mtrash('restore',{ids:[b.getAttribute('data-id')]});if(!rj||!rj.ok){alert((rj&&rj.error)||'되살리지 못했어요');return}S.trash=null;var rl=await ms('list');if(rl&&rl.ok)S.list=pastApply(rl.list);render();return}
  if(a==='open'){openMission(b.getAttribute('data-id'));return}
  if(a==='back'){S.ex=null;if(S.fromOv){S.fromOv=false;S.ov=true}render();return}
  if(a==='gsize'){GSZ=+b.getAttribute('data-v');GPG={};render();return}
@@ -963,7 +1044,7 @@ document.addEventListener('click',async function(ev){
  if(a==='gmode'){S.gmode=b.getAttribute('data-v');render();return}
  if(a==='gprev'||a==='gnext'){var rr=gRows(),q=rr.findIndex(function(r){return r.k===S.gwho})+(a==='gnext'?1:-1);if(q>=0&&q<rr.length){S.gwho=rr[q].k;render()}return}
  if(a==='reveal'){var jr=await ms('reveal',{exam_id:S.ex.id,on:!S.ex.reveal});if(jr&&jr.ok){S.ex.reveal=!S.ex.reveal;render()}else alert((jr&&jr.error)||'바꾸지 못했어요');return}
- if(a==='delmis'){if(!confirm('이 미션과 정오표 기록을 모두 삭제할까요?'))return;var jd=await ms('delete',{exam_id:S.ex.id});if(jd&&jd.ok){S.list=S.list.filter(function(m){return m.id!==S.ex.id});S.ex=null;render()}else alert((jd&&jd.error)||'삭제하지 못했어요');return}
+ if(a==='delmis'){await goneMissions([S.ex.id]);return}
  if(a==='mknote'){S.who=b.getAttribute('data-k');S.view='note';render();return}
  if(a==='mknote2'){var wsel=$('#notewho'),range=document.querySelector('#noterange .on').getAttribute('data-r'),sol=$('#notesol')?$('#notesol').checked:false,keys;
   if(isStaff()){var v=wsel.value;keys=v==='__all'?S.C.G.map(function(r){return r.k}):v.indexOf('cls:')===0?S.C.G.filter(function(r){return r.cls===v.slice(4)}).map(function(r){return r.k}):[v]}else keys=[meRow().k];

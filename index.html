@@ -508,6 +508,7 @@ const IDB={
  async set(k,v){try{const d=await this.open();await new Promise(r=>{const tx=d.transaction('kv','readwrite');if(v==null)tx.objectStore('kv').delete(k);else tx.objectStore('kv').put(v,k);tx.oncomplete=()=>r();tx.onerror=()=>r();tx.onabort=()=>r();});}catch(e){}}
 };
 let TOKEN=lsGet(TOKEN_KEY);
+window.__SSOTOK=function(){return (typeof VIEW!=='undefined'&&VIEW)?null:TOKEN;};   /* 안에 끼운 화면(미션올리기)이 또 로그인하지 않게 (12-25) */
 function tokStore(tok){TOKEN=tok;lsSet(TOKEN_KEY,tok);IDB.set('tok',tok);}
 function tokClear(){TOKEN=null;lsSet(TOKEN_KEY,null);IDB.set('tok',null);}
 async function tokRestore(){   // localStorage 가 비었는데 IndexedDB 에 남아 있으면 되살려요 (폰이 한쪽만 지웠을 때)
@@ -2279,7 +2280,7 @@ async function saveOx(){
 /* ── 교과서 미션 화면을 이 앱 안에 그대로 넣기 (다른 주소로 이동하지 않고, 로그인 정보도 그대로 써요) ── */
 function isDir(){const u=me();return !!u&&u.role==='ta'&&/^(대표원장|원장|부원장)/.test(String(u.name||''));}
 /* 원장이 지금 보고 있는 학원(대치에스플러스 / 분당미래탐구)을 미션 화면에 알려 줘요 → 그 학원 미션만 보이고, 미션 올리기 창이 그 학원으로 바로 열려요 */
-function tbmAcQ(up,more){try{const u=me();if(!u||u.role!=='admin'||S.mc)return '';const a=curAc();if(a!=='ds'&&a!=='bd')return '';return (more?'&':'?')+'ac='+a+(up?'&up=1':'');}catch(e){return '';}}
+function tbmAcQ(up,more){try{const u=me();if(!u||u.role!=='admin'||S.mc)return '';const a=curAc();if(a!=='ds'&&a!=='bd')return '';return (more?'&':'?')+'ac='+a;}catch(e){return '';}}
 function toolName(t){return (t.url==='tbmission.html'&&t.name==='교과서 미션')?'미션올리기':t.name;}
 function toolDesc(t){return (t.url==='tbmission.html'&&t.desc==='정오표 · 정답률 · 오답노트')?'미션 올리기 · 정오표 · 정답률 · 오답노트':(t.desc||'');}
 function toolHref(t){return t.url==='tbmission.html'?(t.url+tbmAcQ(true,false)):t.url;}
@@ -2526,6 +2527,8 @@ document.addEventListener('click',async e=>{
  case 'tooldel':readToolsEdit();TEDIT.splice(+t.dataset.i,1);renderToolsEdit();break;
  case 'toolreset':if(confirm('기본 도구 목록으로 되돌릴까요? (저장 전까지는 바뀌지 않아요)')){TEDIT=DEF_TOOLS.map(x=>Object.assign({},x,{roles:x.roles.slice()}));renderToolsEdit();}break;
  case 'toolsave':await saveTools();break;
+ case 'mocktog':lsSet(MOCK_OPEN_KEY,lsGet(MOCK_OPEN_KEY)==='1'?null:'1');render();break;
+ case 'mockseason':await mockSeason();break;
  }
 });
 /* ── 도구 모음: 원장은 전부, 조교·학생·학부모는 원장이 정해 준 것만 ── */
@@ -2538,13 +2541,12 @@ const DEF_TOOLS=[
  {id:'planner',name:'연간 플래너',url:'planner-view.html',desc:'',grp:'학생 도구',roles:['ta','student','parent']},
  {id:'omr',name:'OMR 답안지 · 자동채점',url:'omr.html',desc:'답안지 만들기·채점',grp:'채점·오답노트',roles:['ta']},
  {id:'omrscan',name:'OMR 촬영 채점',url:'omr_scan.html',desc:'답안지 사진 → 자동 채점',grp:'채점·오답노트',roles:['ta']},
- {id:'picker',name:'교재 골라 담기',url:'textbookpicker.html',desc:'',grp:'관리',roles:[]},
  {id:'board',name:'공동 필기',url:'whiteboard.html',desc:'',grp:'관리',roles:['ta']},
  {id:'pimport',name:'문제 가져오기',url:'problemimport.html',desc:'문제 묶음 파일(.json) 올리기',grp:'관리',roles:[]},
  {id:'notemaker',name:'오답노트 만들기',url:'notemaker.html',desc:'학생별 오답노트 (표지 · 출처 · PDF)',grp:'관리',roles:[]},
  {id:'dbadmin',name:'DB 관리 (문제 현황·정리)',url:'dbadmin.html',desc:'범주·출처·단원별 문제 현황, 단원 정리',grp:'관리',roles:[]},
 ];
-const RETIRED_URLS=['26_6moresult.html','26_9moresult.html','6month_counseling_form.html','gyeol1.html','gyeol2.html','gyeol3.html','admin.html','cs100admin.html','cs100ranking.html','cs100.html','daily600.html','dailyquizranking.html','dailyquizvideos.html','dailyquizwrongnote.html','dailyquiz.html','dailyranking.html','gyeolmorankings.html','index_old.html','math-exam.html','mathvariant.html','mathy_unit_chart.html','motest.html','problembank.html','ranking.html','s+.html','s.html','score_form_9.html','score_form.html','bank.html','bankadmin.html','studentnote.html','oedapnotegenerator.html','setbook_template.html','hwpx-test.html','S+BLACK.html','examanalyzer.html','examsheet.html','examsolution.html','examsheetmaker.html'];   // 옛 구글 스크립트용 화면 — 사이트에서 뺐으므로 서버에 저장된 도구 목록에 남아 있어도 보이지 않게 한다
+const RETIRED_URLS=['textbookpicker.html','26_6moresult.html','26_9moresult.html','6month_counseling_form.html','gyeol1.html','gyeol2.html','gyeol3.html','admin.html','cs100admin.html','cs100ranking.html','cs100.html','daily600.html','dailyquizranking.html','dailyquizvideos.html','dailyquizwrongnote.html','dailyquiz.html','dailyranking.html','gyeolmorankings.html','index_old.html','math-exam.html','mathvariant.html','mathy_unit_chart.html','motest.html','problembank.html','ranking.html','s+.html','s.html','score_form_9.html','score_form.html','bank.html','bankadmin.html','studentnote.html','oedapnotegenerator.html','setbook_template.html','hwpx-test.html','S+BLACK.html','examanalyzer.html','examsheet.html','examsolution.html','examsheetmaker.html'];   // 옛 구글 스크립트용 화면 — 사이트에서 뺐으므로 서버에 저장된 도구 목록에 남아 있어도 보이지 않게 한다
 let TOOLS=undefined,TOOLS_BUSY=false;
 const NEW_TOOLS=['pimport','notemaker','dbadmin'];   // 나중에 추가된 도구: 이미 저장된 목록에 없으면 원장 화면에 자동으로 붙여요
 async function toolsApi(action,args){
@@ -2563,16 +2565,54 @@ function ensureTools(){
  TOOLS_BUSY=true;
  toolsApi('get').then(j=>{TOOLS=(j&&j.ok&&Array.isArray(j.tools))?j.tools.filter(t=>RETIRED_URLS.indexOf(t.url)<0):null;if(TOOLS&&me().role==='admin')NEW_TOOLS.forEach(id=>{if(!TOOLS.some(t=>t.id===id)){const d=DEF_TOOLS.find(t=>t.id===id);if(d)TOOLS=TOOLS.concat([Object.assign({},d)]);}});TOOLS_BUSY=false;render();});
 }
+/* ── 도구 묶음 (2026-12-25): 저장된 목록의 묶음 이름과 상관없이 여기서 정한 순서로 보여요 ── */
+const TOOL_SEC=[['main','자주 쓰는 도구',['tbmission','notemaker','pimport','dbadmin']],['class','수업',['board']],['stu','학생 도구',['planner']],['mock','모의고사',['omr','omrscan','form10','res10','mo10staff']]];
+const MOCK_SUB={omr:'채점',omrscan:'채점',form10:'성적 제출',res10:'성적 분석',mo10staff:'성적 분석'};
+const MOCK_OPEN_KEY='mathy_mock_open_v1';
+/* 홈 화면에 설치한 앱에서는 새 창이 다른 저장소(로그인 없음)로 열릴 수 있어 같은 창에서 열어요 */
+const APPWIN=(()=>{try{return !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}})();
+function toolCard(t){
+ const adm=me().role==='admin';
+ const inner='<div style="font-weight:800;font-size:16px">'+esc(toolName(t))+'</div><div class="muted sm" style="margin-top:4px">'+esc(toolDesc(t))+'</div>'+(adm&&t.roles&&t.roles.length?'<div style="margin-top:6px">'+t.roles.map(r=>'<span class="badge">'+({ta:'운영진',student:'학생',parent:'학부모'}[r]||r)+'</span>').join(' ')+'</div>':'');
+ const sty='text-decoration:none;color:inherit;display:block;margin:0';
+ if(adm&&t.url==='tbmission.html')return '<button type="button" class="card" data-a="sub" data-k="admin" data-v="tbm" style="'+sty+';text-align:left;width:100%;font:inherit;cursor:pointer">'+inner+'</button>';   /* 앱 안 미션올리기 탭으로: 다시 로그인 없음 */
+ const same=APPWIN&&!/^https?:/.test(t.url);
+ return '<a class="card" href="'+esc(toolHref(t))+'"'+(same?'':' target="_blank" rel="noopener"')+' style="'+sty+'">'+inner+'</a>';
+}
+function mockOn(L){return L.some(t=>(t.id==='form10'||t.id==='res10')&&(t.roles||[]).some(r=>r==='student'||r==='parent'));}
+function toolSections(L){
+ const adm=me().role==='admin',used={};
+ let h='';
+ TOOL_SEC.forEach(([k,title,ids])=>{
+  const a=ids.map(id=>L.find(t=>t.id===id)).filter(Boolean);a.forEach(t=>used[t.id]=1);
+  if(!a.length)return;
+  if(k!=='mock'){h+='<div class="card"><h3>'+esc(title)+'</h3><div class="grid g3">'+a.map(toolCard).join('')+'</div></div>';return;}
+  const open=lsGet(MOCK_OPEN_KEY)==='1',on=mockOn(L);
+  h+='<div class="card"><div class="row wrap" style="align-items:center;gap:8px"><h3 style="margin:0">모의고사</h3><span class="badge">'+(on?'시즌 중 · 학생에게 보임':'시즌 아님 · 학생에게 안 보임')+'</span><span style="flex:1"></span>'+(adm?'<button class="btn sm3 sec" data-a="mockseason">'+(on?'시즌 끝내기':'시즌 시작하기')+'</button>':'')+'<button class="btn sm3 gh" data-a="mocktog">'+(open?'접기 ▲':'펼치기 ▼')+'</button></div>';
+  if(open){['채점','성적 제출','성적 분석'].forEach(sub=>{const x=a.filter(t=>MOCK_SUB[t.id]===sub);if(x.length)h+='<div class="muted sm" style="margin:12px 0 6px;font-weight:800">'+sub+'</div><div class="grid g3">'+x.map(toolCard).join('')+'</div>';});}
+  h+='</div>';
+ });
+ const rest=L.filter(t=>!used[t.id]);
+ if(rest.length)h+='<div class="card"><h3>기타</h3><div class="grid g3">'+rest.map(toolCard).join('')+'</div></div>';
+ return h;
+}
+async function mockSeason(){
+ const L=toolsNow().map(t=>Object.assign({},t,{roles:(t.roles||[]).slice()})),on=mockOn(L);
+ if(!confirm(on?'모의고사 시즌을 끝낼까요?\n10월 성적 제출·성적 통계가 학생·학부모 화면에서 사라져요. (화면과 기록은 그대로예요)':'모의고사 시즌을 시작할까요?\n성적 제출·성적 통계가 학생·학부모 화면에 다시 보여요.'))return;
+ L.forEach(t=>{if(t.id==='form10')t.roles=on?[]:['student','parent'];if(t.id==='res10')t.roles=on?[]:['ta','student','parent'];});
+ const j=await toolsApi('set',{tools:L});
+ if(!j||!j.ok){toast((j&&j.error)||'저장하지 못했어요');return;}
+ TOOLS=undefined;TOOLS_BUSY=false;ensureTools();toast(on?'시즌을 끝냈어요':'시즌을 시작했어요');
+}
 function toolLinks(){ensureTools();return toolsNow().filter(t=>t.id!=='oldmain').map(t=>({n:t.name,d:t.desc||'',u:t.url,ic:''}));}
 function vTools(){
  ensureTools();
  const adm=me().role==='admin',L=toolsNow();
- const grp=[];L.forEach(t=>{let g=grp.find(x=>x.k===(t.grp||'기타'));if(!g){g={k:t.grp||'기타',a:[]};grp.push(g);}g.a.push(t);});
  let h='<div class="note">'+(adm?'원장님은 모든 도구를 볼 수 있어요. <b>[도구 관리]</b>에서 <b>운영진 · 학생 · 학부모</b>가 볼 도구를 정해요.':'원장님이 정해 준 도구가 보여요.')+'</div>';
  if(adm)h+=pvCard();
  if(adm)h+='<div class="row" style="margin-bottom:12px"><button class="btn" data-a="toolsedit">도구 관리</button></div>';
  if(!L.length)return h+'<div class="card"><div class="empty">보여 줄 도구가 아직 없어요</div></div>';
- grp.forEach(g=>{h+='<div class="card"><h3>'+esc(g.k)+'</h3><div class="grid g3">'+g.a.map(t=>'<a class="card" href="'+esc(toolHref(t))+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block;margin:0"><div style="font-weight:800;font-size:16px">'+esc(toolName(t))+'</div><div class="muted sm" style="margin-top:4px">'+esc(toolDesc(t))+'</div>'+(adm&&t.roles&&t.roles.length?'<div style="margin-top:6px">'+t.roles.map(r=>'<span class="badge">'+({ta:'운영진',student:'학생',parent:'학부모'}[r]||r)+'</span>').join(' ')+'</div>':'')+'</a>').join('')+'</div></div>';});
+ h+=toolSections(L);
  return h;
 }
 let TEDIT=null;
@@ -2617,7 +2657,7 @@ function msEnsure(){
  (async()=>{
   const l=await msApi('list');
   if(!l||!l.ok){MS={err:true,items:[]};MS_BUSY=false;render();return;}
-  const cand=l.list.filter(m=>!m.old).slice(0,150),items=[];
+  const cand=l.list.filter(m=>!m.old&&!m.gone).slice(0,150),items=[];
   await Promise.all(cand.map(async m=>{
    if(!(m.graded>0)&&!isStaff()){items.push({m:m,ex:{id:m.id,name:m.name,date:m.date,cat:m.cat,items:new Array(m.n).fill({pts:1})},roster:[]});return;}
    const x=await msApi('load',{exam_id:m.id});if(x&&x.ok){SKIPS[m.id]=skipIdx(x.exam.items);items.push({m:m,ex:x.exam,roster:x.roster.filter(r=>r.ox&&r.score!=null),all:isStaff()?x.roster:null});}}));
