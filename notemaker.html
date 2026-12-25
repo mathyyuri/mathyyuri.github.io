@@ -53,6 +53,7 @@ tr.exr:hover{background:#fbf6ea}
 .pgq{padding:30px 12px 10px;font-size:14px;line-height:2;flex:1}.pgq .ch{grid-template-columns:repeat(2,1fr)}
 .pgf{margin:8px 2px 0;font-size:13.5px}.pgc details{margin-top:4px}.pgc summary{cursor:pointer;color:var(--rust);font-weight:700;font-size:13px}.pgc .pvso{font-size:13.5px;line-height:1.9}
 .pgmsg{padding:14px;color:var(--sub);font-size:13px}
+.pvq .cv p,.pvq .cv div{margin:0}
 .pgrid .pgc{padding:6px 7px 8px}.pgrid .pgh{gap:2px 6px;font-size:12px;margin-bottom:4px}.pgrid .pgh b{font-size:12.5px}.pgrid .pgh .pgs{font-size:11px}
 .pgrid .pvq.pgq{padding:24px 7px 7px;font-size:12px;line-height:1.75;overflow-x:auto;min-width:0}.pgrid .pgq .katex{font-size:1.04em}
 .pgrid .pgq .ch{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px}.pgrid .pgq .ch>span{gap:3px;align-items:center;min-width:28%}.pgrid .pgq .cv{flex:0 1 auto;min-height:0}
@@ -411,7 +412,7 @@ function pgHist(h) {
 }
 function pgCardEl(k, r, it, p, o) {                                  // o: {orig:true, ref} 이면 짝(원본) 카드
  var orig = !!(o && o.orig), el = document.createElement('div'); el.className = 'pgc' + (orig ? ' og' : ''); el.dataset.k = k + (orig ? '#o' : '');
- var h = orig ? o.ref.h : it.h, chs = (p && p.ch) || [], on = !!SEL[k];
+ var h = orig ? o.ref.h : it.h, chs = ((p && p.ch) || []).map(cleanCh), on = !!SEL[k];
  if (orig) el.dataset.qh = it.h || '';
  var head = orig ? ('<input type="checkbox" class="ogck" checked title="체크하면 이 원본을 노트에 싣고, 끄면 안 실어요"><b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg ogwhy"></span><button type="button" class="oobtn">원본만 싣기</button>')
   : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매했어요)' : ' (모름이었어요)') : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
@@ -957,8 +958,12 @@ function normAns(a) {                                      // 서버 정답의 &
  if (/\\\(/.test(a) || !/\\[a-zA-Z]+|[\^_]\{|\{\\/.test(a)) return a;
  return a.split(/([가-힣ㄱ-ㅎ][가-힣ㄱ-ㅎ\s,.]*)/).map(function (x, i) { return (i % 2 || !/\S/.test(x)) ? x : (/^\s*/.exec(x)[0] + '\\(' + x.trim() + '\\)' + /\s*$/.exec(x)[0]); }).join('');
 }
+function cleanCh(h) {                                  // 보기 칸의 군더더기(문단 껍데기 <p>·앞뒤 빈 줄)를 걷어 내요 — 문단 여백 때문에 보기 줄 사이가 벌어져요
+ h = String(h == null ? '' : h); if (h.indexOf('<') < 0 || /<(table|ul|ol)\b|pe-bogi|cbox/.test(h)) return h;
+ return h.replace(/<(p|div)\b[^>]*>/gi, '<br>').replace(/<\/(p|div)>/gi, '').replace(/&nbsp;/g, ' ').replace(/^(?:\s|<br\s*\/?>)+|(?:\s|<br\s*\/?>)+$/gi, '');
+}
 function ansHtml(a) {                                      // 정답 칸: 서버 정답이 수식 조각(<span class="eq">)이면 그대로, 아니면 글자로
- a = normAns(a);
+ a = cleanCh(normAns(a)).replace(/<br\s*\/?>/gi, ' ');
  if (/<span class="eq">/.test(a)) a = a.replace(/<(?!\/?span\b)[^>]*>/g, ''); else if (/\\\(/.test(a)) a = String(a).split(/(\\\(.*?\\\))/).map(function (x, i) { return i % 2 ? '<span class="eq">' + esc(x) + '</span>' : esc(x); }).join(''); else a = esc(a);      // 글 사이에 \( \) 수식이 섞인 정답은 수식마다 따로
  return a.replace(/\\?bold\s*(?:\{([^{}]*)\})?/g, function (m, b) { return b == null ? ' ' : b; });
 }
@@ -1160,7 +1165,7 @@ $('#make').onclick = async function () {
   function noIcon(t) { return String(t || '').replace(/<img[^>]*data-fig="([^"]+)"[^>]*>/g, function (m, n) { return small[n] ? '' : m; }); }
   // 한글에서 넘어온 수식 보정: f ^-1 → f^{-1} · ^n+1 → ^{n+1} · X -> Y → X→Y (서버 글을 고쳐 두기 전에도 제대로 보이게)
   function fixEq(t) { return fixEq2(t); }
-  POOL.forEach(function (o) { o.st = fixEq(noIcon(o.st)); o.so = fixEq(noIcon(o.so)); o.an = fixAnsGarbled(o.an); o.ch = o.ch.map(function (c) { return fixEq(c); }); });   // 보기의 그림(그래프 개형 등)은 작아도 지우지 않아요 — 작은 아이콘 제거는 문제 글·해설만
+  POOL.forEach(function (o) { o.st = fixEq(noIcon(o.st)); o.so = fixEq(noIcon(o.so)); o.an = fixAnsGarbled(o.an); o.ch = o.ch.map(function (c) { return cleanCh(fixEq(c)); }); });   // 보기의 그림(그래프 개형 등)은 작아도 지우지 않아요 — 작은 아이콘 제거는 문제 글·해설만
   POOL.forEach(function (o) { if (o.n2) o.src = o.src + ' (' + o.n2 + '번 틀림: ' + o.src2.slice(3) + ')'; delete o.n2; delete o.src2; });
   if (!POOL.length) throw new Error('가져올 수 있는 문제가 없어요 (문제 DB에 없는 미션이에요)');
   st.textContent = '노트를 조립하는 중…';

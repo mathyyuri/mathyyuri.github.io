@@ -20,6 +20,10 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  function rm(n) { if (n && n.parentNode) n.parentNode.removeChild(n); }
  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
  /* 정답 글자 다듬기: 서버 정답이 \( \) 없이 수식 그대로('1 \leq k&lt; {\dfrac{5}{4}}')거나 &lt; 같은 HTML 글자가 섞여 있으면 수식 조각으로 감싸 준다 */
+ function cleanCh(h) {                                  // 보기 칸의 군더더기(문단 껍데기 <p>·앞뒤 빈 줄)를 걷어 내요 — 문단 여백 때문에 보기 줄 사이가 벌어져요
+  h = String(h == null ? '' : h); if (h.indexOf('<') < 0 || /<(table|ul|ol)\b|pe-bogi|cbox/.test(h)) return h;
+  return h.replace(/<(p|div)\b[^>]*>/gi, '<br>').replace(/<\/(p|div)>/gi, '').replace(/&nbsp;/g, ' ').replace(/^(?:\s|<br\s*\/?>)+|(?:\s|<br\s*\/?>)+$/gi, '');
+ }
  function normAns(a) {
   a = String(a == null ? '' : a);
   if (/&lt;\/?span\b/.test(a)) a = a.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');   /* 서버 정답에 수식 조각이 글자(&lt;span…)로 들어 있으면 되돌림 */
@@ -169,7 +173,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  function chFit(root) {
   var order = ['c5', 'c3', 'c2', 'c1'];
   qa(root || document, '.ch').forEach(function (ch) {
-   if (ch.classList.contains('cf')) return;
+   if (ch.classList.contains('cf') || ch.classList.contains('cfix')) return;
    qa(ch, '.katex-html').forEach(function (k) { k.classList.remove('wrapok'); });
    for (var g = 0; g < 4; g++) {
     var cur = order.filter(function (c) { return ch.classList.contains(c); })[0];
@@ -225,7 +229,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  function mkProblem(uid) {
   var p = item(uid), e = S.ed[uid] || {}, t = p.k === 't';
   var el = document.createElement('div'); el.className = 'pb ' + (t ? 'tb' : 'mk'); el.dataset.uid = uid; if (p.es) el.className += ' es';
-  var chs = (e.ch && e.ch.length) ? e.ch : (p.ch || []);
+  var chs = ((e.ch && e.ch.length) ? e.ch : (p.ch || [])).map(cleanCh);
   if (!chs.length && /choiceRow/.test(e.stem != null ? e.stem : p.st)) el.className += ' inch';      // 교과서 문제: 보기(①~⑤)가 문제 글 안에 들어 있어요 → 숨기지 않고 보여요
   var rt =p.rt != null ? '<span class="rt ' + (p.rt < 50 ? 'lo' : p.rt >= 80 ? 'hi' : '') + '" title="처음 푼 결과만 센 정답률 · ' + p.rn + '명 중 ' + p.rk + '명 정답 (노트를 만든 때의 채점 기록)">정답률 ' + p.rt + '%</span>' : '';
   var hcTag = chs.length ? '<span class="ui hchTag' + (p.hh ? '' : ' off') + '" title="누르면 이 문제의 객관식 보기를 가렸다 보였다 해요(이 노트에서만, 자리는 그대로). 가린 채로 PDF·PNG 를 저장하면 보기가 빠져요">' + (p.hh ? '보기 숨김' : '보기 보임') + '</span>' : '';
@@ -237,8 +241,9 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   var h = '<div class="ph2"><i class="no"></i>' + tg + rt + hst + hcTag + '<span class="srcl ed"></span></div><div class="q ed"></div>';
   if (chs.length) {
    var L = 0, fg = false; chs.forEach(function (c) { L = Math.max(L, plen(c)); if (/<img/.test(c)) fg = true; });
-   var cols = fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1;       // 보기가 그림(그래프 개형)이면 3칸
-   h += '<div class="ch c' + cols + (fg ? ' cf' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
+   var cols = e.cc || (fg ? 3 : L <= 7 ? 5 : L <= 14 ? 3 : L <= 30 ? 2 : 1);       // 보기가 그림(그래프 개형)이면 3칸 · e.cc = [보기 배열]로 직접 고른 칸 수
+   h += '<div class="ui colrow"><span class="colTag" title="누를 때마다 보기를 한 줄에 5칸 → 3칸 → 2칸 → 1칸 → 자동 으로 바꿔요">보기 배열: ' + (e.cc ? '한 줄 ' + e.cc + '칸' : '자동') + ' ▾</span></div>';
+   h += '<div class="ch c' + cols + (fg ? ' cf' : '') + (e.cc ? ' cfix' : '') + '">' + chs.map(function (c, i) { return '<span><b title="고치기를 켠 상태에서 Shift+번호 = 이 보기 상자를 가로로 한 줄 가득 늘리기(다시 누르면 되돌아와요)">' + CIRC[i] + '</b><span class="cv ed"></span></span>'; }).join('') + '</div>';
   } else if (!t) h += '<div class="ans">답 <u></u></div>';
   h += whyHtml(fb) + '<div class="sol"><span>다시 풀기</span><div class="ui rz" title="끌어서 풀이 칸 크기 조절 · 두 번 누르면 자동 크기"></div></div>' + tfbHtml(fb) + TOOLS_P;
   el.innerHTML = h;
@@ -268,6 +273,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
    var cv = qa(el, '.ch .cv'); if (cv.length) o.ch = cv.map(ser);
    var cw = []; qa(el, '.ch>span').forEach(function (c, i) { if (c.classList.contains('wide')) cw.push(i); }); if (cw.length) o.cw = cw;
    if (S.ed[u] && S.ed[u].sh) o.sh = S.ed[u].sh;
+   if (S.ed[u] && S.ed[u].cc) o.cc = S.ed[u].cc;
    S.ed[u] = o; el._d = 0;
   });
   Object.keys(TEL).forEach(function (id) { var el = TEL[id]; if (!el._d) return; S.th[id] = ser(el); el._d = 0; });
@@ -398,7 +404,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
     section('빠른 정답 · ' + (window.NOTE_NAME || '') + ' ' + (window.NOTE_ROUND || '') + '회차 오답노트', 1, 'sol', 0);
     var qn = 0;
     var ansHtml = function (a) {                           /* 정답 칸: 서버 정답이 수식 조각(<span class="eq">)이면 그대로, 아니면 글자로 */
-     a = normAns(a);
+     a = cleanCh(normAns(a)).replace(/<br\s*\/?>/gi, ' ');
      if (/<span class="eq">/.test(a)) a = a.replace(/<(?!\/?span\b)[^>]*>/g, ''); else if (/\\\(/.test(a)) a = String(a).split(/(\\\(.*?\\\))/).map(function (x, i) { return i % 2 ? '<span class="eq">' + esc(x) + '</span>' : esc(x); }).join(''); else a = esc(a);   /* 글 사이에 \( \) 수식이 여러 개 섞인 정답은 수식마다 따로 */
      return a.replace(/\\?bold\s*(?:\{([^{}]*)\})?/g, function (m, b) { return b == null ? ' ' : b; });
     };
@@ -452,7 +458,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  function fitChoices() {
   var changed = false, nxt = { 5: 3, 3: 2, 2: 1 };
   qa(document, '.pb .ch').forEach(function (c) {
-   if (c.classList.contains('cf')) return;
+   if (c.classList.contains('cf') || c.classList.contains('cfix')) return;
    var m = c.className.match(/\bc([1235])\b/); if (!m) return;
    var n = +m[1], cvs = qa(c, '.cv'); if (!cvs.length || !c.offsetWidth) return;
    var nat = cvs.map(function (v) {                         /* 줄바꿈 없이 쓰면 필요한 가로 길이 */
@@ -633,6 +639,16 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   var cell = nb.parentNode, cv = cell.querySelector('.cv'); if (!cv || cv.getAttribute('contenteditable') !== 'true') return;
   e.preventDefault(); cell.classList.toggle('wide'); markDirty(cv); relayLater();
  });
+ document.addEventListener('click', function (e) {                /* [보기 배열] = 이 문제의 보기를 한 줄에 몇 칸씩 놓을지 */
+  var t = e.target; if (!t.classList || !t.classList.contains('colTag')) return;
+  var pb = t.closest('.pb'); if (!pb || busy) return; var u = pb.dataset.uid;
+  snap(); var o = S.ed[u] || (S.ed[u] = {}); o.cc = { 0: 5, 5: 3, 3: 2, 2: 1, 1: 0 }[o.cc || 0]; if (!o.cc) delete o.cc;
+  delete EL[u]; save(); layout();
+ });
+ document.addEventListener('keydown', function (e) {              /* 보기 칸에서 Enter 는 빈 줄을 만들지 않아요 (줄을 바꾸려면 Shift+Enter) */
+  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
+  var t = e.target && e.target.nodeType === 1 ? e.target : null; if (t && t.closest('.pb .ch .cv')) e.preventDefault();
+ }, true);
  $('bHideCh').addEventListener('click', function () {
   var on = document.body.classList.toggle('hideCh'); this.classList.toggle('on', on);
   this.textContent = on ? '보기 숨김 중 · 다시 보이기' : '보기 숨기기';
@@ -947,7 +963,7 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
  /* ───────── 강의 PPT : 지금 교재 상태(빼고·더하고·고친 것) 그대로 ───────── */
  function emb(h) { return String(h || '').replace(/<img([^>]*?)data-fig="([^"]+)"([^>]*)>/g, function (m, a, f, b) { return '<img' + a + 'src="' + (FIGS[f] || '') + '"' + b + '>'; }); }
  function stemOf(u) { var e = S.ed[u] || {}, p = item(u); return e.stem != null ? e.stem : p.st; }
- function chsOf(u) { var e = S.ed[u] || {}, p = item(u); return (e.ch && e.ch.length) ? e.ch : (p.ch || []); }
+ function chsOf(u) { var e = S.ed[u] || {}, p = item(u); return ((e.ch && e.ch.length) ? e.ch : (p.ch || [])).map(cleanCh); }
  function srcOf(u) { var e = S.ed[u] || {}, p = item(u); return e.src != null ? e.src : p.src; }
  function chHtml(c) {
   if (!c.length) return ''; var L = 0; c.forEach(function (x) { L = Math.max(L, plen(x)); });
