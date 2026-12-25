@@ -122,11 +122,11 @@ function prep(){
  S={};D.srcs.forEach(function(x){x.n=0;x.nu=0;x.units={};S[x.id]=x});
  D.su.forEach(function(r){var x=S[r.s];if(!x)return;x.n+=r.n;if(!r.u)x.nu+=r.n;var k=r.u||'(단원 없음)';x.units[k]=(x.units[k]||0)+r.n})}
 /* ── 화면 ── */
-var TABS=['현황','문제 보기','출처 목록','내신기출','교재 단원','단원 정리','기록'];
+var TABS=['현황','문제 보기','출처 목록','내신기출','시중교재','단원 정리','기록'];
 function render(){
  $('#tabs').innerHTML=TABS.map(function(t){return '<button class="'+(t===TAB?'on':'')+'" data-tab="'+t+'">'+t+'</button>'}).join('');
  var v=$('#view');
- v.innerHTML=({'현황':vHome,'문제 보기':vPv,'출처 목록':vList,'내신기출':vNae,'교재 단원':vBook,'단원 정리':vUnit,'기록':vLog})[TAB]();
+ v.innerHTML=({'현황':vHome,'문제 보기':vPv,'출처 목록':vList,'내신기출':vNae,'시중교재':vBook,'단원 정리':vUnit,'기록':vLog})[TAB]();
  bulkBar();
  if(TAB==='문제 보기')pvEnter();
  if(TAB==='기록'&&!LOG)loadLog()}
@@ -142,7 +142,7 @@ function vHome(){
   h+='<div class="cat" data-go="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+fmt(p?p.n:0)+'<span class="muted" style="font-weight:400"> 문제</span></div><div class="muted">출처 '+fmt(sc[c]||0)+'개 · 단원 비어 있음 '+fmt(p?p.nu:0)+'</div><div class="bar"><i style="width:'+Math.round((p?p.n:0)*100/mx)+'%"></i></div><div class="muted" style="margin-top:4px">'+esc(CAT_NOTE[c]||'출처 기록이 하나도 없는 문제')+'</div></div>'});
  h+='</div></div>';
  var cm={};D.units.forEach(function(u){var c=u.c||'(과목 없음)';cm[c]=cm[c]||{n:0,ne:0};cm[c].n+=u.n;if(!u.u)cm[c].ne+=u.n});
- h+='<div class="card"><h2>과목별</h2><div class="scroll"><table><tr><th>과목</th><th class="n">문제 수</th><th class="n">단원 비어 있음</th></tr>'+Object.keys(cm).map(function(c){return '<tr><td>'+esc(c)+'</td><td class="n">'+fmt(cm[c].n)+'</td><td class="n">'+fmt(cm[c].ne)+'</td></tr>'}).join('')+'</table></div></div>';
+ h+='<div class="card"><h2>과목별</h2><div class="muted" style="margin-bottom:6px">과목 이름을 누르면 그 과목에 올라와 있는 <b>교재·교과서 목록</b>이 나와요.</div><div class="scroll"><table><tr><th>과목</th><th class="n">문제 수</th><th class="n">단원 비어 있음</th></tr>'+Object.keys(cm).map(function(c){return '<tr class="src" data-bc="'+esc(normC(c))+'" style="cursor:pointer"><td>▸ '+esc(c)+'</td><td class="n">'+fmt(cm[c].n)+'</td><td class="n">'+fmt(cm[c].ne)+'</td></tr>'}).join('')+'</table></div></div>';
  var dup={};D.srcs.forEach(function(x){var k=x.k+'|'+x.t;(dup[k]=dup[k]||[]).push(x)});
  var dl=Object.keys(dup).filter(function(k){return dup[k].length>1});
  if(dl.length)h+='<div class="note"><b>같은 이름의 출처가 둘 이상이에요</b> — '+dl.map(function(k){return esc(dup[k][0].t)+' ('+dup[k].length+'개)'}).join(' · ')+'<br>문제는 같은 것이 한 번만 저장되니 숫자는 안 늘어요. [출처 목록]에서 하나를 <b>정리 대상</b>으로 옮겨 두면 나중에 한꺼번에 정리할 수 있어요.</div>';
@@ -199,14 +199,55 @@ function vNae(){
   '<div class="row"><input type="text" id="nq" placeholder="학교 이름 검색" value="'+esc(F.nq||'')+'"></div><div class="scroll"><table class="mx"><tr><th>학교</th>'+ck.map(function(c){return '<th class="n">'+esc(c)+'</th>'}).join('')+'<th class="n">합계</th></tr>';
  sn.forEach(function(s){var sum=0;h+='<tr><td>'+esc(s)+'</td>'+ck.map(function(c){var x=rows[s][c];if(!x)return '<td class="z">–</td>';sum+=x.n;return '<td class="c" data-nae="'+x.id+'">'+x.n+'</td>'}).join('')+'<td class="n"><b>'+sum+'</b></td></tr>'});
  h+='</table></div><div id="naeDet"></div></div>';return h}
+/* ── 교재 · 교과서: 과목별로 어떤 책·자료가 DB에 들어 있는지 ── */
+var BC=null;                                     // 고른 과목(null = 전체)
+var BK={'시중교재':true,'교과서':true};            // 보여 줄 범주
+var BKINDS=['시중교재','교과서','변형문제','자체제작','기타','정리 대상'];
+var COURSES=['공통수학1','공통수학2','대수','미적분Ⅰ','확률과 통계','기하'];
+/*PLAN*/var BOOK_PLAN={"공통수학1":[["BRIDGE W.1 수학의 언어 (3기)",172],["BRIDGE W.2 이차의 세계 (3기)",216],["RPM 공통수학1 (22개정)",1235],["RPM 공통수학1 07 여러 가지 방정식",131],["개념 해결의 법칙 공통수학1 (22개정)",1751],["개념쎈 공통수학1 (22개정)",894],["개념원리 공통수학1 (22개정)",1172],["개념유형 공통수학1 개념편 (22개정)",1116],["개념유형 공통수학1 유형편 (22개정)",600],["라이트쎈 공통수학1 (22개정)",1436],["수매씽 공통수학1 (22개정)",2164],["수학의 바이블 개념ON 공통수학1 (22개정)",1369],["수학의 바이블 유형ON 공통수학1 1권 (22개정)",1405],["수학의 바이블 유형ON 공통수학1 2권 (22개정)",910],["쎈 공통수학1 (22개정)",1365],["올림포스 유형편 공통수학1",632],["유형 해결의 법칙 공통수학1 (22개정)",1430]],"공통수학2":[["BRIDGE W.3 도형의 변신 (3기)",204],["BRIDGE W.4 함수의 확장 (3기)",160],["RPM 공통수학2 08 함수 146제",153],["RPM 공통수학2 09 유리함수 131제",131],["RPM 공통수학2 10 무리함수 90제",92],["SSEN 공통수학2 08 함수",183],["SSEN 공통수학2 09 유리식과 유리함수",130],["SSEN 공통수학2 10 무리식과 무리함수",114],["[교과서] 도형의 방정식",185],["[교과서] 도형의 이동",50],["[교과서] 원의 방정식",58],["[교과서] 직선의 방정식",48],["[교과서] 평면좌표",30],["[교재] 5. 도형의 방정식 2회독",120],["[교재] 5. 도형의 방정식 전문항",185],["[교재] 6. 도형의 방정식 3회독",120],["[교재] 6. 도형의 방정식 3회독 교과서 문제만",56],["공통수학2 명제 교과서 (비상교육)",94],["공통수학2 집합 교과서 (비상교육)",66],["공통수학2 함수 교과서 (비상교육)",48],["교과서 변형 문제 (3차 · 어려운 문제 변형)",77],["교과서 변형 문제 (4차 · 시험 출제형)",150],["교과서 변형 문제 (5차 · 필수유형·활용)",100],["교과서 유사문제 (비상교육) 명제",121],["교과서 유사문제 (비상교육) 무리함수",73],["교과서 유사문제 (비상교육) 유리함수",105],["교과서 유사문제 (비상교육) 집합",117],["교과서 유사문제 (비상교육) 함수",116]],"대수":[["MATHY 12 정립 교재 속 수학의 정석 문제",1005],["RPM 대수 (22개정)",1118],["개념원리 대수 (22개정)",885],["수매씽 대수 (22개정)",2390],["수학의 바이블 개념ON 대수 (22개정)",863],["쎈 대수 (22개정)",1223]]};/*END PLAN*/   // 올리기 파일을 만들어 둔 책과 문항 수 — 바탕 화면\DB올리기_목록\build_upload_list.py 가 채움
+function normC(c){return String(c||'(과목 없음)').replace(/^미적분\s*(1|I|Ⅰ)$/,'미적분Ⅰ')}
+function bookName(x){return /^MATHY 12 정립/.test(x.t)&&x.k==='교재'?'MATHY 12 정립 교재 속 수학의 정석 문제':x.t}
+function bookRows(){
+ var m={},o=[];
+ D.srcs.filter(function(x){return BKINDS.indexOf(x.cat)>=0}).forEach(function(x){
+  var k=x.cat+'|'+normC(x.c)+'|'+bookName(x),b=m[k];
+  if(!b){b=m[k]={cat:x.cat,c:normC(x.c),t:bookName(x),n:0,units:{},ids:[]};o.push(b)}
+  b.n+=x.n;b.ids.push(x.id);Object.keys(x.units).forEach(function(u){b.units[u]=(b.units[u]||0)+x.units[u]})});
+ return o.sort(function(a,b){return BKINDS.indexOf(a.cat)-BKINDS.indexOf(b.cat)||a.t.localeCompare(b.t,'ko',{numeric:true})})}
+function planRows(rows){
+ var P=BOOK_PLAN[BC];if(!P)return '';
+ var done=0,body='';
+ P.forEach(function(p){
+  var got=rows.filter(function(b){return b.t===p[0]}).reduce(function(a,b){return a+b.n},0),st;
+  if(got>=p[1]){done++;st='<span class="ok">✓ 다 올라갔어요</span>'}
+  else if(got>=p[1]*0.97){done++;st='<span class="ok">✓ 올라갔어요</span> <span class="muted">('+fmt(p[1]-got)+'개 차이 — 같은 문제를 합치면 생겨요)</span>'}
+  else st=got?'<span class="err">'+fmt(p[1]-got)+'문항 모자라요 — 파일을 다시 올려 주세요</span>':'<span class="muted">아직 안 올렸어요</span>';
+  body+='<tr><td>'+esc(p[0])+'</td><td class="n">'+fmt(got)+'</td><td class="n">'+fmt(p[1])+'</td><td>'+st+'</td></tr>'});
+ return '<h3>'+esc(BC)+' 올리기 확인 <span class="muted" style="font-weight:400">'+P.length+'개 중 '+done+'개 올라감</span></h3><div class="scroll"><table><tr><th>교재 · 교과서</th><th class="n">DB에 있음</th><th class="n">만들어 둔 문항</th><th>상태</th></tr>'+body+'</table></div>'}
+function courseList(rows){
+ var m={};COURSES.forEach(function(c){m[c]=1});Object.keys(BOOK_PLAN).forEach(function(c){m[c]=1});rows.forEach(function(b){m[b.c]=1});
+ return Object.keys(m).sort(function(a,b){var i=COURSES.indexOf(a),j=COURSES.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b,'ko')})}
+function sum(L){return L.reduce(function(a,b){return a+b.n},0)}
 function vBook(){
- var L=D.srcs.filter(function(x){return x.cat==='시중교재'||x.cat==='교과서'}),h='<div class="card"><h2>교재 · 교과서 — 단원별로 무엇이 들어 있나</h2><div class="muted">단원 이름 옆 숫자는 문제 수예요. <span class="chip e">빨간 칸</span> 은 단원이 비어 있는 문제예요([단원 정리]에서 채워요).</div>';
- var lc='',ls=null;
+ var rows=bookRows(),cs=courseList(rows),shown=BKINDS.filter(function(k){return BK[k]});
+ var h='<div class="card"><h2>과목별 교재 · 자료 — 무엇이 DB에 올라와 있나</h2><div class="muted">과목을 고르면 그 과목의 책과 자료가 보여요. 범주가 잘못 붙은 것은 [범주 바꾸기]로 옮길 수 있어요.</div>'+
+  '<div class="tabs" style="margin-top:10px"><button data-bc="*" class="'+(BC===null?'on':'')+'">전체</button>'+cs.map(function(c){return '<button data-bc="'+esc(c)+'" class="'+(BC===c?'on':'')+'">'+esc(c)+'</button>'}).join('')+'</div>'+
+  '<div class="row">'+BKINDS.map(function(k){return '<label><input type="checkbox" data-bk="'+esc(k)+'"'+(BK[k]?' checked':'')+'> '+esc(k)+'</label>'}).join('')+'</div>';
+ if(BC===null){
+  h+='<div class="scroll"><table><tr><th>과목</th>'+shown.map(function(k){return '<th class="n">'+esc(k)+'</th>'}).join('')+'<th class="n">문제 합계</th></tr>';
+  cs.forEach(function(c){var L=rows.filter(function(b){return b.c===c&&BK[b.cat]});
+   h+='<tr class="src" data-bc="'+esc(c)+'" style="cursor:pointer"><td>▸ '+esc(c)+'</td>'+shown.map(function(k){var M=L.filter(function(b){return b.cat===k});return '<td class="n">'+(M.length?M.length+'개 · '+fmt(sum(M)):'<span class="muted">–</span>')+'</td>'}).join('')+'<td class="n"><b>'+fmt(sum(L))+'</b></td></tr>'});
+  return h+'</table></div><div class="muted" style="margin-top:6px">칸의 숫자는 「책·자료 수 · 문제 수」예요. 과목 줄을 누르면 목록이 나와요.</div></div>'}
+ var mine=rows.filter(function(b){return b.c===BC});
+ h+=planRows(mine);
+ var L=mine.filter(function(b){return BK[b.cat]});
+ if(!L.length)return h+'<div class="note">'+esc(BC)+' 과목은 고른 범주에 올라온 자료가 아직 없어요. 방금 올렸다면 화면을 새로고침해 주세요.</div></div>';
+ var lc='';
  L.forEach(function(x){
-  if(x.cat!==lc){lc=x.cat;ls=null;h+='<h3>'+esc(lc)+'</h3>'}
-  if((x.sub||'')!==ls){ls=x.sub||'';if(ls)h+='<div class="muted" style="margin-top:8px"><b>'+esc(ls)+'</b></div>'}
+  if(x.cat!==lc){lc=x.cat;var M=L.filter(function(y){return y.cat===lc});h+='<h3>'+esc(lc)+' <span class="muted" style="font-weight:400">'+M.length+'개 · 문제 '+fmt(sum(M))+'개</span></h3>'}
   var us=Object.keys(x.units).sort(function(a,b){return x.units[b]-x.units[a]});
-  h+='<div style="padding:5px 0;border-bottom:1px solid #eee"><b>'+esc(x.t)+'</b> <span class="muted">'+esc(x.c||'')+' · '+fmt(x.n)+'문제</span><div>'+us.map(function(u){return '<span class="chip'+(u==='(단원 없음)'?' e':'')+'">'+esc(u)+' '+x.units[u]+'</span>'}).join('')+'</div></div>'});
+  h+='<div style="padding:7px 0;border-bottom:1px solid #eee"><b>'+esc(x.t)+'</b> <span class="muted">'+fmt(x.n)+'문제</span>'+(x.ids.length===1?' <button class="g s" data-bsrc="'+x.ids[0]+'" data-pt="'+esc(x.t)+'">문제 보기</button>':'')+
+   ' <button class="g s" data-bman="'+esc(x.ids.length===1?x.t:'MATHY 12 정립')+'" data-mcat="'+esc(x.cat)+'">범주 바꾸기</button><div>'+us.map(function(u){return '<span class="chip'+(u==='(단원 없음)'?' e':'')+'">'+esc(u)+' '+x.units[u]+'</span>'}).join('')+'</div></div>'});
  return h+'</div>'}
 function vUnit(){
  var h='<div class="card"><h2>단원 정리</h2><div class="muted">① 아래 표나 목록에서 <b>대상 선택</b>을 누르고 ② 바꿀 값을 적은 뒤 ③ <b>미리보기</b>로 몇 개가 바뀌는지 보고 ④ 맞으면 <b>적용</b>하세요. 문제 글·정답은 바뀌지 않고, 적용하면 [기록]에서 언제든 <b>되돌릴 수 있어요</b>.</div>';
@@ -599,6 +640,9 @@ function closeModal(){$('#modal').classList.add('hidden')}
 document.addEventListener('click',async function(e){
  var t=e.target,el;
  if((el=t.closest('[data-tab]'))){TAB=el.dataset.tab;render();return}
+ if((el=t.closest('[data-bc]'))){BC=el.dataset.bc==='*'?null:el.dataset.bc;TAB='시중교재';render();return}
+ if((el=t.closest('[data-bman]'))){F={q:el.dataset.bman,cat:el.dataset.mcat,course:'',empty:false};TAB='출처 목록';SEL={};render();scrollTo(0,0);return}
+ if((el=t.closest('[data-bsrc]'))){PV.f={source_id:el.dataset.bsrc};PV.srcLabel=el.dataset.pt||'';PV.page=0;TAB='문제 보기';PV.mode='';var st0=PV.started;render();if(st0)pvLoad();scrollTo(0,0);return}
  if((el=t.closest('[data-go]'))){F.cat=el.dataset.go==='출처 없음'?'':el.dataset.go;TAB='출처 목록';render();return}
  if((el=t.closest('[data-open]'))){var id=el.dataset.open;OPEN[id]=!OPEN[id];render();return}
  if((el=t.closest('[data-det]'))){var id2=el.dataset.det,j=await api('detail',{source_id:id2});if(j&&j.ok){DET[id2]=j;render()}else toast((j&&j.error)||'불러오지 못했어요',true);return}
@@ -644,6 +688,7 @@ document.addEventListener('click',async function(e){
  else if(a==='ureset'){TOOL={};render()}});
 document.addEventListener('change',function(e){
  var t=e.target;
+ if(t.dataset&&t.dataset.bk){BK[t.dataset.bk]=t.checked;render();return}
  if(t.id==='ufile'){ufLoad(t.files&&t.files[0]);return}
  if(t.dataset&&t.dataset.psel){PV.sel[t.dataset.psel]=t.checked;var pc=t.closest('.pc');if(pc)pc.classList.toggle('sel',t.checked);bulkBar();return}
  if(TAB==='문제 보기'&&/^p(cat|unit|lv|fm|kd|fig|ex|dup|sort|show)$/.test(t.id||'')){pvRead();pvLoad();return}
