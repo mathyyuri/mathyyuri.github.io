@@ -141,14 +141,15 @@ footer .who{font-weight:700;border:1px solid var(--gold);border-radius:30px;disp
   <div class="q" data-f="attend"><div class="t">오실 수 있나요?<span class="req">*</span></div>
     <div class="chips" data-r="attend" data-opts="꼭 갑니다|못 갑니다|아직 모릅니다"></div></div>
 
-  <div id="going" hidden>
-    <div class="q" data-f="child"><div class="t">자녀도 함께 오나요?<span class="req">*</span></div>
-      <div class="chips" data-r="child" data-opts="자녀와 함께|부모만" data-labels="자녀와 함께 가요|부모만 가요"></div>
+  <div id="going">
+    <div class="q" data-f="child"><div class="t">아이와 함께 참석하시나요?<span class="req">*</span></div>
+      <div class="chips" data-r="child" data-opts="자녀와 함께|부모만" data-labels="아이와 함께 가요|부모만 가요"></div>
       <div class="nudge" id="nudge" hidden>선배와의 대화는 <b>학생이 직접 듣는 것</b>이 가장 좋습니다. 일정을 한 번만 더 맞춰 봐 주세요. 좌석은 자녀와 함께 오시는 가정부터 배정됩니다.</div>
     </div>
-    <div class="q" data-f="people"><div class="t">총 참석 인원<span class="req">*</span><span class="opt">학생 포함</span></div>
+    <div class="q" data-f="people"><div class="t">그럼 총 몇 명이 오시나요?<span class="req">*</span><span class="opt">아이 포함</span></div>
       <div class="chips" data-r="people" data-opts="1|2|3|4" data-labels="1명|2명|3명|4명"></div></div>
     <div class="q" data-f="time"><div class="t">시간<span class="req">*</span></div>
+      <div class="lead">간담회 예상 시간은 <b>저녁 7시 ~ 8시 30분</b>입니다.</div>
       <div class="chips col" data-r="time" data-opts="끝까지|일찍 나가요|늦게 도착해요" data-labels="끝까지 있어요|일찍 나가야 해요|늦게 도착해요"></div></div>
     <div class="q" id="leaveQ" data-f="leave_at" hidden><label for="leave_at">나가는 시각</label><input type="time" id="leave_at"></div>
     <div class="q" id="arriveQ" data-f="arrive_at" hidden><label for="arrive_at">도착하는 시각</label><input type="time" id="arrive_at"></div>
@@ -261,7 +262,7 @@ function val(id){return $('#'+id).value.trim()}
 
 function sync(){
   var a=one('attend'), g=one('grade'), t=one('time');
-  $('#going').hidden=!(a==='꼭 갑니다'||a==='아직 모릅니다');
+  $('#going').hidden=a==='못 갑니다';
   $('#nudge').hidden=one('child')!=='부모만';
   $('#leaveQ').hidden=t!=='일찍 나가요';
   $('#arriveQ').hidden=t!=='늦게 도착해요';
@@ -304,6 +305,7 @@ function check(d){
   if(d.attend!=='못 갑니다'){
     if(!d.child)return fail('child','자녀도 함께 오는지 골라 주세요.');
     if(!d.people)return fail('people','총 참석 인원을 골라 주세요.');
+    if(d.child==='자녀와 함께'&&d.people==='1')return fail('people','아이와 함께 오시면 2명 이상이에요. 총 인원을 확인해 주세요.');
     if(!d.time)return fail('time','끝까지 계시는지 골라 주세요.');
     if(d.time==='일찍 나가요'&&!d.leave_at)return fail('leave_at','나가는 시각을 적어 주세요.');
     if(d.time==='늦게 도착해요'&&!d.arrive_at)return fail('arrive_at','도착하는 시각을 적어 주세요.');
