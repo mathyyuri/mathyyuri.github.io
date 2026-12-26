@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>12/30 간담회 사전조사 관리자</title>
+<style>
+:root{--navy:#4A060B;--orange:#96141A;--cream:#FBF1DF;--line:#e4dccb;--muted:#6d6a63;--ink:#1c1d24;--soft:#f7e3c6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;font-size:15px;line-height:1.6;word-break:keep-all}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px 40px}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#fff;padding:14px}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:0}
+header h1{font-size:17px}
+header .wrap>div{white-space:nowrap}
+button,select,input{font-family:inherit;font-size:15px}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;min-height:40px;padding:0 13px}
+button.on,button.main{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:34px;font-size:13px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 14px;margin-top:12px}
+.box h2{font-size:16px;color:var(--navy);margin-bottom:8px}
+#login{max-width:360px;margin:60px auto}
+#login input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:8px 0;font-size:16px}
+#login button{width:100%;min-height:46px}
+.err{color:#a11d1d;font-weight:700;margin-top:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.st{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.st b{display:block;font-size:25px;color:var(--navy);line-height:1.3}
+.st span{font-size:12.5px;color:var(--muted)}
+.st.hi{background:var(--soft);border-color:var(--orange)}
+.bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.bar select,.bar input{min-height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 9px}
+.bar input{flex:1;min-width:140px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:8px}
+.card .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card .nm{font-weight:800;font-size:16px}
+.pill{font-size:12px;border-radius:99px;padding:2px 9px;background:#eef0f7;color:var(--navy);font-weight:700}
+.pill.go{background:var(--navy);color:#fff}.pill.no{background:#eee;color:#777}.pill.may{background:var(--soft);color:#8a3310}
+.card .ln{font-size:13.5px;color:#444;margin-top:3px}
+.card a{color:var(--navy)}
+details{margin-top:5px;font-size:13.5px}
+summary{cursor:pointer;color:var(--muted)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin-top:5px}
+dt{color:var(--muted)}
+.del{margin-top:6px;font-size:12.5px;min-height:30px;color:#a11d1d}
+.qs li{margin:0 0 8px 18px;white-space:pre-wrap}
+.qs small{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<section id="login" class="box" hidden>
+  <h2>12/30 사전조사 관리자</h2>
+  <div style="font-size:13.5px;color:var(--muted)">DB 관리 화면과 같은 원장 비밀번호로 들어갑니다.</div>
+  <form id="lform" method="post">
+    <input type="password" id="pw" placeholder="원장 비밀번호" autocomplete="current-password" aria-label="원장 비밀번호">
+    <button type="submit" class="main">로그인</button>
+  </form>
+  <div class="err" id="lerr"></div>
+</section>
+
+<div id="app" hidden>
+  <header><div class="wrap"><h1>12/30 간담회 사전조사</h1><div><button id="reload">새로고침</button> <button id="logout">로그아웃</button></div></div></header>
+  <main class="wrap">
+    <div class="tabs" id="grades"></div>
+    <div class="stats" id="stats"></div>
+    <div class="bar">
+      <select id="fAttend" aria-label="참석 여부"><option value="">참석 여부 전체</option><option>꼭 갑니다</option><option>아직 모릅니다</option><option>못 갑니다</option></select>
+      <select id="fSort" aria-label="순서"><option value="seat">좌석 배정 순</option><option value="time">낸 순서</option><option value="name">이름 순</option></select>
+      <input type="text" id="fText" placeholder="이름·학교 찾기" aria-label="이름이나 학교 찾기">
+      <button id="csv" class="main">엑셀(CSV) 내려받기</button>
+    </div>
+    <div id="list"></div>
+    <section class="box qs"><h2>의대 선배에게 궁금한 점</h2><ul id="qMed"></ul></section>
+    <section class="box qs"><h2>약대 선배에게 궁금한 점</h2><ul id="qPharm"></ul></section>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var BASE='https://eqllmvfbcdtzercliicy.supabase.co/';
+var sb=new URLSearchParams(location.search).get('sb'), local=false;
+if(sb&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(sb)){BASE=sb;local=true}   // 시험용: 내 컴퓨터 주소만 허용
+var KEY='sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK=local?'pre_test_tok':'acadapp_tok_v1', tok=null, ROWS=[], grade='전체';
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+async function rpc(fn,args){
+  try{
+    var r=await fetch(BASE+'rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)});
+    if(r.status===404)return {ok:false,error:'서버 준비가 아직 안 됐어요. 150번 SQL을 Run 해 주세요.'};
+    return await r.json();
+  }catch(e){return {ok:false,error:'인터넷 연결을 확인해 주세요.'}}
+}
+function store(v){try{v?localStorage.setItem(TK,v):localStorage.removeItem(TK)}catch(e){}}
+function showLogin(msg){$('#app').hidden=true;$('#login').hidden=false;$('#lerr').textContent=msg||'';ROWS=[];$('#list').innerHTML=''}
+
+async function load(){
+  if(!tok){showLogin();return}
+  var j=await rpc('pre1230_admin',{p_token:tok,p_act:'list'});
+  if(!j||!j.ok){showLogin((j&&j.error)||'불러오지 못했어요');return}
+  ROWS=j.rows||[]; $('#login').hidden=true; $('#app').hidden=false; render();
+}
+$('#lform').addEventListener('submit',async function(e){
+  e.preventDefault(); $('#lerr').textContent='';
+  var j=await rpc('ac_api',{p_action:'login',p_token:null,p_args:{academy:'ds',role:'admin',password:$('#pw').value}});
+  if(!j||!j.ok){$('#lerr').textContent=(j&&j.error)||'로그인하지 못했어요';return}
+  tok=j.token; store(tok); $('#pw').value=''; load();
+});
+$('#logout').addEventListener('click',async function(){
+  await rpc('ac_api',{p_action:'logout',p_token:tok,p_args:{}});
+  tok=null; store(null); showLogin();
+});
+$('#reload').addEventListener('click',load);
+
+function byGrade(){return grade==='전체'?ROWS:ROWS.filter(function(x){return x.grade===grade})}
+function people(a){return a.reduce(function(s,x){return s+(+x.people||0)},0)}
+function filtered(){
+  var at=$('#fAttend').value, q=$('#fText').value.replace(/\s/g,'').toLowerCase(), sort=$('#fSort').value;
+  var a=byGrade().filter(function(x){
+    return (!at||x.attend===at)&&(!q||(String(x.name)+String(x.school)).replace(/\s/g,'').toLowerCase().indexOf(q)>=0);
+  });
+  // 좌석 배정 순: 꼭 갑니다 → 아직 모름 → 불참, 그 안에서는 자녀 동반 먼저, 먼저 낸 순
+  var rank=function(x){return (x.attend==='꼭 갑니다'?0:x.attend==='아직 모릅니다'?2:4)+(x.child==='자녀와 함께'?0:1)};
+  if(sort==='seat')a.sort(function(x,y){return rank(x)-rank(y)||x.id-y.id});
+  else if(sort==='name')a.sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ko')});
+  else a.sort(function(x,y){return x.id-y.id});
+  return a;
+}
+function phoneFmt(p){return String(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3')}
+var LABELS=[['learned','공통수학 단계'],['cm1_start','공수1 시작'],['cm1_book','공수1 교재'],['cm1_rounds','공수1 회독'],['cm2_start','공수2 시작'],['cm2_book','공수2 교재'],['cm2_rounds','공수2 회독'],['algcalc','대수·미적분'],['weak','막히는 것'],['med','의대·약대'],['q_med','의대 선배 질문'],['q_pharm','약대 선배 질문'],['weekday','화·목 수업'],['trial','1/5·1/7 특강'],['consult','개별 상담']];
+function text(v){return Array.isArray(v)?v.join(', '):(v==null?'':String(v))}
+function timeText(x){return x.time==='일찍 나가요'?'일찍 나감 '+(x.leave_at||''):x.time==='늦게 도착해요'?'늦게 도착 '+(x.arrive_at||''):(x.time||'')}
+
+function render(){
+  var gs=['전체','초6','중1','중2','중3'];
+  $('#grades').innerHTML=gs.map(function(g){var n=g==='전체'?ROWS.length:ROWS.filter(function(x){return x.grade===g}).length;
+    return '<button data-g="'+g+'" class="'+(g===grade?'on':'')+'">'+g+' '+n+'</button>'}).join('');
+  var a=byGrade();
+  var yes=a.filter(function(x){return x.attend==='꼭 갑니다'}), may=a.filter(function(x){return x.attend==='아직 모릅니다'}), no=a.filter(function(x){return x.attend==='못 갑니다'});
+  var withKid=yes.filter(function(x){return x.child==='자녀와 함께'});
+  $('#stats').innerHTML=[
+    ['참석 확정 가정',yes.length,1],['확정 총 인원',people(yes),1],['자녀 동반 가정 (확정 중)',withKid.length,1],
+    ['일찍 나감',yes.filter(function(x){return x.time==='일찍 나가요'}).length],['늦게 도착',yes.filter(function(x){return x.time==='늦게 도착해요'}).length],
+    ['미정 가정 (인원 '+people(may)+')',may.length],['불참 가정',no.length],['개별 상담 희망',a.filter(function(x){return x.consult==='원함'}).length]
+  ].map(function(s){return '<div class="st'+(s[2]?' hi':'')+'"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>'}).join('');
+
+  var f=filtered();
+  $('#list').innerHTML=f.length?f.map(function(x){
+    var cls=x.attend==='꼭 갑니다'?'go':x.attend==='못 갑니다'?'no':'may';
+    var dl=LABELS.map(function(l){var v=text(x[l[0]]);return v?'<dt>'+l[1]+'</dt><dd>'+esc(v)+'</dd>':''}).join('');
+    return '<div class="card"><div class="top"><span class="nm">'+esc(x.name)+'</span><span class="pill">'+esc(x.grade)+'</span><span class="pill '+cls+'">'+esc(x.attend)+'</span>'
+      +(x.attend!=='못 갑니다'?'<span class="pill">'+(x.child==='자녀와 함께'?'자녀 동반':'부모만')+'</span><span class="pill">'+esc(x.people)+'명</span>':'')+'</div>'
+      +'<div class="ln">'+esc(x.school)+' · <a href="tel:'+esc(x.phone)+'">'+esc(phoneFmt(x.phone))+'</a>'+(timeText(x)?' · '+esc(timeText(x)):'')+'</div>'
+      +'<details><summary>답변 보기 · '+esc(x.updated_at)+(x.times>1?' (고쳐 냄 '+(x.times-1)+'번)':'')+'</summary><dl>'+dl+'</dl><button class="del" data-id="'+esc(x.id)+'">이 응답 지우기</button></details></div>';
+  }).join(''):'<div class="card">아직 해당하는 응답이 없어요.</div>';
+
+  [['#qMed','q_med'],['#qPharm','q_pharm']].forEach(function(p){
+    var h=a.filter(function(x){return x[p[1]]}).map(function(x){return '<li>'+esc(x[p[1]])+' <small>— '+esc(x.grade)+' '+esc(x.name)+'</small></li>'}).join('');
+    $(p[0]).innerHTML=h||'<li style="list-style:none;margin-left:0;color:var(--muted)">아직 없어요.</li>';
+  });
+}
+$('#grades').addEventListener('click',function(e){var g=e.target.getAttribute('data-g');if(g){grade=g;render()}});
+$('#fAttend').addEventListener('change',render); $('#fSort').addEventListener('change',render); $('#fText').addEventListener('input',render);
+$('#list').addEventListener('click',async function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-id'); if(!id)return;
+  if(!confirm('이 응답을 지울까요? 되돌릴 수 없어요.'))return;
+  var j=await rpc('pre1230_admin',{p_token:tok,p_act:'delete',p_id:+id});
+  if(!j||!j.ok)alert((j&&j.error)||'지우지 못했어요');
+  load();
+});
+
+// 엑셀(CSV): 지금 화면에서 고른 학년·참석 여부 그대로 내려받아요
+function cell(v){
+  var s=text(v); if(/^[=+\-@\t\r]/.test(s))s="'"+s;   // 엑셀이 수식으로 읽지 않게
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+$('#csv').addEventListener('click',function(){
+  var head=['처음 낸 때','마지막 고친 때','학생 이름','학년','학교','학부모 휴대폰','참석','자녀 동반','총 인원','시간','나가는 시각','도착 시각'].concat(LABELS.map(function(l){return l[1]}));
+  var lines=[head.map(cell).join(',')].concat(filtered().map(function(x){
+    return [x.created_at,x.updated_at,x.name,x.grade,x.school,phoneFmt(x.phone),x.attend,x.child,x.people,x.time,x.leave_at,x.arrive_at].concat(LABELS.map(function(l){return x[l[0]]})).map(cell).join(',');
+  }));
+  var url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  var a=document.createElement('a'); a.href=url; a.download='간담회1230_사전조사_'+grade+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},2000);
+});
+
+try{tok=localStorage.getItem(TK)}catch(e){}
+load();
+})();
+</script>
+</body>
+</html>
