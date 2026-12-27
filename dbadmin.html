@@ -335,8 +335,25 @@ function ufLoad(f){
  rd.readAsText(f)}
 /* ── 문제 보기(카드) · 분류 고치기 · 같은 문제 찾기 (SQL 54번) ── */
 var PV={f:{},page:0,size:24,data:null,sel:{},fac:null,started:false,busy:false,figs:{},items:{},err:'',srcLabel:''};
-var UNITS_ALL=STD['공통수학1'].concat(STD['공통수학2']),COURSE_OF={};
-Object.keys(STD).forEach(function(c){STD[c].forEach(function(u){COURSE_OF[u]=c})});
+var CORDER=['공통수학1','공통수학2','대수','미적분Ⅰ','확률과 통계','기하','미적분Ⅱ','중등'];   /* 커리큘럼 순서 */
+var UORD={'대수':['지수함수와 로그함수','삼각함수','수열'],'미적분Ⅰ':['함수의 극한과 연속','미분','적분'],'확률과 통계':['경우의 수','확률','통계'],'기하':['이차곡선','공간도형과 공간좌표','평면벡터'],'미적분Ⅱ':['수열의 극한','미분법','적분법']};
+function unitStd(c){return STD[c]||UORD[c]||[]}
+/* 저장된 문제에서 과목 → 단원 → 문제 수 (과목이 비어 있으면 '') */
+function unitMap(){var m={};CORDER.forEach(function(c){m[c]={};unitStd(c).forEach(function(u){m[c][u]=0})});
+ D.units.forEach(function(r){var c=r.c||'',u=r.u||'';m[c]=m[c]||{};if(u)m[c][u]=(m[c][u]||0)+ +r.n});return m}
+function courseList(m){var l=CORDER.slice();Object.keys(m).sort().forEach(function(c){if(l.indexOf(c)<0)l.push(c)});return l}
+function unitSorted(c,o){var st=unitStd(c),rank=function(u){var i=st.indexOf(u);return i>=0?i:(u==='미분류'?999:100)};
+ return Object.keys(o).sort(function(a,b){return rank(a)-rank(b)||o[b]-o[a]||(a<b?-1:1)})}
+/* 단원 고르는 칸의 내용. 과목을 정하지 않으면 과목별 묶음으로 보여 줘요. 각 항목의 data-c 가 그 단원의 과목 */
+function unitOpts(course,curC,curU,count){var m=unitMap(),list=course?[course==='__e'?'':course]:courseList(m),h='',found=false;
+ list.forEach(function(c){var o=m[c]||{},us=unitSorted(c,o);if(!us.length)return;
+  var opts=us.map(function(u){var on=!found&&curU===u&&(!curC||(curC==='__e'?'':curC)===c);if(on)found=true;
+   return '<option value="'+esc(u)+'" data-c="'+esc(c)+'"'+(on?' selected':'')+'>'+esc(u)+(count?' ('+fmt(o[u])+')':'')+'</option>'}).join('');
+  h+=course?opts:'<optgroup label="'+esc(c||'(과목 없음)')+'">'+opts+'</optgroup>'});
+ if(curU&&curU!=='__e'&&!found)h+='<option value="'+esc(curU)+'" data-c="'+esc(curC==='__e'?'':curC||'')+'" selected>'+esc(curU)+'</option>';
+ return h}
+function courseOpts(cur){var m=unitMap(),n={};D.units.forEach(function(r){var c=r.c||'';n[c]=(n[c]||0)+ +r.n});
+ return '<option value="">전체</option>'+courseList(m).filter(function(c){return n[c]||c===cur}).map(function(c){var v=c||'__e';return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(c||'(과목 없음)')+' ('+fmt(n[c])+')</option>'}).join('')}
 var KIND={mc:'객관식',short:'단답형',essay:'서술형'},LVS=['하','중하','중','중상','상','킬러'],FMS=['일반','조건형','보기형','그림'];
 var CATC={'내신기출':'c1','모의고사 기출':'c2','시중교재':'c3','교과서':'c4','변형문제':'c5','자체제작':'c6','정리 대상':'c8'};
 async function pvApi(act,arg){
@@ -408,6 +425,7 @@ async function pvInit(){
 function pvArgs(){
  var f=PV.f,a={page:PV.page,size:PV.size};
  if(f.q)a.q=f.q;if(f.src_q)a.src_q=f.src_q;if(f.source_id)a.source_id=f.source_id;if(f.cat)a.cat=f.cat;
+ if(f.course)a.course=f.course==='__e'?'':f.course;
  if(f.unit)a.unit=f.unit==='__e'?'':f.unit;
  if(f.subunit)a.subunit=f.subunit==='(비어 있음)'?'':f.subunit;
  if(f.skill)a.skill=f.skill==='(비어 있음)'?'':f.skill;
@@ -422,18 +440,18 @@ async function pvLoad(){
  pvMerge(j);PV.data=j;PV.page=j.page;render()}
 function pvRead(){
  var g=function(id){var e=$('#'+id);return e?e.value.trim():''},f=PV.f;
- f.show=!!($('#pshow')&&$('#pshow').checked);f.q=g('pq');f.src_q=g('psq');f.cat=g('pcat');f.unit=g('punit');f.subunit=g('psub');f.skill=g('psk');f.level=g('plv');f.form=g('pfm');f.kind=g('pkd');f.fig=g('pfig');f.expl=g('pex');f.dup=g('pdup');f.sort=g('psort');PV.page=0}
+ f.show=!!($('#pshow')&&$('#pshow').checked);f.q=g('pq');f.src_q=g('psq');f.cat=g('pcat');f.course=g('pcourse');f.unit=g('punit');var uo=$('#punit')&&$('#punit').selectedOptions[0];if(uo&&uo.hasAttribute('data-c'))f.course=uo.getAttribute('data-c')||'__e';f.subunit=g('psub');f.skill=g('psk');f.level=g('plv');f.form=g('pfm');f.kind=g('pkd');f.fig=g('pfig');f.expl=g('pex');f.dup=g('pdup');f.sort=g('psort');PV.page=0}
 function pvOpts(list,cur,first){return '<option value="">'+first+'</option>'+list.map(function(x){var v=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;return '<option value="'+esc(v)+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(l)+'</option>'}).join('')}
 function vPv(){
  if(PV.mode==='review')return vDm();
  var f=PV.f,d=PV.data,fac=PV.fac;
- var units=UNITS_ALL.slice();if(f.unit&&f.unit!=='__e'&&units.indexOf(f.unit)<0)units.push(f.unit);
- var sbs={};D.units.forEach(function(r){if(r.sb&&(!f.unit||f.unit==='__e'||r.u===f.unit))sbs[r.sb]=1});
+ var sbs={};D.units.forEach(function(r){if(r.sb&&(!f.course||(f.course==='__e'?'':f.course)===(r.c||''))&&(!f.unit||f.unit==='__e'||r.u===f.unit))sbs[r.sb]=1});
  var h='<div class="card"><h2>문제 보기</h2><div class="muted">문제를 카드로 보면서 출처·단원·유형을 확인하고 고쳐요. 카드의 <b>✎</b> 로 한 문제, 왼쪽 체크로 여러 문제를 골라 아래 막대에서 한꺼번에 고쳐요. 문제 글·정답은 바뀌지 않고, 고친 것은 [기록]에서 되돌릴 수 있어요.</div>'+
   '<div class="row"><label class="k">문제 글 검색<input type="text" id="pq" value="'+esc(f.q||'')+'" style="width:170px" placeholder="예: 연립방정식"></label>'+
   '<label class="k">출처 이름 포함<input type="text" id="psq" value="'+esc(f.src_q||'')+'" style="width:170px" placeholder="예: 낙생고 2025"></label>'+
   '<label class="k">범주<select id="pcat">'+pvOpts(CATS,f.cat,'전체')+'</select></label>'+
-  '<label class="k">단원<select id="punit">'+pvOpts([['__e','(단원 비어 있음)']].concat(units),f.unit,'전체')+'</select></label>'+
+  '<label class="k">과목<select id="pcourse">'+courseOpts(f.course||'')+'</select></label>'+
+  '<label class="k">단원<select id="punit" style="max-width:240px"><option value="">전체</option><option value="__e"'+(f.unit==='__e'?' selected':'')+'>(단원 비어 있음)</option>'+unitOpts(f.course||'',f.course||'',f.unit==='__e'?'':f.unit||'',true)+'</select></label>'+
   '<label class="k">소단원<input type="text" id="psub" list="dlsb" value="'+esc(f.subunit||'')+'" style="width:140px" placeholder="(비어 있음)도 가능"></label>'+
   '<label class="k">유형<input type="text" id="psk" list="dlsk" value="'+esc(f.skill||'')+'" style="width:150px" placeholder="(비어 있음)도 가능"></label></div>'+
   '<div class="row"><label class="k">난이도<select id="plv">'+pvOpts(LVS,f.level,'전체')+'</select></label>'+
@@ -506,11 +524,10 @@ async function pvOne(id){
  pvPaint($('#mbody'))}
 function pvEditForm(ids){
  var single=ids.length===1,it=single?PV.items[ids[0]]:null,tg=it?(it.tg||{}):{};
- var units=UNITS_ALL.slice();if(tg.u&&units.indexOf(tg.u)<0)units.push(tg.u);
  var sel=function(id,list,cur,blank,clear){return '<select id="'+id+'"><option value="">'+blank+'</option>'+(clear?'<option value="-">'+clear+'</option>':'')+list.map(function(x){return '<option'+(cur===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'};
  var B=single?'(비어 있음)':'(바꾸지 않음)',C=single?null:'(비우기)';
  return '<h2>'+(single?'이 문제의 분류 고치기':fmt(ids.length)+'개 문제의 분류 고치기')+'</h2><div class="muted">'+(single?'바꿀 칸만 고치세요. 과목은 단원에 맞춰 자동으로 바뀌어요.':'바꿀 칸만 채우세요. 비워 두면 그 칸은 그대로이고, <b>-</b> 한 글자를 적으면 그 칸을 비워요. 과목은 단원에 맞춰 자동으로 바뀌어요.')+'</div>'+
-  '<div class="row"><label class="k">단원'+sel('eu',units,tg.u||'',B,C)+'</label><label class="k">소단원<input type="text" id="es" list="dlsb" value="'+esc(tg.sb||'')+'" style="width:170px"></label><label class="k">유형(어떤 문제인지)<input type="text" id="ek" list="dlsk" value="'+esc(tg.sk||'')+'" style="width:210px" placeholder="예: 판별식으로 근의 개수"></label></div>'+
+  '<div class="row"><label class="k">단원<select id="eu" style="max-width:240px"><option value="">'+B+'</option>'+(C?'<option value="-">'+C+'</option>':'')+unitOpts('',tg.c||'',tg.u||'',false)+'</select></label><label class="k">소단원<input type="text" id="es" list="dlsb" value="'+esc(tg.sb||'')+'" style="width:170px"></label><label class="k">유형(어떤 문제인지)<input type="text" id="ek" list="dlsk" value="'+esc(tg.sk||'')+'" style="width:210px" placeholder="예: 판별식으로 근의 개수"></label></div>'+
   '<div class="row"><label class="k">난이도'+sel('el',LVS,tg.lv||'',B,C)+'</label><label class="k">형태'+sel('ef',FMS,tg.fm||'',B,C)+'</label>'+
   '<label class="k">필수유형<select id="ee"><option value="">'+(single?'':'(바꾸지 않음)')+'</option><option value="1"'+(single&&tg.es?' selected':'')+'>예</option><option value="0">아니오</option></select></label>'+
   '<label class="k">메모<input type="text" id="en" value="'+esc(tg.nt||'')+'" style="width:210px"></label></div>'}
@@ -521,7 +538,9 @@ function pvCollect(single,tg){
   else if(v!=='')set[d[0]]=v==='-'?'':v});
  var ee=$('#ee').value;
  if(single){if((ee==='1')!==!!tg.es)set.essential=(ee==='1')}else if(ee)set.essential=(ee==='1');
- if(set.unit&&COURSE_OF[set.unit])set.course=COURSE_OF[set.unit];
+ var eo=$('#eu').selectedOptions[0],ec=eo&&eo.getAttribute('data-c');
+ if(single&&ec&&ec!==(tg.c||''))set.unit=eo.value;   /* 같은 이름의 다른 과목 단원(예: 경우의 수)을 고른 경우 */
+ if(set.unit&&ec)set.course=ec;
  return set}
 async function pvAfterEdit(){PV.sel={};await pvLoad();api('overview').then(function(j){if(j&&j.ok){D=j;prep()}});LOG=null}
 function pvEdit(ids){
@@ -691,6 +710,7 @@ document.addEventListener('change',function(e){
  if(t.dataset&&t.dataset.bk){BK[t.dataset.bk]=t.checked;render();return}
  if(t.id==='ufile'){ufLoad(t.files&&t.files[0]);return}
  if(t.dataset&&t.dataset.psel){PV.sel[t.dataset.psel]=t.checked;var pc=t.closest('.pc');if(pc)pc.classList.toggle('sel',t.checked);bulkBar();return}
+ if(TAB==='문제 보기'&&t.id==='pcourse'){var pc=t.value;pvRead();PV.f.course=pc;PV.f.unit='';PV.f.subunit='';PV.f.skill='';pvLoad();return}
  if(TAB==='문제 보기'&&/^p(cat|unit|lv|fm|kd|fig|ex|dup|sort|show)$/.test(t.id||'')){pvRead();pvLoad();return}
  if(t.dataset&&t.dataset.sel){SEL[t.dataset.sel]=t.checked;bulkBar();return}
  if(t.id==='fcat'){F.cat=t.value;render()}else if(t.id==='fcourse'){F.course=t.value;render()}else if(t.id==='fempty'){F.empty=t.checked;render()}});
