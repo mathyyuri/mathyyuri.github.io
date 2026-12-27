@@ -294,6 +294,83 @@ function applyUnary(s, keyword, latexCmd, caseInsensitive, loose) {
   return s;
 }
 
+// vec(벡터 화살표)는 applyUnary 로 다루지 않는다 — 실제 교재에는 "vecAB"·"veca"·
+// "VEC OB'"·"2vecPB"·"vecOA=vecOB" 처럼 붙여 쓰거나 대문자로 쓴 것이 아주 많아서
+// \b 로 찾으면 "vec" 글자가 그대로 남거나, 뒤 심볼 치환에서 "vecAP"가
+// "ve\cap" 로 쪼개진다(기하 교재 확인). 그래서 어디에 붙어 있든 찾고, 화살표를
+// 씌울 이름(점 이름 AB·A'·P_{1}Q, 소문자 a·e_1, 0)만큼만 정확히 잘라 낸다.
+const VEC_STOP = /^(?:vec|times|cdot|bul|perp|over|prime|rarrow|left|right)/i;
+const VEC_SUFFIX = /^(?:'+|prime|_\s*(?:\{[^{}]*\}|[A-Za-z0-9]))/i;
+const VEC_GREEK = /^(?:alpha|beta|gamma|delta|epsilon|theta|lambda|omega|mu|pi)(?![a-z])/i;
+
+// 이름 하나의 길이(이름이 아니면 0)
+function vecNameLength(rest) {
+  const greek = rest.match(VEC_GREEK);
+  if (greek) return greek[0].length;
+  if (/^0(?![0-9A-Za-z])/.test(rest)) return 1;
+  // 대문자(점 이름)와 소문자(벡터 이름)는 섞지 않는다
+  const letter = /^[A-Z]/.test(rest) ? /^[A-Z]/ : /^[a-z]/.test(rest) ? /^[a-z]/ : null;
+  if (!letter) return 0;
+  let n = 0;
+  while (n < rest.length) {
+    const tail = rest.slice(n);
+    const suffix = n && tail.match(VEC_SUFFIX);
+    if (suffix) { n += suffix[0].length; continue; }
+    if (!letter.test(tail) || (n && VEC_STOP.test(tail))) break;
+    n++;
+  }
+  return n;
+}
+
+function resolveVec(script) {
+  // "{5} over {6vec} {AB}" 처럼 vec 만 앞 묶음 끝에 남은 것은 뒤 묶음으로 옮김
+  let s = script.replace(/vec\s*\}(\s*)\{/gi, '}$1vec{'), from = 0, guard = 0;
+  while (guard++ < 500) {
+    const re = /vec/gi;
+    re.lastIndex = from;
+    const m = re.exec(s);
+    if (!m) break;
+    const idx = m.index;
+    from = idx + 3;
+    // 이미 \vec 이거나 \text{...}(따옴표 글자) 안이면 그대로
+    if (s[idx - 1] === '\\' || /\\text\{[^{}]*$/.test(s.slice(0, idx))) continue;
+    let i = idx + 3;
+    const skip = () => { while (i < s.length && /[\s~]/.test(s[i])) i++; };
+    skip();
+    // "vec rmAB"·"vec it a" 의 글꼴 지정은 이름과 함께 안으로(뒤에서 지워짐)
+    const font = (s.slice(i).match(/^(?:(?:rm|RM|it|bold)\s*)+/) || [''])[0];
+    i += font.length;
+    let coef = '', arg = '', end = i;
+    if (s[i] === '{') {
+      end = consumeAtomForward(s, i);
+      arg = font ? font + s.slice(i, end) : stripOuterBraces(s.slice(i, end));
+    } else if (s[i] === '(') {
+      end = consumeAtomForward(s, i);
+      const group = s.slice(i, end);
+      // "vec(OA -vecOP)" 는 괄호 전체가 아니라 첫 이름에 화살표
+      if (/vec/i.test(group)) { s = s.slice(0, idx) + '(vec ' + s.slice(i + 1); from = idx; continue; }
+      arg = font + group;
+    } else {
+      const num = s.slice(i).match(/^([1-9]\d*)\s*(?=[A-Za-z])/); // "vec2PB" = 2·vecPB
+      if (num) { coef = num[1]; i += num[0].length; }
+      const len = vecNameLength(s.slice(i));
+      if (len) {
+        end = i + len;
+        arg = font + s.slice(i, end);
+      } else {
+        const [e, raw] = findAtomAfter(s, i);
+        if (!raw) continue; // 씌울 것이 없으면 그대로 둠
+        end = e;
+        arg = font + stripOuterBraces(raw);
+      }
+    }
+    // "6vecAB"·"mvec a" 처럼 붙은 앞 글자와는 띄운다(분수에서 한 덩어리로 묶이지 않게)
+    const gap = !coef && /[0-9A-Za-z]/.test(s[idx - 1] || '') ? ' ' : '';
+    s = s.slice(0, idx) + `${gap}${coef}\\vec{${arg}}` + s.slice(end);
+  }
+  return s;
+}
+
 // Brace-depth-aware split on a top-level separator char (ignores the char
 // when it's inside a nested {...} group — e.g. an eqalign block's own '#').
 function splitTopLevel(s, sepChar) {
@@ -515,6 +592,8 @@ const HWP_EQ_SYMBOLS = {
   CIRC: '\\circ', circ: '\\circ',
   PLUSMINUS: '\\pm', TIMES: '\\times', DIV: '\\div', DEG: '^\\circ',
   cdot: '\\cdot', INFTY: '\\infty', infty: '\\infty',
+  // 내적 점 — 표에 없어서 "bullet" 안의 "le"가 ≤ 로 바뀌어 "bul≤t" 로 깨졌음
+  bullet: '\\bullet',
   alpha: '\\alpha', beta: '\\beta', gamma: '\\gamma', delta: '\\delta',
   epsilon: '\\epsilon', zeta: '\\zeta', eta: '\\eta', theta: '\\theta',
   iota: '\\iota', kappa: '\\kappa', lambda: '\\lambda', mu: '\\mu', nu: '\\nu',
@@ -766,7 +845,9 @@ function convertHwpEquationToLatex(script) {
   // 참고) 대소문자 무시로 켜도 새로 충돌할 위험은 없다.
   s = applyUnary(s, 'bar', '\\overline', true, true);
   s = applyUnary(s, 'hat', '\\hat');
-  s = applyUnary(s, 'vec', '\\vec');
+  // "bulletit"(내적 점 뒤에 글꼴 지정이 붙은 것) — it 가 글자로 남지 않게 먼저 떼어 냄
+  s = s.replace(/(bullet)\s*(?:it|IT|rm|RM)(?=\s|vec|VEC|[{(]|$)/gi, '$1 ');
+  s = resolveVec(s);
   s = applyUnary(s, 'tilde', '\\tilde');
   s = applyUnary(s, 'ddot', '\\ddot');
   s = applyUnary(s, 'dot', '\\dot');
