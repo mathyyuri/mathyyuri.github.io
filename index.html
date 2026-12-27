@@ -2938,7 +2938,7 @@ function landingExtras(noStats){
  }
  if(!noStats&&STATS&&STATS.total>0){
   const by={};(STATS.units||[]).forEach(u=>{by[u.course]=(by[u.course]||0)+ +u.n;});
-  const order=['공통수학1','공통수학2'];Object.keys(by).forEach(c=>{if(order.indexOf(c)<0&&c!=='기타')order.push(c);});
+  const order=['공통수학1','공통수학2','대수','미적분Ⅰ','확률과 통계','기하','미적분Ⅱ','중등'];Object.keys(by).forEach(c=>{if(order.indexOf(c)<0&&c!=='기타')order.push(c);});   /* 커리큘럼 순서 */
   const rows=order.filter(c=>by[c]>0).map(c=>({c:c,n:by[c]}));
   const rest=STATS.total-rows.reduce((q,x)=>q+x.n,0);if(rest>0)rows.push({c:'기타',n:rest});
   const mx=Math.max.apply(null,rows.map(x=>x.n).concat([1])),cols=['var(--acc)','var(--pri2)','#8b9a86','#b9a58a'];
