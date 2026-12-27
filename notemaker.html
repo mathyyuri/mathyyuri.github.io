@@ -92,6 +92,7 @@ tr.exr:hover{background:#fbf6ea}
    <div class="row">
     <label>찾기 <input id="q" type="text" placeholder="이름 일부" style="width:130px"></label>
     <label>학생 <select id="stu" style="min-width:260px"></select></label>
+    <span id="onlyNote" class="hidden" style="background:#eef2fa;border-radius:8px;padding:4px 10px;font-size:13px"></span>
     <button class="g" id="reSync" type="button" title="다른 탭에서 채점한 정오표를 다시 불러와요">채점 기록 새로 불러오기</button>
     <button id="clearOld" type="button" title="이 컴퓨터에 저장된 이 학생의 이전 오답노트(고친 내용)와 회차 기록을 지워요">이 학생 이전 노트 지우기</button>
     <span id="meinfo" class="muted"></span>
@@ -171,6 +172,7 @@ tr.exr:hover{background:#fbf6ea}
 var qs = new URLSearchParams(location.search);
 var RPC = 'https://eqllmvfbcdtzercliicy.supabase.co/rest/v1/rpc/';
 var KEY = 'sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV', TK = 'acadapp_tok_v1', tok = null;
+var QSID = qs.get('sid') || '', ONLY = qs.get('only') || '';   // 미션 화면의 '정립 오답노트 만들기'에서 학생·미션을 바로 받아요
 var sbq = qs.get('sb'); if (sbq && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(sbq)) RPC = sbq;     // 시험용(내 컴퓨터) 서버만 허용
 function $(s) { return document.querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -222,6 +224,7 @@ function start() {
  $('#meinfo').textContent = DATA.me.name + ' 로 연결됨';
  fillStudents();
  histRender(); killRender();
+ if (QSID && (DATA.students || []).some(function (s) { return s.id === QSID; })) { $('#stu').value = QSID; QSID = ''; $('#stu').onchange(); }
  var ex = DATA.exams || [], withItems = ex.filter(function (e) { return e.items && e.items.length; }).length, withH = ex.filter(function (e) { return (e.items || []).some(function (i) { return i && i.h; }); }).length;
  $('#ovsum').textContent = '불러온 미션·시험 ' + ex.length + '개 (문제 번호가 있는 것 ' + withItems + '개 · 문제 DB와 연결된 것 ' + withH + '개) — 눌러서 보기';
  $('#ovlist').innerHTML = ex.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (e) {
@@ -236,6 +239,7 @@ function fillStudents() {
  var cur = $('#stu').value; $('#stu').innerHTML = o; if (cur && list.some(function (s) { return s.id === cur; })) $('#stu').value = cur;
 }
 $('#q').oninput = fillStudents;
+if (ONLY) { $('#onlyNote').textContent = "'" + ONLY + "' 미션의 틀린 문제만 모아요 · "; var oa = document.createElement('a'); oa.href = '#'; oa.textContent = '전체 미션 보기'; oa.onclick = function (ev) { ev.preventDefault(); ONLY = ''; $('#onlyNote').classList.add('hidden'); if (STU) compute(true); }; $('#onlyNote').appendChild(oa); $('#onlyNote').classList.remove('hidden'); }
 $('#stu').onchange = function () { pgReset(); STU =(DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OO = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } ESS = {}; compute(true); histRender(); roundHint(); killRender(); essLoad(); };
 
 /* ───────── 틀린 문제 모으기 ───────── */
@@ -286,6 +290,7 @@ function compute(selectAll) {
  var d1 = $('#d1').value, d2 = $('#d2').value, ws = wrongSet();
  (DATA.exams || []).forEach(function (e) {
   if (d1 && e.date < d1) return; if (d2 && e.date > d2) return;
+  if (ONLY && String(e.n || '').indexOf(ONLY) !== 0) return;          // ?only=정립 → 이름이 '정립'으로 시작하는 미션만
   if (!e.items || !e.items.length) { OTH.push({ name: e.n, date: e.date, why: '문항 정보가 비어 있어요(문제 번호·문제 연결이 없는 시험)' }); return; }
   var ox = e.ox && e.ox[STU.id];
   if (!ox) { OTH.push({ name: e.n, date: e.date, why: '이 학생의 채점 기록이 없어요' }); return; }
