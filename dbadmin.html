@@ -61,7 +61,7 @@ label.k{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap
 .dupb{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;cursor:pointer;border:0}.dupb.s{background:#fde3e3;color:#a53b3b}.dupb.f{background:#e7eefb;color:#2b4d99}
 .pbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 #mbody.w{max-width:1100px}
-.sc.mrg{border:1px dashed #8a8fa3}.tg.fam{background:#e9e6f7;color:#4a3f8a;cursor:pointer}.dmg .pgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.tg.an{max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}.tg.an img{max-height:36px;vertical-align:middle}.sc.mrg{border:1px dashed #8a8fa3}.tg.fam{background:#e9e6f7;color:#4a3f8a;cursor:pointer}.dmg .pgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .mini .pq{height:170px}
 </style>
 </head>
@@ -399,6 +399,10 @@ function fixEq2(t){
  t=t.replace(new RegExp(RX,'g'),function(m){return m.replace(/(^|[^A-Za-z\\])ne(?![A-Za-z])/g,'$1'+BS+'neq ')});
  t=t.replace(new RegExp(RX,'g'),function(m){return m.replace(/(^|[^A-Za-z\\])not\s*\\in(?![A-Za-z])/g,'$1'+BS+'notin ').replace(/(^|[^A-Za-z\\])not\s*\\(subset|supset|subseteq|supseteq|ni|exists|equiv|approx|sim|parallel|perp|mid)(?![A-Za-z])/g,'$1'+BS+'not'+BS+'$2 ')});
  return t.replace(/\^\s*(-?\d+)/g,'^{$1}').replace(/\^\s*([a-z])\s*\+\s*(\d+)/g,'^{$1+$2}').replace(/-&gt;|-&amp;gt;/g,BS+'rightarrow ')}
+/* 정답 보이기: 정답에 수식·그림 코드(<span class="eq">…)가 들어 있으면 그려서, 아니면 글자 그대로. 작은 칸에서 잘라 쓸 때 코드 중간이 잘리면 안 돼요 */
+function ansHtml(a){var s=String(a);return /<(span|img|br|sup|sub|table|div|p|b|i|u|em|strong)\b|&(lt|gt|amp|nbsp);/i.test(s)||s.indexOf('\\(')>=0?fixEq2(s):esc(s)}
+/* 고르는 칸(option)처럼 그림을 못 넣는 곳: 코드를 걷어 낸 글자만 */
+function ansText(a,n){return String(a).replace(/<img[^>]*>/gi,'[그림]').replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\[()]/g,'').replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2').replace(/\\sqrt\{([^{}]*)\}/g,'√$1').replace(/\s+/g,' ').trim().slice(0,n)}
 function pvPaint(root){
  root=root||$('#view');
  [].forEach.call(root.querySelectorAll('img[data-fig]'),function(im){var u=PV.figs[im.getAttribute('data-fig')];if(u&&!im.getAttribute('src'))im.src=u});
@@ -503,7 +507,7 @@ function pvCard(it,mini,extra,del){
  return '<div class="pc '+g+(PV.sel[it.id]?' sel':'')+'" data-pid="'+it.id+'"><div class="pch">'+(extra?extra:mini?'':'<input type="checkbox" data-psel="'+it.id+'"'+(PV.sel[it.id]?' checked':'')+'>')+
   '<b>'+esc(s0?s0.no:'-')+'</b><span class="muted">'+esc(KIND[it.kind]||it.kind)+'</span><span class="sp"></span><button class="g s" data-pedit="'+it.id+'" title="이 문제의 단원·유형·난이도 고치기">✎ 고치기</button></div>'+
   '<div class="pq"><div>'+fixEq2(it.stem)+'</div>'+chh+'</div>'+
-  '<div class="pcm"><button class="g s" data-pone="'+it.id+'">정답'+(it.ex?' · 해설':'')+'</button>'+(it.an!=null&&it.an!==''?'<span class="tg">정답 '+esc(String(it.an).slice(0,12))+'</span>':'<span class="tg e">정답 없음</span>')+(it.fig?'<span class="tg">그림</span>':'')+(it.ex?'':'<span class="tg e">해설 없음</span>')+tags+'</div>'+
+  '<div class="pcm"><button class="g s" data-pone="'+it.id+'">정답'+(it.ex?' · 해설':'')+'</button>'+(it.an!=null&&it.an!==''?'<span class="tg an">정답 '+ansHtml(it.an)+'</span>':'<span class="tg e">정답 없음</span>')+(it.fig?'<span class="tg">그림</span>':'')+(it.ex?'':'<span class="tg e">해설 없음</span>')+tags+'</div>'+
   '<div class="pci"><b>출처</b><div>'+src+'</div></div>'+
   '<div class="pci"><b>분류</b><div>'+(loc.length?loc.map(esc).join(' › '):'<span class="tg e">단원 비어 있음</span>')+'</div></div>'+
   (dup?'<div>'+dup+'</div>':'')+'</div>'}
@@ -583,7 +587,7 @@ function vDm(){
   var its=g.ids.map(function(id){return PV.items[id]}).filter(Boolean),k=g.k;
   var act=its.filter(function(x){return !x.al}),canPick=(DM.status==='todo');
   h+='<div class="card dmg" data-dmk="'+k+'"><div class="row"><b>문제 '+g.total+'개</b><span class="muted">'+(g.total-g.active?'(이미 합친 '+(g.total-g.active)+'개 포함)':'')+'</span>'+
-    (g.answers.length>1?'<span class="tg e">정답이 서로 달라요: '+g.answers.map(esc).join(' / ')+'</span>':'<span class="tg sk">정답 '+(g.answers.length?esc(g.answers[0]):'없음')+'</span>')+'</div>'+
+    (g.answers.length>1?'<span class="tg e">정답이 서로 달라요: '+g.answers.map(ansHtml).join(' / ')+'</span>':'<span class="tg sk">정답 '+(g.answers.length?ansHtml(g.answers[0]):'없음')+'</span>')+'</div>'+
     '<div class="pgrid mini">'+its.map(function(it,i){
       var radio=canPick&&!it.al?'<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="dmk_'+k+'" value="'+it.id+'"'+(i===0?' checked':'')+'> <b>대표'+(i===0?' ★추천':'')+'</b></label>':'';
       var inner=pvCard(it,true,radio||(it.al?'<span class="tg">합쳐짐</span>':''));
@@ -640,7 +644,7 @@ async function pdelAsk(id){
  if(!ids.length){toast('남길 문제가 없어요',true);return}
  var sc=function(x){var it=PV.items[x]||{};return (it.ns||0)*4+(it.ex?2:0)+(it.an!=null&&it.an!==''?1:0)+(it.tg&&it.tg.u?1:0)};
  var best=ids.slice().sort(function(a,b){return sc(b)-sc(a)})[0];
- var lab=function(x){var it=PV.items[x]||{},s0=(it.src||[])[0];return (s0?s0.t+' #'+s0.no:'출처 없음')+(it.ns>1?' 외 '+(it.ns-1)+'곳':'')+' · '+(it.an!=null&&it.an!==''?'정답 '+String(it.an).slice(0,8):'정답 없음')+' · '+(it.ex?'해설 있음':'해설 없음')};
+ var lab=function(x){var it=PV.items[x]||{},s0=(it.src||[])[0];return (s0?s0.t+' #'+s0.no:'출처 없음')+(it.ns>1?' 외 '+(it.ns-1)+'곳':'')+' · '+(it.an!=null&&it.an!==''?'정답 '+ansText(it.an,16):'정답 없음')+' · '+(it.ex?'해설 있음':'해설 없음')};
  var pv=async function(k){var j=await pdApi('preview',{loser:id,keeper:k});return j&&j.ok?esc(j.message):'<span style="color:#b33">'+esc((j&&j.error)||'확인하지 못했어요')+'</span>'};
  var first=await pv(best);
  modal('<h2>이 문제를 지울까요?</h2><p>지울 문제: <b>'+esc(lab(id))+'</b></p><p>같은 문제 중 <b>남길 문제</b>를 고르세요. 지울 문제에 붙어 있던 출처·묶음·풀이 기록은 남길 문제로 옮기고, 남길 문제의 빈 칸(단원·정답·해설)은 지울 문제 것으로 채워요.</p>'+
