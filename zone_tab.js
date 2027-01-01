@@ -1,6 +1,6 @@
 /* MATHY ZONE 탭 (분당미래탐구) — 화상 수업 입장.
    방 주소와 '수업 열림'은 서버(ac_zone)에 두고, 로그인한 분당 학생·원장만 받는다. (이 파일에는 주소가 없다)
-   원장 화면에 '수업 열림 알리기' → 학생 홈 맨 위에 입장 배너 (3시간 뒤 저절로 닫힘). */
+   원장 화면의 '교실 열기' → 선생님 교실(zone_host.html)이 열리고, 학생 홈 맨 위에 입장 배너가 뜬다. */
 (function () {
   var Z = null, ERR = '', busy = false, last = 0, owner = '';
   var ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>';
@@ -68,12 +68,12 @@
         : '<div class="muted sm">아직 교실 주소가 없어요.</div>') +
       '<div class="muted sm" style="margin-top:14px">패드나 노트북을 추천해요. 크롬·사파리에서 열고 카메라·마이크를 허용해 주세요.<br>선생님이 허락하면 들어갑니다.</div></div>';
     if (adm) {
-      h += '<div class="card"><b>원장님 전용</b><div class="muted sm">얼굴과 칠판은 컴퓨터의 <b>교실_열기</b> 화면에서 켜 주세요. 여기서는 학생에게 알리기만 해요.</div>';
-      if (room) h += '<div class="row wrap" style="margin-top:10px;gap:8px"><button class="btn" type="button" data-zone="open">🔔 수업 열림 알리기 (3시간)</button>' +
-        '<button class="btn sec" type="button" data-zone="close">수업 끝 알리기</button></div>';
-      h += '<div class="fld" style="margin-top:12px"><label>Daily 교실 주소' + (room ? ' (저장됨: ' + esc(room) + ')' : '') + '</label>' +
-        '<input id="zoneRoom" placeholder="https://이름.daily.co/방이름" autocomplete="off"></div>' +
-        '<button class="btn sm3 sec" type="button" data-zone="save">주소 저장</button></div>';
+      h += '<div class="card" style="text-align:center"><b>원장님 전용</b><div class="muted sm" style="margin:4px 0 12px">교실을 열면 학생 홈에 입장 배너가 자동으로 떠요.</div>' +
+        '<button class="btn" type="button" data-zone="host" style="min-width:220px;font-size:17px">🏫 교실 열기</button>' +
+        (open ? ' <button class="btn sec" type="button" data-zone="close">학생 배너 끄기</button>' : '') +
+        '<details style="margin-top:14px;text-align:left"><summary class="muted sm">교실 주소 바꾸기' + (room ? ' (지금: ' + esc(room) + ')' : '') + '</summary>' +
+        '<div class="fld" style="margin-top:10px"><input id="zoneRoom" placeholder="https://이름.daily.co/방이름" autocomplete="off"></div>' +
+        '<button class="btn sm3 sec" type="button" data-zone="save">주소 저장</button></details></div>';
     }
     return h;
   };
@@ -91,8 +91,12 @@
       if (me().role === 'student') lsSet('mathy_zone_name', me().name);   // 이름 칸 자동 채움 (주소에는 안 넣는다)
       location.href = 'zone.html#r=' + Z.room;
     }
-    if (act === 'open') set({ open: true }, '학생 홈에 알렸어요');
-    if (act === 'close') set({ open: false }, '수업 끝으로 바꿨어요');
+    if (act === 'host') {   // 새 창에서 선생님 교실 (홈페이지는 그대로 둔다)
+      var u = 'zone_host.html?open=1' + (/localhost|127\.0\.0\.1/.test(API_URL) ? '&sb=' + encodeURIComponent(API_URL.replace(/ac_api$/, '')) : '');
+      if (!window.open(u, 'mathyzone')) location.href = u;
+      setTimeout(function () { load(true); }, 6000);
+    }
+    if (act === 'close') set({ open: false }, '학생 배너를 껐어요');
     if (act === 'save') {
       var m = (document.getElementById('zoneRoom').value || '').trim().match(/^https:\/\/([a-z0-9-]+)\.daily\.co\/([A-Za-z0-9_-]+)\/?$/);
       if (!m) { toast('https://이름.daily.co/방이름 모양으로 넣어 주세요'); return; }
