@@ -217,10 +217,16 @@ let S={mode:'one',pg:0,boards:{},bgs:{},files:{},fileNo:0,showMine:false,share:n
 if(!STUDENT){try{const o=JSON.parse(localStorage.getItem(STORE));if(o)S=Object.assign(S,o,{share:null,showMine:false});}catch(e){}}
 let view='tiles', open=null;                                       // 선생님이 크게 연 학생
 let color='#111111', erasing=false, finger=true, mine=[];
-let saveT=null;
-function save(){ if(STUDENT)return; clearTimeout(saveT); saveT=setTimeout(()=>{
-  try{localStorage.setItem(STORE,JSON.stringify(S));}
-  catch(e){try{localStorage.setItem(STORE,JSON.stringify(Object.assign({},S,{bgs:{},files:{}})));}catch(_){}}},400); }
+let saveT=null, storeKey=STORE;                                    // 반·학생마다 칠판을 따로 저장하는 이름
+function writeNow(){
+  clearTimeout(saveT); if(STUDENT)return;
+  const put=o=>localStorage.setItem(storeKey,JSON.stringify(o)), slim=()=>Object.assign({},S,{bgs:{},files:{}});
+  try{put(S);}catch(e){ try{put(slim());}catch(_){                 // 저장 공간이 차면 다른 반·학생 칠판의 사진부터 비운다
+    try{for(const k of Object.keys(localStorage))if(k.startsWith(STORE)&&k!==storeKey){
+        const o=JSON.parse(localStorage.getItem(k));o.bgs={};o.files={};localStorage.setItem(k,JSON.stringify(o));}
+      put(slim());}catch(__){}}}
+}
+function save(){ if(STUDENT)return; clearTimeout(saveT); saveT=setTimeout(writeNow,400); }
 const list=(b,pg)=>{const o=S.boards[b]||(S.boards[b]={});return o[pg]||(o[pg]=[]);};
 
 /* ── 칠판 한 장 ── */
@@ -422,6 +428,20 @@ $('fileT').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 $('fileS').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=curBoard();
   try{const url=await readImg(f);(S.bgs[b]||(S.bgs[b]={}))[S.pg]=url;emit({t:'bg',b,pg:S.pg,url});save();render();}
   catch(err){alert('사진을 열지 못했습니다.');}};
+
+/* 수업 대상(반·학생)을 바꾸면 그 대상의 칠판을 꺼내 온다. 처음인 대상은 빈 칠판 */
+function useStore(key,mode){
+  if(STUDENT||key===storeKey)return;
+  writeNow(); storeKey=key;
+  let o=null;try{o=JSON.parse(localStorage.getItem(key));}catch(e){}
+  S=Object.assign({mode:mode||'one',pg:0,boards:{},bgs:{},files:{},fileNo:0,seats:[],seat:null},o||{},{share:null,showMine:false});
+  if(typeof S.pg!=='number'&&!S.files[S.pg])S.pg=0;
+  view='tiles';open=null;mine=[];
+  for(const seat in tiles){tiles[seat].parentNode.parentNode.remove();delete tiles[seat];}
+  main._key=peek._key=null;
+  document.querySelectorAll('#navBar .pgb').forEach(x=>x.remove());
+  render();
+}
 
 /* ── 연결은 아래 net.js 와 face.js(선생님) / student.js(학생) ── */
 function apply(m){

@@ -68,7 +68,8 @@
         : '<div class="muted sm">아직 교실 주소가 없어요.</div>') +
       '<div class="muted sm" style="margin-top:14px">패드나 노트북을 추천해요. 크롬·사파리에서 열고 카메라·마이크를 허용해 주세요.<br>선생님이 허락하면 들어갑니다.</div></div>';
     if (adm) {
-      h += '<div class="card" style="text-align:center"><b>원장님 전용</b><div class="muted sm" style="margin:4px 0 12px">교실을 열면 학생 홈에 입장 배너가 자동으로 떠요.</div>' +
+      h += '<div class="card" style="text-align:center"><b>원장님 전용</b><div class="muted sm" style="margin:4px 0 12px">' +
+        (open && Z.who ? '지금 수업 대상: <b>' + esc(Z.who) + '</b>' : '교실을 열 때 반이나 학생을 고르면, 그 홈에만 입장 배너가 떠요.') + '</div>' +
         '<button class="btn" type="button" data-zone="host" style="min-width:220px;font-size:17px">🏫 교실 열기</button>' +
         (open ? ' <button class="btn sec" type="button" data-zone="close">학생 배너 끄기</button>' : '') +
         '<details style="margin-top:14px;text-align:left"><summary class="muted sm">교실 주소 바꾸기' + (room ? ' (지금: ' + esc(room) + ')' : '') + '</summary>' +

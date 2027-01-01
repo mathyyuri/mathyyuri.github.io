@@ -218,10 +218,16 @@ let S={mode:'one',pg:0,boards:{},bgs:{},files:{},fileNo:0,showMine:false,share:n
 if(!STUDENT){try{const o=JSON.parse(localStorage.getItem(STORE));if(o)S=Object.assign(S,o,{share:null,showMine:false});}catch(e){}}
 let view='tiles', open=null;                                       // 선생님이 크게 연 학생
 let color='#111111', erasing=false, finger=true, mine=[];
-let saveT=null;
-function save(){ if(STUDENT)return; clearTimeout(saveT); saveT=setTimeout(()=>{
-  try{localStorage.setItem(STORE,JSON.stringify(S));}
-  catch(e){try{localStorage.setItem(STORE,JSON.stringify(Object.assign({},S,{bgs:{},files:{}})));}catch(_){}}},400); }
+let saveT=null, storeKey=STORE;                                    // 반·학생마다 칠판을 따로 저장하는 이름
+function writeNow(){
+  clearTimeout(saveT); if(STUDENT)return;
+  const put=o=>localStorage.setItem(storeKey,JSON.stringify(o)), slim=()=>Object.assign({},S,{bgs:{},files:{}});
+  try{put(S);}catch(e){ try{put(slim());}catch(_){                 // 저장 공간이 차면 다른 반·학생 칠판의 사진부터 비운다
+    try{for(const k of Object.keys(localStorage))if(k.startsWith(STORE)&&k!==storeKey){
+        const o=JSON.parse(localStorage.getItem(k));o.bgs={};o.files={};localStorage.setItem(k,JSON.stringify(o));}
+      put(slim());}catch(__){}}}
+}
+function save(){ if(STUDENT)return; clearTimeout(saveT); saveT=setTimeout(writeNow,400); }
 const list=(b,pg)=>{const o=S.boards[b]||(S.boards[b]={});return o[pg]||(o[pg]=[]);};
 
 /* ── 칠판 한 장 ── */
@@ -423,6 +429,20 @@ $('fileT').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 $('fileS').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=curBoard();
   try{const url=await readImg(f);(S.bgs[b]||(S.bgs[b]={}))[S.pg]=url;emit({t:'bg',b,pg:S.pg,url});save();render();}
   catch(err){alert('사진을 열지 못했습니다.');}};
+
+/* 수업 대상(반·학생)을 바꾸면 그 대상의 칠판을 꺼내 온다. 처음인 대상은 빈 칠판 */
+function useStore(key,mode){
+  if(STUDENT||key===storeKey)return;
+  writeNow(); storeKey=key;
+  let o=null;try{o=JSON.parse(localStorage.getItem(key));}catch(e){}
+  S=Object.assign({mode:mode||'one',pg:0,boards:{},bgs:{},files:{},fileNo:0,seats:[],seat:null},o||{},{share:null,showMine:false});
+  if(typeof S.pg!=='number'&&!S.files[S.pg])S.pg=0;
+  view='tiles';open=null;mine=[];
+  for(const seat in tiles){tiles[seat].parentNode.parentNode.remove();delete tiles[seat];}
+  main._key=peek._key=null;
+  document.querySelectorAll('#navBar .pgb').forEach(x=>x.remove());
+  render();
+}
 
 /* ── 연결은 아래 net.js 와 face.js(선생님) / student.js(학생) ── */
 function apply(m){
@@ -755,6 +775,61 @@ api=async function(action,body){
   return r;
 };
 
+/* ── 누구 수업? 반 또는 개별 보강 학생 ── 명단은 원장 로그인으로 서버에서 받아 온다(이 파일에 이름은 없다) */
+async function zone(action,args){
+  try{const r=await fetch(SB+'ac_zone',{method:'POST',headers:{'Content-Type':'application/json',apikey:PKEY,Authorization:'Bearer '+PKEY},
+      body:JSON.stringify({p_action:action,p_token:load('acadapp_tok_v1'),p_args:args||{}})});
+    return await r.json();
+  }catch(e){return {ok:false,error:'인터넷 연결을 확인해 주세요.'};}
+}
+let roster=null, target=null, whoBtn=null;
+const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e;};
+const same=(a,b)=>!!a&&!!b&&a.type===b.type&&a.cls===b.cls&&a.sid===b.sid;
+const keyOf=t=>t.type==='class'?STORE+':c:'+t.cls:t.type==='student'?STORE+':s:'+t.sid:STORE;
+const titleOf=t=>{if(t.type==='class')return t.cls;
+  if(t.type==='student'){const s=roster.students.find(x=>x.id===t.sid);return s?s.name+' 보강':'개별 보강';}
+  return '분당 전체';};
+function pickWho(first){
+  return new Promise(done=>{
+    const d=el('div','','position:fixed;inset:0;z-index:98;background:rgba(34,27,21,.55);display:flex;align-items:center;justify-content:center;padding:16px');d.id='whoPick';
+    const c=el('div','','width:100%;max-width:420px;max-height:90vh;overflow:auto;background:#FFFDF8;border:1px solid #E8DFCF;border-radius:18px;padding:22px;text-align:center');
+    const msg=el('div','','color:#a5352a;font-size:13px;min-height:18px;margin-top:8px');
+    const choose=async t=>{msg.textContent='저장하는 중…';
+      const r=await zone('set',{target:t});
+      if(!r.ok){msg.textContent=r.error||'저장하지 못했어요.';return;}
+      target=t;useStore(keyOf(t),t.type==='student'?'one':t.type==='class'?'group':S.mode);
+      whoBtn.textContent='👥 '+titleOf(t);d.remove();done();};
+    const pill=(text,t,on)=>{const b=el('button',text,'margin:4px');b.type='button';if(on)b.className='on';b.onclick=()=>choose(t);return b;};
+    const last=target||roster.target;
+    c.append(el('h2','오늘 누구 수업인가요?','margin:0 0 4px;font-size:20px'),
+      el('div','고른 반·학생의 홈에만 입장 배너가 뜨고, 칠판도 따로 저장돼요.','font-size:13px;color:#7a6c5a;margin-bottom:14px'));
+    const classes=[...new Set(roster.students.map(s=>s.cls))];
+    c.append(el('b','반 수업'));
+    const row=el('div','','margin:6px 0 14px');
+    classes.forEach(cls=>{const t={type:'class',cls};row.append(pill(cls,t,same(t,last)));});
+    c.append(row,el('b','개별 보강'));
+    const sel=el('select','','width:100%;margin:8px 0');sel.id='whoStu';sel.append(new Option('학생을 고르세요',''));
+    classes.forEach(cls=>{const g=document.createElement('optgroup');g.label=cls;
+      roster.students.filter(s=>s.cls===cls).forEach(s=>g.append(new Option(s.name,s.id,false,!!last&&last.sid===s.id)));sel.append(g);});
+    const go=el('button','이 학생 보강 시작');go.type='button';go.id='whoGo';
+    go.onclick=()=>{if(!sel.value){msg.textContent='학생을 먼저 골라 주세요.';return;}choose({type:'student',sid:sel.value});};
+    c.append(sel,go,el('div','','border-top:1px solid #E8DFCF;margin:16px 0 8px'),pill('분당 전체',{type:'all'},same({type:'all'},last)),msg);
+    if(!first){const x=el('button','취소','margin:4px');x.type='button';x.onclick=()=>{d.remove();done();};c.append(x);}
+    d.append(c);document.body.append(d);
+  });
+}
+async function setupWho(){
+  const r=await zone('roster');
+  if(!r.ok||!Array.isArray(r.students)){alert('반·학생 선택은 159 SQL 을 Run 하면 켜집니다.'+(r.error?'\n('+r.error+')':''));return;}
+  roster=r;
+  whoBtn=el('button','👥 누구 수업?');whoBtn.type='button';whoBtn.id='whoBtn';whoBtn.className='tOnly';
+  $('faceBtn').before(whoBtn);
+  whoBtn.onclick=()=>{
+    if(Object.keys(peers).length||others()){alert('학생이 들어와 있어요. 전체 내보내기로 수업을 끝낸 뒤에 바꿔 주세요.');return;}
+    pickWho(false);};
+  await pickWho(true);
+}
+
 /* 화면 손보기 */
 const home=document.createElement('a');home.href='./';home.textContent='← 홈페이지';home.style.cssText='font-size:14px;color:var(--rust);align-self:center';
 document.querySelector('.brand').parentNode.append(home);
@@ -801,6 +876,7 @@ async function loadBook(){
   if(m.length===2)store(ROOM,'https://'+m[0]+'.daily.co/'+m[1]);
   setup();
   await loadBook();
+  await setupWho();
   if(!st.haskey){noKeyYet();return;}
   showFace(true);
   if(AUTO){history.replaceState(null,'',location.pathname+(SB.includes('localhost')?'?sb='+encodeURIComponent(SB):''));openRoom();}
