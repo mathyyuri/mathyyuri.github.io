@@ -674,7 +674,7 @@ const TA_RO=['write','editpost','pin','delpost','cform','cdel','newmission','mdo
 const taRO=()=>taInfo()&&TA_INFO.indexOf(S.tab)>=0;
 (function(){try{const st=document.createElement('style');st.textContent=TA_RO.map(a=>'body.ta-ro [data-a="'+a+'"]').join(',')+'{display:none!important}';document.head.appendChild(st);}catch(e){}})();
 const tabsBase=()=>isStaff()?(me().role==='ta'?(isDir()?TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크']]):[['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','오늘의 할일'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','채점']].concat(taInfoTabs())):TABS.concat([['todo','<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8.5 12.5l2.5 2.5 4.5-5.5"/></svg>','지시사항'],['att','<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>','출석체크'],['admin','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>','관리']])):TABS;
-const tabsNow=()=>{let L=tabsBase();if(typeof shopTab==='function')L=shopTab(L);if(typeof sinfoTab==='function')L=sinfoTab(L);if(typeof mcTabs==='function')L=mcTabs(L);return L;};   /* 공수내모 반 '교재 구매' 탭은 shop.js 가 끼워 넣어요 */
+const tabsNow=()=>{let L=tabsBase();if(typeof shopTab==='function')L=shopTab(L);if(typeof zoneTab==='function')L=zoneTab(L);if(typeof sinfoTab==='function')L=sinfoTab(L);if(typeof mcTabs==='function')L=mcTabs(L);return L;};   /* 공수내모 반 '교재 구매' 탭은 shop.js 가 끼워 넣어요 */
 function badgeFor(t){const u=me();
  if(t==='feed'){if(isStaff())return feedNewCount();return DB.posts.filter(p=>postVis(p)&&!p.reads.includes(u.id)).length;}
  if(t==='mission'&&!isStaff())return pvNewWeeks().length;
@@ -684,8 +684,8 @@ function unreadMsgs(){const u=me();let n=0;
   if(isStaff()){if(st.ac!==curAc())return;if(!scopeOk(st.cls))return;if(S.cls!=='all'&&st.cls!==S.cls)return;DB.msgs[k].forEach(m=>{if(m.f==='u'&&!m.rdS)n++;});}
   else{const my=stuOf(u);if(my.id!==sid||(u.role==='student'?'student':'parent')!==kind)return;DB.msgs[k].forEach(m=>{if(m.f==='s'&&!m.rdU)n++;});}});
  return n;}
-const EB={home:'welcome back',feed:'news & notice',lesson:'class & schedule',mission:'missions',exam:'results & review',shop:'books',sinfo:'students',msg:'messages',admin:'manage',todo:'today',att:'attendance'};
-function titleOf(t){return {home:'홈',feed:'소식',lesson:'수업',mission:'미션',exam:'누적성적',msg:'메시지',admin:(me().role==='ta'?'교과서 미션 채점':'관리'),todo:(me().role==='ta'&&!isDir()?'오늘의 할일':'지시사항'),att:'출석체크',shop:(typeof shopTitle==='function'?shopTitle():'교재 구매'),sinfo:'학생 정보',mcnew:'수강생 등록'}[t]||(String(t).indexOf('mc:')===0&&U[String(t).slice(3)]?U[String(t).slice(3)].name:'');}
+const EB={home:'welcome back',feed:'news & notice',lesson:'class & schedule',mission:'missions',exam:'results & review',shop:'books',zone:'live class',sinfo:'students',msg:'messages',admin:'manage',todo:'today',att:'attendance'};
+function titleOf(t){return {home:'홈',feed:'소식',lesson:'수업',mission:'미션',exam:'누적성적',msg:'메시지',zone:'MATHY ZONE',admin:(me().role==='ta'?'교과서 미션 채점':'관리'),todo:(me().role==='ta'&&!isDir()?'오늘의 할일':'지시사항'),att:'출석체크',shop:(typeof shopTitle==='function'?shopTitle():'교재 구매'),sinfo:'학생 정보',mcnew:'수강생 등록'}[t]||(String(t).indexOf('mc:')===0&&U[String(t).slice(3)]?U[String(t).slice(3)].name:'');}
 function renderMain(){
  ensurePv();
  if(me().role==='ta'&&!isDir()&&S.tab!=='admin'&&S.tab!=='todo'&&S.tab!=='att'&&S.tab!=='sinfo'&&!(taInfo()&&TA_INFO.indexOf(S.tab)>=0)){S.tab='todo';}document.body.classList.toggle('ta-ro',taRO());if(S.tab==='admin'&&me().role==='ta'&&isDir()){S.tab='home';}if(typeof mcGuard==='function')mcGuard();
@@ -694,7 +694,7 @@ function renderMain(){
  const sub=isStaff()?(ROLE[u.role]+' · '+dn):((isMc(st.cls)?'MATHY CLASS':st.cls)+' · '+st.name+(u.role==='parent'?' 학부모':' 학생'));
  const acsw=u.role==='admin'?'<div class="acsw">'+Object.values(AC).map(x=>'<button class="'+(x.id===curAc()&&!S.mc?'on':'')+'" data-a="ac" data-v="'+x.id+'">'+x.name+'</button>').join('')+'<button class="'+(S.mc?'on':'')+'" data-a="ac" data-v="mc">MATHY CLASS</button></div>':'';
  let nav='';tabsNow().forEach(t=>{const b=badgeFor(t[0]);nav+='<button class="'+(S.tab===t[0]?'on':'')+'" data-a="tab" data-v="'+t[0]+'"><span class="ic">'+t[1]+'</span>'+t[2]+(b?'<span class="nb">'+b+'</span>':'')+'</button>';});
- const bmap=({home:vHome,feed:vFeed,lesson:vLesson,mission:vMission,exam:vExam,msg:vMsg,admin:vAdmin,todo:vTodo,att:vAttend,shop:(typeof vShop==='function'?vShop:()=>''),sinfo:(typeof vSinfo==='function'?vSinfo:()=>'')});const body=(bmap[S.tab]||(typeof mcBody==='function'?mcBody(S.tab):null)||(()=>''))();
+ const bmap=({home:vHome,feed:vFeed,lesson:vLesson,mission:vMission,exam:vExam,msg:vMsg,admin:vAdmin,todo:vTodo,att:vAttend,shop:(typeof vShop==='function'?vShop:()=>''),zone:(typeof vZone==='function'?vZone:()=>''),sinfo:(typeof vSinfo==='function'?vSinfo:()=>'')});const body=(bmap[S.tab]||(typeof mcBody==='function'?mcBody(S.tab):null)||(()=>''))();
  $('#app').innerHTML=
  '<div class="shell"><aside class="side"><div class="logo">MATHY <i>YURI</i></div><div class="nm">'+dn+'</div>'+acsw+''+viewAsNav()+'<div class="nav">'+nav+'</div>'+sideApp()+'<div class="me"><b>'+esc(u.name)+'</b>'+sub+'<button data-a="logout">로그아웃</button></div></aside>'+
  '<div><div class="top"><div class="brand">'+dn+'</div><div class="who">'+esc(u.name)+'<br>'+ROLE[u.role]+'</div>'+viewAsBtnM()+'<button class="sw" data-a="logout">로그아웃</button></div>'+
@@ -702,7 +702,7 @@ function renderMain(){
  '<nav class="bnav'+(inMc()&&tabsNow().length>5?' scr':'')+'" style="'+(inMc()&&tabsNow().length>5?'':'grid-template-columns:repeat('+tabsNow().length+',1fr)')+'">'+nav+'</nav>';
  if(isStaff()&&S.tab==='feed')feedSeenNow();
 }
-function clsBar(){if(!isStaff()||S.tab==='home'||S.tab==='admin'||S.tab==='todo'||S.tab==='att'||S.tab==='shop'||S.tab==='sinfo'||inMc())return '';
+function clsBar(){if(!isStaff()||S.tab==='home'||S.tab==='admin'||S.tab==='todo'||S.tab==='att'||S.tab==='shop'||S.tab==='sinfo'||S.tab==='zone'||inMc())return '';
  return '<div class="chips"><span class="lbl">반</span><button class="chip cl '+(S.cls==='all'?'on':'')+'" data-a="cls" data-v="all">전체</button>'+classesNow().map(c=>'<button class="chip cl '+(S.cls===c?'on':'')+'" data-a="cls" data-v="'+esc(c)+'">'+(isMc(c)?'✦ '+esc(mcLabel(c)):esc(c))+'</button>').join('')+((PAST_N||showPast())&&S.ac==='ds'?'<button class="chip'+(showPast()?' on':'')+'" data-a="pastsw" type="button" title="반 관리에서 지운 옛 반(S+·S 등)의 시험·미션 보기 / 숨기기" style="margin-left:auto">🗂 지난 반 보기'+(showPast()?' ✓':PAST_N?' ('+PAST_N+')':'')+'</button>':'')+'</div>';}
 const comBadge=it=>it.ac==='all'?' <span class="badge com">공통</span>':'';
 
@@ -2186,7 +2186,7 @@ function vHomeDir(){
 }
 function vHomeStu(){
  shEnsure();
- return pvBanner()+msgNotifCard()+seasonHero()+seasonTimeline()+'<div class="hgrid"><div>'+newsCard()+noteCard()+cumChart()+clearCard()+landingExtras(true)+'</div><aside class="hside">'+sideCal()+'</aside></div>';
+ return (typeof zoneBanner==='function'?zoneBanner():'')+pvBanner()+msgNotifCard()+seasonHero()+seasonTimeline()+'<div class="hgrid"><div>'+newsCard()+noteCard()+cumChart()+clearCard()+landingExtras(true)+'</div><aside class="hside">'+sideCal()+'</aside></div>';
 }
 /* ── 선생님: 학생별 한마디 쓰기 (직접 쓰거나 자동 작성) ── */
 async function openNote(sid){
@@ -3194,6 +3194,7 @@ async function boot(){
 <script src="scoredetail.js?v=8"></script>
 <script src="sinfo.js"></script>
 <script src="mcclass.js"></script>
+<script src="zone_tab.js?v=1"></script>
 <script src="bizinfo.js"></script>
 <script src="site-footer.js" data-only-login></script>
 </body>
