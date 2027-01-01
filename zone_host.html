@@ -301,8 +301,8 @@ function render(){
   const isNum=typeof S.pg==='number';
   $('num').value=isNum&&PROBS[S.pg]?PROBS[S.pg].n:'';
   if(isNum&&PROBS[S.pg])$('unit').value=PROBS[S.pg].u;
-  $('help').textContent = STUDENT ? '펜·손가락으로 쓰거나, 종이에 푼 풀이를 사진으로 올리세요.'
-    : '🎥 얼굴 화면을 켜고 학생 초대 링크를 보내면, 학생과 칠판을 함께 씁니다.';
+  $('help').textContent = (STUDENT ? '펜·손가락으로 쓰거나, 종이에 푼 풀이를 사진으로 올리세요.'
+    : '🎥 얼굴 화면을 켜고 학생 초대 링크를 보내면, 학생과 칠판을 함께 씁니다.')+' 한 손가락은 쓰기, 두 손가락은 화면 밀기예요.';
 }
 function btn(t,f,on){const b=document.createElement('button');b.textContent=t;b.onclick=f;if(on)b.className='on';return b;}
 
@@ -310,18 +310,39 @@ function btn(t,f,on){const b=document.createElement('button');b.textContent=t;b.
 const cv=main.querySelector('canvas');
 let cur=null,pid=null,lastSend=0;
 const pos=e=>{const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*W*10)/10,Math.round((e.clientY-r.top)/r.height*H*10)/10];};
-function setFinger(v){finger=v;$('finger').classList.toggle('on',v);cv.style.touchAction=v?'none':'pan-x pan-y pinch-zoom';}
+/* 끄면 손가락·마우스로는 안 써진다(펜은 써짐). 손가락은 화면을 움직인다 */
+function setFinger(v){finger=v;$('finger').classList.toggle('on',v);$('finger').textContent=v?'✍️ 손가락·마우스 필기 켜짐':'✋ 손가락·마우스 필기 꺼짐';
+  cv.style.touchAction=v?'none':'pan-x pan-y pinch-zoom';cv.style.cursor=v?'crosshair':'default';}
+/* 필기가 켜져 있을 때: 한 손가락은 쓰기, 두 손가락은 화면 밀기 */
+const touches=new Map();let panning=false,mid=null;
+const midOf=()=>{const a=[...touches.values()];return [(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];};
+function dropStroke(){                                            // 두 번째 손가락이 닿으면 방금 시작한 획은 없던 일로
+  if(cur&&cur.touch){if(!cur.erase){const l=list(cur.b,cur.pg),i=l.indexOf(cur.s);if(i>=0)l.splice(i,1);
+      if(cur.sent)emit({t:'del',b:cur.b,pg:cur.pg,id:cur.s.id});draw(cv,l);}
+    cur=null;pid=null;}
+}
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='pen'&&finger&&!cur)setFinger(false);          // 펜을 쓰면 손바닥 닿음 무시
-  if(e.pointerType==='touch'&&!finger)return;
+  if(e.pointerType!=='pen'&&!finger)return;
+  if(e.pointerType==='touch'){
+    if(e.isPrimary){touches.clear();panning=false;}                 // 새로 대기 시작하면 지난 기록은 버린다
+    touches.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
+    if(touches.size>=2){e.preventDefault();dropStroke();panning=true;mid=midOf();return;}
+    if(panning)return;
+  }
   if(!ME)return;
   if(pid!==null)return; pid=e.pointerId; e.preventDefault(); cv.setPointerCapture(pid);
   const b=curBoard(),pg=S.pg;
-  if(erasing){cur={erase:true,b,pg};eraseAt(pos(e));return;}
-  cur={b,pg,sent:0,s:{id:ME+'-'+Date.now()+'-'+Math.floor(Math.random()*1e4),by:ME,c:color,w:+$('width').value,p:[pos(e)]}};
+  const touch=e.pointerType==='touch';
+  if(erasing){cur={erase:true,b,pg,touch};eraseAt(pos(e));return;}
+  cur={b,pg,touch,sent:0,s:{id:ME+'-'+Date.now()+'-'+Math.floor(Math.random()*1e4),by:ME,c:color,w:+$('width').value,p:[pos(e)]}};
   list(b,pg).push(cur.s);draw(cv,list(b,pg));
 });
 cv.addEventListener('pointermove',e=>{
+  if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(panning&&e.pointerType==='touch'){e.preventDefault();
+    if(touches.size>=2){const m=midOf();window.scrollBy(mid[0]-m[0],mid[1]-m[1]);mid=m;}
+    return;}
   if(!cur||e.pointerId!==pid)return; e.preventDefault();
   if(cur.erase){eraseAt(pos(e));return;}
   (e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]).forEach(ev=>cur.s.p.push(pos(ev)));
@@ -329,7 +350,8 @@ cv.addEventListener('pointermove',e=>{
   if(Date.now()-lastSend>80){lastSend=Date.now();const s=cur.s;
     emit({t:'pt',b:cur.b,pg:cur.pg,id:s.id,by:s.by,c:s.c,w:s.w,from:cur.sent,p:s.p.slice(cur.sent,cur.sent+150)});cur.sent=Math.min(s.p.length,cur.sent+150);}
 });
-function end(e){ if(e.pointerId!==pid)return; if(cur&&!cur.erase){mine.push(cur);emit({t:'add',b:cur.b,pg:cur.pg,s:cur.s});save();}
+function end(e){ touches.delete(e.pointerId); if(!touches.size)panning=false; else if(touches.size>=2)mid=midOf();
+  if(e.pointerId!==pid)return; if(cur&&!cur.erase){mine.push(cur);emit({t:'add',b:cur.b,pg:cur.pg,s:cur.s});save();}
   cur=null;pid=null; }
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
@@ -690,8 +712,16 @@ async function host(action,args){
   }catch(e){return {error:'인터넷 연결을 확인해 주세요.'};}
 }
 let monthAt=0, monthKeep=null;
+const EMPTY=/not seem to be hosting/i;   // 방에 아무도 없을 때 내보내기를 하면 Daily 가 이렇게 답한다
 api=async function(action,body){
-  if(action!=='state')return host(action,body);
+  if(action!=='state'){
+    const r=await host(action,body);
+    if((action==='end'||action==='kick')&&r&&!r.ok&&EMPTY.test(r.error||'')){   // 내보낼 사람이 없는 것뿐이니 정상 처리
+      if(action==='end')await host('close');
+      return {ok:true,count:0};
+    }
+    return r;
+  }
   const ask=Date.now()-monthAt>300000, r=await host('state',{month:ask});
   if(r.ok&&ask){monthAt=Date.now();monthKeep=r.month;}
   if(r.ok)r.month=monthKeep||{sec:0,days:[]};
