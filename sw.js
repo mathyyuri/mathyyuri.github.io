@@ -51,6 +51,12 @@ self.addEventListener('notificationclick', e => {
     // 같은 대화에서 쌓인 다른 알림도 함께 지워요 (그 대화를 열어서 이미 다 보게 되니까요)
     if (k) { try { (await self.registration.getNotifications()).forEach(n => { if (n.data && n.data.k === k) n.close(); }); } catch (_) {} }
     const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // 따로 있는 화면(solve.html 등)을 가리키는 알림은 그 화면을 열어요
+    if (!go && /\.html(\?|$)/.test(url)) {
+      const want = new URL(url, self.location.origin).pathname;
+      const same = list.find(c => new URL(c.url).pathname === want);
+      return same ? same.focus() : clients.openWindow(url);
+    }
     for (const c of list) {
       if ('focus' in c) {
         if (go) { try { c.postMessage({ type: 'go', go, k, m }); } catch (_) {} }
