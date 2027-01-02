@@ -12,6 +12,7 @@
 <script src="signal.js?v=1"></script>
 <script src="mbcomment.js?v=1"></script>
 <script src="sso.js?v=1"></script>
+<script src="stamp.js?v=2"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f4f1ea;--card:#fff;--ok:#2f7d5b;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR","Malgun Gothic",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -270,6 +271,13 @@ function catBar(list){
  var nt=todayList().length;
  if(cats.length<2&&!nt)return '';
  return '<div class="seg" style="margin-bottom:12px">'+(nt?'<button class="'+(S.cat==='__today'?'on':'')+'" data-a="cat" data-v="__today" style="font-weight:800">📌 오늘의 미션 '+nt+'</button>':'')+'<button class="'+(!S.cat?'on':'')+'" data-a="cat" data-v="">전체 '+n+'</button>'+cats.map(function(k){return '<button class="'+(S.cat===k?'on':'')+'" data-a="cat" data-v="'+esc(k)+'">'+esc(k)+' '+cnt[k]+'</button>'}).join('')+'</div>'}
+/* 오답 첨삭 모아 보기: 숙제함에 낸 풀이에 선생님 첨삭이 온 학생에게만 보여요 (165번 SQL 전이면 안 보임) */
+var NFB={tok:'',n:0};
+function solveNotesCard(){
+ if(NFB.tok!==S.tok){var tk=S.tok;NFB={tok:tk,n:0};
+  call('ac_clear',{p_action:'notes',p_token:tk,p_args:{}}).then(function(j){if(NFB.tok===tk&&j&&j.ok&&j.items&&j.items.length){NFB.n=j.items.length;if(S.tok===tk&&!S.ex)render()}}).catch(function(){})}
+ return NFB.n?'<div class="card" style="border-left:4px solid #c9a55d;margin-bottom:10px"><div class="row"><div><b>📚 오답 첨삭 보기</b><div class="muted sm">내가 낸 풀이와 선생님 첨삭 '+NFB.n+'개가 쌓여 있어요.</div></div><span class="sp"></span><a class="btn" style="text-decoration:none" href="solve.html?notes=1" target="_top">열기</a></div></div>':'';
+}
 function vList(){
  if(isStaff())return vStaffList();
  var ta=isTa();
@@ -278,6 +286,7 @@ function vList(){
  if(!ta)h+='<div class="row" style="margin-bottom:10px"><button class="btn gold" data-a="ov">'+(isStaff()?'학생별 기록 한눈에 보기':'내 기록 한눈에 보기')+' · 성적 그래프 · 정오표 클리어</button>'+(isStaff()?'<button class="btn sec" data-a="new">＋ 미션 올리기</button><span class="muted sm">카드를 끌어서 순서를 바꿀 수 있어요 (▲▼ 도 돼요)</span>':'')+'</div>';
  if(isAdmin())h+='<div class="row" style="margin-bottom:10px"><button class="btn sec sm3" data-a="tacfg">👥 조교 메뉴 설정</button><span class="muted sm">조교가 로그인했을 때 보이는 미션·메뉴를 정해요</span></div>';
  if(isStaff()&&!ta&&S.prep&&S.prep.list){var todo=S.prep.list.filter(function(m){return prepAcOk(m)&&!S.list.some(function(x){return x.name===m.name&&x.date===(m.date||ymd())})});if(todo.length){var po=prepOpen();h+='<div class="note1" style="border-color:#c9a15a;background:#fff4dc"><div class="row" style="align-items:center;gap:10px"><b>준비된 미션 '+todo.length+'개</b><span class="muted sm">누르면 문제 DB와 연결된 미션이 바로 만들어지고 정오표 입력 화면으로 가요</span><span class="sp"></span><button type="button" class="btn sec sm3" data-a="preptog">'+(po?'접기 ▲':'펼치기 ▼')+'</button></div>'+(po?'<div class="row" style="gap:8px;margin-top:8px">'+todo.map(function(m){return '<button class="btn gold" data-a="prepmk" data-i="'+S.prep.list.indexOf(m)+'">'+esc(m.name)+' 만들기 ('+m.items.length+'문항)</button>'}).join('')+'</div>':'')+'</div>'}}
+ if(S.me.role==='student')h+=solveNotesCard();
  if(!S.list.length)return h+pastBar()+'<div class="card"><div class="empty">아직 올라온 미션이 없어요.</div></div>';
  h+=acBar()+pastBar()+seasonBar(AL())+catBar(AL());
  if(isStaff()&&(!ta||taCfg().notes)&&S.cat==='오답미션'){h+=vNotes();if(!filtered().length)return h}
@@ -536,10 +545,10 @@ function vMain(){return vGrid()+vAna()}
 function vGrid(){
  var C=S.C,sym={O:'○',X:'✕',T:'△'},ncl=C.G.filter(isClear).length,ne=esCols(),nt=C.n+ne,rg=chunkRange(S.ex.id,nt),cols=[];for(var q0=rg[0];q0<rg[1];q0++)cols.push(q0);
  var h='<div class="kpis" style="margin-bottom:10px"><div class="kp n"><b>'+C.G.length+'명</b><span>응시</span></div>'+nsKpi()+'<div class="kp"><b>'+(Math.round(C.avg*10)/10)+'점</b><span>평균</span></div><div class="kp"><b>'+ncl+' / '+C.G.length+'</b><span>클리어 (남은 오답 0)</span></div><div class="kp r"><b>'+C.G.reduce(function(a,r){return a+xCount(r)},0)+'개</b><span>남은 오답 합계</span></div></div>';
- h+='<div class="card"><h3>전체 정오표 <span class="muted sm" style="font-weight:400">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · 도장 = 클리어 · 순위순'+(ne?' · 서술형(맨 뒤 번호)은 <b>받은 점수</b> · 빨간 테두리 = 오답'+(isStaff()?' (<b>눌러서 오답 완료</b> 표시)':'')+' · 테두리 없음 = 고침 완료':'')+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></h3>'+chunkBar(S.ex.id,nt)+'<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(function(i){return i>=C.n?'<th class="es">'+(i+1)+'<br><small>/'+(Math.round(S.ES.max[i-C.n]*10)/10)+'</small></th>':'<th>'+(i+1)+'</th>'}).join('')+'</tr>';
+ h+='<div class="card"><h3>전체 정오표 <span class="muted sm" style="font-weight:400">○ 맞음 · ✕ 틀림 · △ 틀렸다 고침 · △★ 오답노트에서 다시 맞힘 · <b style="color:#d9363e">빨간 도장</b> 고친 클리어 · <b style="color:#a8780a">금색 도장</b> 모두 ○ 클리어 · 순위순'+(ne?' · 서술형(맨 뒤 번호)은 <b>받은 점수</b> · 빨간 테두리 = 오답'+(isStaff()?' (<b>눌러서 오답 완료</b> 표시)':'')+' · 테두리 없음 = 고침 완료':'')+(isStaff()?'':' · 내 줄은 노란 바탕')+'</span></h3>'+chunkBar(S.ex.id,nt)+'<div class="mxs"><table class="mxg"><tr><th class="rk">순위</th><th class="nm">'+(isStaff()?'이름':'닉네임')+'</th><th class="sc">점수</th><th class="cl">클리어</th>'+cols.map(function(i){return i>=C.n?'<th class="es">'+(i+1)+'<br><small>/'+(Math.round(S.ES.max[i-C.n]*10)/10)+'</small></th>':'<th>'+(i+1)+'</th>'}).join('')+'</tr>';
  h+=rateRowsHtml(cols);
  C.G.forEach(function(r){var clr=isClear(r),x=xCount(r);
-  h+='<tr class="'+(r.me?'me':'')+'"><td class="rk">'+r.rk+'</td><td class="nm">'+badge(r.cls)+' '+esc(isStaff()?sn(r):(r.me?r.name+'(나)':r.nick))+'</td><td class="sc">'+r.s+'</td><td class="cl">'+(clr?'<span class="stamp s">CLEAR</span>':(x?'<span style="color:#b84a4a;font-size:11px">남은 '+x+' ('+pct(x,C.n)+'%)</span>':''))+'</td>'+cols.map(function(i){if(i>=C.n){var j=i-C.n,m=S.ES.max[j],v=esVal(r,j);if(v==null)return '<td class="gN"></td>';var ce=(esSt(r)||{cs:[]}).cs[j]||{c:'O'},cl2=ce.c||'O',sf=isStaff()&&cl2!=='O';return '<td class="g'+cl2+' es'+(sf?' esf':'')+'" '+(sf?'data-a="esfix" data-k="'+r.k+'" data-j="'+j+'" data-on="'+(cl2==='X'?1:0)+'" ':'')+'title="서술형 '+(j+1)+'번 '+(Math.round(v*10)/10)+' / '+(Math.round(m*10)/10)+'점'+(cl2==='X'?(isStaff()?' · 눌러서 고침(△) 표시':' · 감점(오답)'):cl2==='T'?(isStaff()?' · 고침(눌러서 취소)':' · 고침'):'')+'">'+(Math.round(v*10)/10)+'</td>'}var ch=r.ox[i];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+'">'+(sym[ch]||'')+'</td>'}).join('')+'</tr>'});
+  h+='<tr class="'+(r.me?'me':'')+'"><td class="rk">'+r.rk+'</td><td class="nm">'+badge(r.cls)+' '+esc(isStaff()?sn(r):(r.me?r.name+'(나)':r.nick))+'</td><td class="sc">'+r.s+'</td><td class="cl">'+(clr?Stamp.html(Stamp.up(S.ex.id,r.k,r.ox,skipOf(),(esSt(r)||{}).cs,C.n),'s'):(x?'<span style="color:#b84a4a;font-size:11px">남은 '+x+' ('+pct(x,C.n)+'%)</span>':''))+'</td>'+cols.map(function(i){if(i>=C.n){var j=i-C.n,m=S.ES.max[j],v=esVal(r,j);if(v==null)return '<td class="gN"></td>';var ce=(esSt(r)||{cs:[]}).cs[j]||{c:'O'},cl2=ce.c||'O',sf=isStaff()&&cl2!=='O';return '<td class="g'+cl2+' es'+(sf?' esf':'')+(cl2==='T'&&Stamp.has(S.ex.id,r.k,i)?' mbk':'')+'" '+(sf?'data-a="esfix" data-k="'+r.k+'" data-j="'+j+'" data-on="'+(cl2==='X'?1:0)+'" ':'')+'title="서술형 '+(j+1)+'번 '+(Math.round(v*10)/10)+' / '+(Math.round(m*10)/10)+'점'+(cl2==='X'?(isStaff()?' · 눌러서 고침(△) 표시':' · 감점(오답)'):cl2==='T'?(isStaff()?' · 고침(눌러서 취소)':' · 고침'):'')+'">'+(Math.round(v*10)/10)+'</td>'}var ch=r.ox[i];return '<td class="g'+(ch==='O'||ch==='X'||ch==='T'?ch:'N')+(ch==='T'&&Stamp.has(S.ex.id,r.k,i)?' mbk':'')+'">'+(sym[ch]||'')+'</td>'}).join('')+'</tr>'});
  ungraded().forEach(function(r){h+='<tr class="'+(r.ns?'ns':'nr')+'"><td class="rk">-</td><td class="nm">'+badge(r.cls)+' '+esc(sn(r))+'</td><td class="sc">-</td><td class="cl">'+nsTag(r)+'</td>'+cols.map(function(){return '<td class="gN"></td>'}).join('')+'</tr>'});
  return h+'</table></div></div>'}
 
@@ -974,7 +983,7 @@ function renderStu(){
 
 /* ───────── 열기 / 이벤트 ───────── */
 async function openMission(id,view,who){
- var j=await ms('load',{exam_id:id});
+ var sp=Stamp.load(S.tok),j=await ms('load',{exam_id:id});await sp;
  if(!j||!j.ok){alert((j&&j.error)||'불러오지 못했어요');return}
  S.ES=null;{var em=await call('ac_omr',{p_action:'emeta',p_token:S.tok,p_args:{exam_id:id}});if(em&&em.ok&&(em.es_max||[]).length){S.ES={max:em.es_max.map(Number),cur:{},fix:{},tot:{}};(em.rows||[]).forEach(function(r){S.ES.cur[r.sid]=(r.es||[]).map(function(v){return v==null?'':String(v)});S.ES.fix[r.sid]=r.fix||[];S.ES.tot[r.sid]=r.es_total})}}
  S.sel=id;S.ov=false;S.ex=j.exam;S.R=j.roster;S.view=view||(isStaff()?(isTa()?'input':'main'):'main');S.who=who||null;S.Gex=null;S.G=null;S.icls=S.icls||'';calc();render();window.scrollTo(0,0)}

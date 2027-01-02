@@ -3,12 +3,17 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><meta name="googlebot" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오답 바로풀기 · MATHY YURI</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Nanum+Pen+Script&family=Poor+Story&family=Gaegu:wght@400;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <script src="sso.js?v=1"></script>
 <script src="hand.js?v=1"></script>
-<script src="room.js?v=1"></script>
+<script src="room.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="room3d.js?v=3"></script>
+<script src="bookfill.js?v=3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="class.js?v=2"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f6f0e4;--card:#fffdf8;--ok:#2f7d5b;--bad:#b84a4a;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -67,7 +72,7 @@ select{font-family:inherit;font-size:14px;border:1px solid #d9d2c2;border-radius
 var qs=new URLSearchParams(location.search),SBU='https://eqllmvfbcdtzercliicy.supabase.co/';
 (function(){var q=qs.get('sb');if(q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(q))SBU=q})();   /* 시험용: 내 컴퓨터 주소만 허용 */
 var RPC=SBU+'rest/v1/rpc/',KEY='sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV',TK='acadapp_tok_v1',BS=String.fromCharCode(92),CIRC=['①','②','③','④','⑤'];
-var S={tok:null,staff:false,view:'',list:null,cur:null,ans:'',shot:null,pad:null,inbox:null,rv:null,figs:{},busy:false,finger:true,hand:[],hmap:{},openX:{},hs:null,room:null};
+var S={tok:null,staff:false,view:'',list:null,cur:null,ans:'',shot:null,pad:null,inbox:null,rv:null,figs:{},busy:false,finger:true,hand:[],hmap:{},openX:{},hs:null,room:null,cls:false,r3:null,visit:null,seq:null,copy:false,bk:null,entering:false,sitting:false};
 try{S.tok=localStorage.getItem(TK)}catch(e){}
 function $(s,r){return (r||document).querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -80,9 +85,11 @@ async function api(a,args,fn){fn=fn||'ac_solve';var body=function(){return {p_ac
  if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){S.tok=null;try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}vLogin('로그인이 풀렸어요. 다시 들어와 주세요')}
  if(fn==='ac_hand'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'손풀이 서버 준비 전이에요 (161번 SQL 을 먼저 실행해 주세요)'};
  if(fn==='ac_room'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'교실 서버 준비 전이에요 (164번 SQL 을 먼저 실행해 주세요)'};
+ if(fn==='ac_clear'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'3D 교실 서버 준비 전이에요 (165번 SQL 을 먼저 실행해 주세요)'};
  return j}
 function hapi(a,args){return api(a,args,'ac_hand')}
 /* 오답 교실(아바타·숫자). 164번 SQL 전이면 교실 없이 예전 화면 그대로 */
+async function loadCls(){if(!S.room){S.cls=false;return}var j=await cl('present');S.cls=!!(j&&j.ok);S.clsErr=j&&j.nosrv?j.error:''}
 async function loadRoom(){var j=await api('room',{},'ac_room');S.room=j&&j.ok?j:null;S.roomErr=j&&j.nosrv?j.error:'';$('#ttl').textContent=S.room?'공수내모 교실':'오답 바로풀기';if(S.room)document.title='공수내모 교실 · MATHY YURI'}
 function paintRoom(){var b=$('#roomBox');if(!b||!S.room||!window.RoomKit)return;b.innerHTML=RoomKit.student(S.room);
  RoomKit.bindStudent(S.room,async function(av){var j=await api('avatar',av,'ac_room');if(!j||!j.ok){toast((j&&j.error)||'저장하지 못했어요');return false}toast('아바타를 바꿨어요');return true},paintRoom)}
@@ -113,7 +120,7 @@ function fixTables(root){[].slice.call(root.querySelectorAll('table.hwpTbl')).re
   var box=document.createElement('div');box.className='cbox';ne.forEach(function(td){var d=document.createElement('div');d.innerHTML=td.innerHTML;box.appendChild(d)});t.parentNode.replaceChild(box,t)})}
 function mathIn(root){[].forEach.call(root.querySelectorAll('img[data-fig]'),function(im){var f=S.figs[im.getAttribute('data-fig')];if(f)im.src=f;im.className='fig'});fixTables(root);
  try{renderMathInElement(root,{delimiters:[{left:BS+'(',right:BS+')',display:false}],throwOnError:false})}catch(e){}}
-function app(h,wide){var a=$('#app');a.className='wrap'+(wide?' wide':'');a.innerHTML=h;return a}
+function app(h,wide){dropStage();var sh=document.querySelector('.bk-sheet');if(sh)sh.remove();var a=$('#app');a.className='wrap'+(wide?' wide':'');a.innerHTML=h;return a}
 /* ───────── 로그인 ───────── */
 var ROLE='student';
 function vLogin(msg){ROLE='student';app('<div class="card lg"><h3>로그인</h3><div class="muted sm" style="margin-bottom:8px">mathyyuri.com 에 이미 로그인했다면 자동으로 열려요.</div>'+(msg?'<div class="err">'+esc(msg)+'</div>':'')+
@@ -126,10 +133,10 @@ function vLogin(msg){ROLE='student';app('<div class="card lg"><h3>로그인</h3>
 async function boot(){if(!S.tok){try{S.tok=await SSO.pull()}catch(e){}}if(!S.tok){vLogin();return}
  app('<div class="card"><div class="muted">불러오는 중...</div></div>');
  var j=await api('inbox');
- if(j&&j.ok){S.staff=true;S.inbox=j;who('선생님');await loadRoom();vInbox();return}
+ if(j&&j.ok){S.staff=true;S.inbox=j;who('선생님');await loadRoom();await loadCls();if(S.cls&&qs.get('notes')&&qs.get('sid'))openNotes(qs.get('sid'));else vInbox();return}
  if(!S.tok)return;
  var l=await api('list');
- if(l&&l.ok){S.staff=false;S.list=l;who(esc(l.me.name)+' 학생');await Promise.all([loadHand(),loadRoom()]);vList();return}
+ if(l&&l.ok){S.staff=false;S.list=l;who(esc(l.me.name)+' 학생');await Promise.all([loadHand(),loadRoom()]);await loadCls();if(!S.cls)vList();else if(qs.get('notes'))openNotes();else vHall();return}
  if(!S.tok)return;
  if(l&&l.off){who('');app('<div class="card"><h3>아직 준비 중이에요</h3><div class="muted">오답 바로풀기는 지금 공수내모 반에서 먼저 쓰고 있어요.</div></div>');return}
  app('<div class="card"><div class="err">'+esc((l&&l.error)||'불러오지 못했어요')+'</div><button class="btn gh" type="button" id="re">다시 로그인</button></div>');$('#re').onclick=function(){S.tok=null;vLogin()}}
@@ -152,7 +159,7 @@ function segD(p,a,b){var dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0
 function Pad(cv,o){
  var W=o.W,H=o.H,strokes=o.strokes||[],cur=null,pid=null,DPR=Math.min(2,window.devicePixelRatio||1),P={color:o.color,width:o.width,erase:false,strokes:strokes},undo=[],touches=new Map(),last=null,moved=0;
  function size(){cv.width=Math.round(W*DPR*0.9);cv.height=Math.round(H*DPR*0.9);redraw()}
- function redraw(){var g=cv.getContext('2d'),k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);strokes.forEach(function(s){strokeOne(g,s)})}
+ function redraw(){var g=cv.getContext('2d'),k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);if(o.bg)o.bg(g);strokes.forEach(function(s){strokeOne(g,s)})}
  function pos(e){var r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*W*10)/10,Math.round((e.clientY-r.top)/r.height*H*10)/10]}
  function changed(){if(o.onChange)o.onChange()}
  function fingers(){return [...touches.values()].filter(function(t){return !t.palm})}
@@ -181,7 +188,7 @@ function Pad(cv,o){
  P.clear=function(){strokes.length=0;undo.length=0;redraw();changed()};
  P.grow=function(n){H+=n;size();changed()};
  P.height=function(){return H};
- P.redraw=redraw;size();return P}
+ P.redraw=redraw;P.bg=o.bg||null;size();return P}
 function setFinger(v){S.finger=v;var b=$('#finger');if(b){b.classList.toggle('on',v);b.textContent=v?'✍️ 손가락 필기 켜짐':'✋ 손가락 필기 꺼짐'}}
 function toolbar(colors){return '<div class="tools">'+colors.map(function(c,i){return '<button type="button" data-col="'+c[0]+'" class="'+(i?'':'on')+'"><span class="dot" style="background:'+c[0]+'"></span>'+c[1]+'</button>'}).join('')+
  '<button type="button" id="thick">굵기 보통</button><button type="button" id="erz">지우개</button><button type="button" id="und">↶ 되돌리기</button><button type="button" id="clr">모두 지우기</button><button type="button" id="finger"></button></div>'}
@@ -216,7 +223,8 @@ function vList(){S.view='list';S.pad=null;S.hs=null;var l=S.list,it=l.items,h=''
  app(h);paintRoom();window.scrollTo(0,0);bindOpen();bindHand()}
 function doneRow(d){return '<div class="li" data-open="'+d.exam_id+'|'+d.no+'"><b>'+esc(d.label)+'</b><span class="muted sm">'+esc(d.exam)+'</span><span class="sp"></span>'+verdictBadge(d.verdict)+'<span class="muted sm">'+md(d.at)+'</span></div>'}
 function bindOpen(){document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){var p=b.dataset.open.split('|');openQ(p[0],+p[1])}})}
-async function backToList(){S.view='';var l=await api('list');if(l&&l.ok)S.list=l;await Promise.all([loadHand(),loadRoom()]);vList()}
+async function backToList(){S.view='';var l=await api('list');if(l&&l.ok)S.list=l;await Promise.all([loadHand(),loadRoom()]);if(!S.cls)vList();else if(S.visit)vDesk();else vHall()}
+function backName(){return S.visit?'← 내 책상':S.cls?'← 교실 밖':'← 목록'}
 
 /* ───────── 학생: 풀기 ───────── */
 function drKey(){return (S.view==='twin'?'sv_tw_':'sv_dr_')+S.cur.exam_id+'_'+S.cur.no}
@@ -225,46 +233,64 @@ function draft(){try{return JSON.parse(localStorage.getItem(drKey())||'null')}ca
 function isAuto(x){return !x.marked&&(x.comment==='자동 채점'||/^쌍둥이 문제: /.test(x.comment||''))}
 function choiceBtns(pr){return '<div class="chs">'+pr.ch.slice(0,5).map(function(ch,i){var k=String(i+1);return '<button type="button" data-a="'+k+'" class="'+(S.ans===k?'on':'')+'"><b>'+CIRC[i]+'</b><span class="ct">'+fixStem(typeof ch==='string'?ch:(ch&&ch.html)||'')+'</span></button>'}).join('')+'</div>'}
 function bindChoices(){document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){S.ans=S.ans===b.dataset.a?'':b.dataset.a;document.querySelectorAll('[data-a]').forEach(function(x){x.classList.toggle('on',x.dataset.a===S.ans)});saveDraft()}})}
-function padCard(btns){return '<div class="card"><h3>내 풀이</h3><div id="padArea">'+toolbar([['#1b2233','검정'],['#1d4ed8','파랑']])+'<div class="pad"><canvas id="cv"></canvas></div><div class="row" style="margin-top:8px"><button class="btn gh sm3" id="grow" type="button">＋ 칸 늘리기</button><span class="muted sm">쓴 것은 이 기기에 자동으로 저장돼요.</span></div></div>'+
- '<div id="shotArea" hidden></div><div class="row" style="margin-top:12px"><label class="btn gh sm3" style="cursor:pointer">📷 노트 사진으로 내기<input type="file" accept="image/*" id="shot" hidden></label><span class="sp"></span>'+btns+'</div></div>'}
-function bindPad(dr){S.pad=Pad($('#cv'),{W:1000,H:(dr&&dr.h)||(window.innerWidth<600?1500:900),strokes:(dr&&dr.s)||[],color:'#1b2233',width:3.6,onChange:saveDraft});bindTools(S.pad,3.6);
+function padCard(btns,extra){return '<div class="card"><h3>'+(S.copy?'해설 따라 쓰기':'내 풀이')+'</h3><div id="padArea">'+toolbar([['#1b2233','검정'],['#1d4ed8','파랑']])+'<div class="pad"><canvas id="cv"></canvas></div><div class="row" style="margin-top:8px"><button class="btn gh sm3" id="grow" type="button">＋ 칸 늘리기</button><span class="muted sm">쓴 것은 이 기기에 자동으로 저장돼요.</span></div></div>'+
+ '<div id="shotArea" hidden></div><div class="row" style="margin-top:12px"><label class="btn gh sm3" style="cursor:pointer">📷 노트 사진으로 내기<input type="file" accept="image/*" id="shot" hidden></label><span class="muted sm">필기가 잘 안 되면 사진으로</span><span class="sp"></span>'+btns+'</div>'+(extra||'')+'</div>'}
+function bindPad(dr,o){o=o||{};var base=window.innerWidth<600?1500:900;S.pad=Pad($('#cv'),{W:1000,H:Math.max((dr&&dr.h)||base,o.minH||0),strokes:(dr&&dr.s)||[],color:'#1b2233',width:3.6,bg:o.bg,onChange:function(){saveDraft();needPaint()}});bindTools(S.pad,3.6);
  $('#grow').onclick=function(){if(S.pad.height()>=2900){toast('칸을 더 늘릴 수 없어요');return}S.pad.grow(500)};
  $('#shot').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;try{S.shot=await shrinkFile(f,1600,2300000)}catch(e){toast(e.message);return}showShot()}}
-async function openQ(eid,no){var R=await Promise.all([api('open',{exam_id:eid,no:no}),hapi('sol',{exam_id:eid,no:no})]),j=R[0],hs=R[1];
+async function openQ(eid,no){if(S.cls&&!S.visit&&!S.staff){vHall();return}
+ var R=await Promise.all([api('open',{exam_id:eid,no:no}),hapi('sol',{exam_id:eid,no:no}),S.cls?cl('guide',{exam_id:eid,no:no}):null]),j=R[0],hs=R[1],g=R[2]&&R[2].ok?R[2]:null;
  if(!(hs&&hs.ok&&hs.see&&hs.see.on))hs=null;
  if(!j||!j.ok){if(hs){openH(eid,no,hs);return}toast((j&&j.error)||'열지 못했어요');return}
- S.view='solve';S.cur=Object.assign({exam_id:eid,no:no},j);S.figs=(j.problem&&j.problem.figs)||{};S.shot=null;S.hs=hs;
+ var book=g&&g.copy&&g.book&&window.BookFill?g.book:null,copy=!!(g&&g.copy&&g.problem&&(book||g.problem.so));if(copy)hs=null;   /* 동형 오답: 힌트 대신 해설을 보며 따라 써요 */
+ S.view='solve';S.cur=Object.assign({exam_id:eid,no:no},j);S.figs=Object.assign({},(j.problem&&j.problem.figs)||{},copy?g.problem.figs||{}:{});S.shot=null;S.hs=hs;S.copy=copy&&!!j.can;S.bk=null;S.pad=null;var fill=copy&&!!book;
  var dr=draft(),canTry=!!(hs&&hs.see.lock==='hint'&&hs.see.can_try&&j.can);
  S.ans=(dr&&dr.ans)||'';var subs=j.subs||[],latest=subs[0],pr=j.problem||{},h='';
- h+='<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">← 목록</button><b>'+esc(j.label)+'</b><span class="muted sm">'+esc(j.exam)+'</span></div>';
+ h+=vbar()+seqBar(no)+'<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">'+backName()+'</button><b>'+esc(j.label)+'</b><span class="muted sm">'+esc(j.exam)+'</span></div>';
+ if(copy&&!fill)h+='<div class="two copy"><div class="lft">';
  h+='<div class="card">'+(pr.stem?'<div class="q">'+fixStem(pr.stem)+'</div>':'<div class="muted sm">문제 내용을 불러오지 못했어요. 시험지를 보고 풀어 주세요.</div>');
- if(!j.essay&&pr.ch&&pr.ch.length)h+=choiceBtns(pr)+'<div class="muted sm" style="margin-top:6px">'+(canTry?'답을 고르고 <b>✅ 채점하기</b>를 누르면 바로 알려 줘요.':'답을 정했으면 눌러 주세요 (몰라도 풀이만 낼 수 있어요).')+'</div>';
+ if(!j.essay&&pr.ch&&pr.ch.length)h+=choiceBtns(pr)+'<div class="muted sm" style="margin-top:6px">'+(canTry?'답을 고르고 <b>✅ 채점하기</b>를 누르면 바로 알려 줘요.':fill?'해설 빈칸을 채운 뒤 답을 눌러 주세요.':copy?'해설의 정답을 확인하고 눌러 주세요.':'답을 정했으면 눌러 주세요 (몰라도 풀이만 낼 수 있어요).')+'</div>';
  else if(canTry)h+='<div class="chs">'+CIRC.map(function(c,i){return '<button type="button" data-a="'+(i+1)+'" class="'+(S.ans===String(i+1)?'on':'')+'"><b>'+c+'</b><span class="ct">'+c+'번</span></button>'}).join('')+'</div>';
  h+='</div>';
+ if(copy&&!fill)h+=solCard(g.problem)+'</div><div class="rgt">';
  if(hs)h+=handBox(hs);
  var done=subs.find(function(x){return x.status==='done'&&!isAuto(x)});
  if(done)h+='<div class="card"><div class="row"><h3 style="margin:0">선생님 첨삭</h3><span class="sp"></span>'+verdictBadge(done.verdict)+'</div>'+(done.comment?'<div class="cm">'+esc(done.comment)+'</div>':'')+'<div id="markBox" class="muted sm" style="margin-top:8px">그림을 불러오는 중...</div></div>';
  if(latest&&latest.status==='sent')h+='<div class="card" style="background:#fbefcf"><b>낸 풀이를 선생님이 보기 전이에요.</b> <span class="sm">다시 내면 새 풀이로 바뀌어요.</span><div id="sentBox" class="muted sm" style="margin-top:8px"></div></div>';
- if(j.can)h+=padCard((canTry?'<button class="btn" id="tryGo" type="button">✅ 채점하기</button>':'')+'<button class="btn rose" id="send" type="button">📮 숙제함에 내기</button>');
- else h+='<div class="card"><div class="muted">'+(hs&&hs.see.state==='fixed'?'다시 풀어 고친 문제예요 👏':'이 문제는 남은 오답에서 빠졌어요. 첨삭만 다시 볼 수 있어요.')+'</div></div>';
- var a=app(h);mathIn(a);paintHand(hs);window.scrollTo(0,0);
- $('#back').onclick=backToList;
+ if(g&&!copy&&j.can)h+=guideCard(g.unit,j.essay);
+ if(fill)h+=bookCard(!!j.can);
+ else if(j.can)h+=padCard((canTry?'<button class="btn" id="tryGo" type="button">✅ 채점하기</button>':'')+'<button class="btn rose" id="send" type="button">📮 숙제함에 내기</button>',S.copy?'<div class="need" id="need"><i></i></div><div class="muted sm" id="needMsg" style="margin-top:4px"></div>':'');
+ if(!j.can)h+='<div class="card"><div class="muted">'+(hs&&hs.see.state==='fixed'?'다시 풀어 고친 문제예요 👏':'이 문제는 남은 오답에서 빠졌어요. 첨삭만 다시 볼 수 있어요.')+'</div></div>';
+ if(copy&&!fill)h+='</div></div>';
+ var a=app(h,copy&&!fill);mathIn(a);paintHand(hs);window.scrollTo(0,0);
+ $('#back').onclick=backToList;bindVbar();bindSeq(no);
  bindChoices();bindTwin();
  if(done)showImg('#markBox',done.id,done.marked?'mark':'mine');
  if(latest&&latest.status==='sent')showImg('#sentBox',latest.id,'mine');
- if(j.can){bindPad(dr);$('#send').onclick=sendQ;var t=$('#tryGo');if(t)t.onclick=function(){sendTry(false)}}}
+ if(fill)mountBook(book,!j.can);
+ if(j.can){if(!fill)bindPad(dr,copy?{minH:1300}:g?{bg:guideBg,minH:GUIDE_H}:null);else bindShot();$('#send').onclick=sendQ;var t=$('#tryGo');if(t)t.onclick=function(){sendTry(false)};needPaint()}}
+/* 동형 오답: 해설집 빈칸 채우기 */
+function fillKey(){return 'sv_bk_'+S.cur.exam_id+'_'+S.cur.no}
+function bookCard(can){return '<div class="card solc"><h3>📖 해설집 빈칸 채우기</h3>'+(can?'<div class="muted sm" style="margin-bottom:8px">분홍 네모를 눌러 써 넣으세요. 쓴 것은 이 기기에 자동으로 저장돼요.</div>':'')+'<div id="bookBox"></div>'+(can?'<div class="bk-need" id="need"><i></i></div><div class="muted sm" id="needMsg" style="margin-top:4px"></div><div id="shotArea" hidden></div><div class="row" style="margin-top:12px"><label class="btn gh sm3" style="cursor:pointer">📷 노트 사진으로 내기<input type="file" accept="image/*" id="shot" hidden></label><span class="muted sm">네모에 쓰기가 잘 안 되면 사진으로</span><span class="sp"></span><button class="btn rose" id="send" type="button">📮 숙제함에 내기</button></div>':'')+'</div>'}
+function mountBook(book,ro){var box=$('#bookBox'),fills={};if(!box)return;try{fills=JSON.parse(localStorage.getItem(fillKey())||'{}')||{}}catch(e){}
+ S.bk=BookFill.mount(box,{round:book.round,css:book.css,html:book.html,fills:fills,readonly:ro,onChange:function(){try{localStorage.setItem(fillKey(),JSON.stringify(fills))}catch(e){}needPaint()}})}
+function bindShot(){$('#shot').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;try{S.shot=await shrinkFile(f,1600,2300000)}catch(e){toast(e.message);return}showShot()}}
 async function showImg(sel,id,which){var r=await api('img',{id:id,which:which}),b=$(sel);if(!b)return;b.className='';b.innerHTML=r&&r.ok?'<img class="pic" alt="풀이" src="'+r.img+'">':'<div class="muted sm">'+esc((r&&r.error)||'불러오지 못했어요')+'</div>'}
-function showShot(){var b=$('#shotArea');b.hidden=!S.shot;$('#padArea').hidden=!!S.shot;
- if(S.shot){b.innerHTML='<img class="pic" alt="노트 사진" src="'+S.shot+'"><button class="btn gh sm3" type="button" id="noShot" style="margin-top:8px">사진 빼고 여기에 쓰기</button>';$('#noShot').onclick=function(){S.shot=null;showShot()}}}
+function showShot(){var b=$('#shotArea'),pa=$('#padArea')||$('#bookBox');b.hidden=!S.shot;pa.hidden=!!S.shot;
+ if(S.shot){b.innerHTML='<img class="pic" alt="노트 사진" src="'+S.shot+'"><button class="btn gh sm3" type="button" id="noShot" style="margin-top:8px">사진 빼고 여기에 쓰기</button>';$('#noShot').onclick=function(){S.shot=null;showShot()}}needPaint()}
 function saveDraft(){if((S.view!=='solve'&&S.view!=='twin')||!S.pad)return;try{localStorage.setItem(drKey(),JSON.stringify({s:S.pad.strokes,h:S.pad.height(),ans:S.ans}))}catch(e){}}
 function padJpeg(){var st=S.pad.strokes,max=0;st.forEach(function(s){s.p.forEach(function(p){if(p[1]>max)max=p[1]})});
- var H=Math.min(S.pad.height(),Math.max(500,Math.ceil(max+60))),k=1.2,c=document.createElement('canvas');c.width=1000*k;c.height=Math.round(H*k);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(k,k);st.forEach(function(s){strokeOne(g,s)});return jpegUnder(c,2300000)}
-async function sendQ(){if(S.busy)return;if(!S.shot&&!S.pad.strokes.length){toast('풀이를 먼저 써 주세요');return}
+ if(S.pad.bg)max=Math.max(max,GUIDE_H-60);
+ var H=Math.min(S.pad.height(),Math.max(500,Math.ceil(max+60))),k=1.2,c=document.createElement('canvas');c.width=1000*k;c.height=Math.round(H*k);var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(k,k);if(S.pad.bg)S.pad.bg(g);st.forEach(function(s){strokeOne(g,s)});return jpegUnder(c,2300000)}
+async function sendQ(){if(S.busy)return;var fill=S.bk;if(fill){if(!S.shot&&fill.filled()<fill.total()){toast('아직 빈칸이 '+(fill.total()-fill.filled())+'개 남았어요');return}}
+ else{if(!S.shot&&!S.pad.strokes.length){toast('풀이를 먼저 써 주세요');return}
+ if(S.copy&&!S.shot&&inkRatio()<1){toast('해설을 끝까지 따라 써 주세요');return}}
  if(!confirm('이 풀이를 숙제함에 낼까요?'))return;
  S.busy=true;var b=$('#send');b.disabled=true;b.textContent='내는 중...';
- var j=await api('submit',{exam_id:S.cur.exam_id,no:S.cur.no,ans:S.cur.essay?'':S.ans,img:S.shot||padJpeg()});S.busy=false;
+ var img=S.shot;if(!img)try{img=fill?await fill.toJpeg():padJpeg()}catch(e){S.busy=false;b.disabled=false;b.textContent='📮 숙제함에 내기';toast('그림을 만들지 못했어요. 다시 눌러 주세요');return}
+ var j=await api('submit',{exam_id:S.cur.exam_id,no:S.cur.no,ans:S.cur.essay?'':S.ans,img:img});S.busy=false;
  if(!j||!j.ok){b.disabled=false;b.textContent='📮 숙제함에 내기';toast((j&&j.error)||'내지 못했어요. 다시 눌러 주세요');return}
- try{localStorage.removeItem(drKey())}catch(e){}S.view='';toast('숙제함에 냈어요! 첨삭이 도착하면 알려 줄게요');backToList()}
+ try{localStorage.removeItem(drKey());if(fill)localStorage.removeItem(fillKey())}catch(e){}S.bk=null;S.view='';toast('숙제함에 냈어요! 첨삭이 도착하면 알려 줄게요');if(S.visit)afterSubmit(S.cur.exam_id,S.cur.no);else backToList()}
 
 /* ───────── 학생: 손풀이 · 단계별 힌트 · 쌍둥이 문제 ───────── */
 async function loadHand(){var j=await hapi('home');S.hand=j&&j.ok?j.exams:[];S.hmap={};S.hand.forEach(function(e){e.items.forEach(function(x){S.hmap[e.exam_id+'|'+x.no]=x})})}
@@ -293,18 +319,18 @@ function paintHand(j){if(!j||!window.HandKit)return;var s=j.see;document.querySe
 function bindTwin(){var b=$('#twinGo');if(b)b.onclick=function(){openTwin(S.cur.exam_id,S.cur.no)}}
 async function openH(eid,no,hs){if(!hs){hs=await hapi('sol',{exam_id:eid,no:no})}if(!hs||!hs.ok||!hs.see||!hs.see.on){toast((hs&&hs.error)||'손풀이를 볼 수 없어요');return}
  var pr=hs.problem||{};S.view='hand';S.pad=null;S.cur={exam_id:eid,no:no};S.figs=pr.figs||{};S.hs=hs;
- var h='<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">← 목록</button><b>'+esc(hs.label)+'</b><span class="muted sm">'+esc(hs.exam)+'</span></div>';
+ S.copy=false;var h=vbar()+'<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">'+backName()+'</button><b>'+esc(hs.label)+'</b><span class="muted sm">'+esc(hs.exam)+'</span></div>';
  h+='<div class="card">'+(pr.stem?'<div class="q">'+fixStem(pr.stem)+'</div>':'<div class="muted sm">시험지의 문제를 보면서 읽어 주세요.</div>');
  if(!hs.see.essay&&pr.ch&&pr.ch.length)h+='<div class="q">'+pr.ch.slice(0,5).map(function(c,i){return '<div class="row" style="flex-wrap:nowrap"><b>'+CIRC[i]+'</b><div>'+fixStem(typeof c==='string'?c:(c&&c.html)||'')+'</div></div>'}).join('')+'</div>';
  h+='</div>'+handBox(hs);
- var a=app(h);mathIn(a);paintHand(hs);window.scrollTo(0,0);$('#back').onclick=backToList;bindTwin()}
+ var a=app(h);mathIn(a);paintHand(hs);window.scrollTo(0,0);$('#back').onclick=backToList;bindVbar();bindTwin()}
 async function openTwin(eid,no){var j=await hapi('twin',{exam_id:eid,no:no});if(!j||!j.ok){toast((j&&j.error)||'열지 못했어요');return}
- var pr=j.problem||{};S.view='twin';S.cur={exam_id:eid,no:no};S.figs=pr.figs||{};S.shot=null;var dr=draft();S.ans=(dr&&dr.ans)||'';
- var h='<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">← 돌아가기</button><b>쌍둥이 문제</b><span class="muted sm">'+esc(j.exam)+' '+esc(j.label)+'</span></div>';
+ var pr=j.problem||{};S.view='twin';S.copy=false;S.cur={exam_id:eid,no:no};S.figs=pr.figs||{};S.shot=null;var dr=draft();S.ans=(dr&&dr.ans)||'';
+ var h=vbar()+'<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">← 돌아가기</button><b>쌍둥이 문제</b><span class="muted sm">'+esc(j.exam)+' '+esc(j.label)+'</span></div>';
  h+='<div class="card">'+(pr.stem?'<div class="q">'+fixStem(pr.stem)+'</div>':'<div class="cm">시험지 <b>'+esc(j.exam)+' '+esc(j.label)+'</b> 를 보고 풀어 주세요.</div>');
  h+=(pr.ch&&pr.ch.length?choiceBtns(pr):'<div class="chs">'+CIRC.map(function(c,i){return '<button type="button" data-a="'+(i+1)+'" class="'+(S.ans===String(i+1)?'on':'')+'"><b>'+c+'</b><span class="ct">'+c+'번</span></button>'}).join('')+'</div>')+'<div class="muted sm" style="margin-top:6px">손풀이를 보지 않고 풀어 보세요. 오늘 틀리면 내일 다시 풀 수 있어요.</div></div>';
  h+=padCard('<button class="btn" id="tryGo" type="button">✅ 채점하기</button>');
- var a=app(h);mathIn(a);window.scrollTo(0,0);$('#back').onclick=function(){openQ(eid,no)};bindChoices();bindPad(dr);$('#tryGo').onclick=function(){sendTry(true)}}
+ var a=app(h);mathIn(a);window.scrollTo(0,0);$('#back').onclick=function(){openQ(eid,no)};bindVbar();bindChoices();bindPad(dr);$('#tryGo').onclick=function(){sendTry(true)}}
 async function sendTry(twin){if(S.busy)return;if(!S.shot&&!S.pad.strokes.length){toast('풀이를 먼저 써 주세요');return}
  if(!S.ans){toast('답(①~⑤)을 골라 주세요');return}
  if(!confirm(CIRC[S.ans-1]+' 로 채점할까요?'))return;
@@ -357,16 +383,23 @@ async function handRecords(){var j=await hapi('records');if(!j||!j.ok){toast((j&
 function vInbox(){S.view='inbox';S.pad=null;var w=S.inbox.wait,d=S.inbox.done,h='';
  h+='<div class="card"><div class="row"><h3 style="margin:0">첨삭 기다리는 풀이 '+w.length+'개</h3><span class="sp"></span><button class="btn gh sm3" id="reload" type="button">↻ 새로 고침</button></div>'+
   (w.length?w.map(function(x){return '<div class="li" data-view="'+x.id+'"><b>'+esc(x.name)+'</b><span>'+esc(x.label)+'</span><span class="muted sm">'+esc(x.exam)+'</span><span class="sp"></span>'+(x.draft?'<span class="badge gold">첨삭 저장됨 · 아직 안 보냄</span>':'')+'<span class="muted sm">'+md(x.at)+'</span></div>'}).join(''):'<div class="muted">지금 기다리는 풀이가 없어요.</div>')+
-  '<div class="row" style="margin-top:12px"><button class="btn sm3" id="dump" type="button" '+(w.length?'':'disabled')+'>⬇ 한꺼번에 내려받기</button><label class="btn gh sm3" style="cursor:pointer">⬆ 첨삭 파일 올리기<input type="file" id="up" multiple accept="image/*,.json" hidden></label></div>'+
-  '<div class="muted sm" style="margin-top:8px">내려받은 묶음을 Claude 에게 주고 "첨삭해 줘"라고 하면 <b>첨삭_번호</b> 파일을 만들어 드려요. 올리면 <b>저장만</b> 되고, 하나씩 확인해서 [학생에게 보내기]를 눌러야 학생이 봐요.</div><div id="upRes"></div></div>';
+  '<div class="row" style="margin-top:12px"><button class="btn sm3" id="dump" type="button" '+(w.length?'':'disabled')+'>⬇ 한꺼번에 내려받기</button><label class="btn gh sm3" style="cursor:pointer">⬆ 첨삭 파일 올리기<input type="file" id="up" multiple accept="image/*,.json" hidden></label><label class="sm" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="upPub"'+(upNow()?' checked':'')+'> 올리면 바로 학생에게 보내기</label></div>'+
+  '<div class="muted sm" style="margin-top:8px">내려받은 묶음을 Claude 에게 주고 "첨삭해 줘"라고 하면 <b>첨삭_번호</b> 파일을 만들어 드려요. [바로 보내기]를 켜면 ○/✕ 가 있는 첨삭이 올리자마자 학생에게 가고, 끄면 저장만 돼요.</div><div id="upRes"></div></div>';
  h='<div class="card"><div class="row"><h3 style="margin:0">📖 손풀이</h3><span class="muted sm">공개 설정 · 학생 푼 기록</span><span class="sp"></span><button class="btn gh sm3" id="hadm" type="button">열기</button></div></div>'+h;
  if(d.length)h+='<div class="card"><h3>보낸 첨삭 · 자동 채점</h3>'+d.map(function(x){return '<div class="li" data-view="'+x.id+'"><b>'+esc(x.name)+'</b><span>'+esc(x.label)+'</span><span class="muted sm">'+esc(x.exam)+'</span><span class="sp"></span>'+verdictBadge(x.verdict)+'<span class="badge">'+(x.seen?'학생이 봄':'아직 안 봄')+'</span><span class="muted sm">'+md(x.at)+'</span></div>'}).join('')+'</div>';
+ if(S.cls)h=bookUpCard()+h;
+ if(S.cls)h='<div class="card"><div class="row"><h3 style="margin:0">🏫 3D 교실</h3><span class="muted sm">학생이 보는 화면 · 앉은 시간</span><span class="sp"></span><button class="btn sm3" id="see3d" type="button">교실 보기</button><button class="btn gh sm3" id="times" type="button">⏱ 시간 기록</button></div></div>'+h;else if(S.clsErr)h='<div class="card"><div class="muted sm">'+esc(S.clsErr)+'</div></div>'+h;
  if(S.room&&window.RoomKit)h=RoomKit.teacher(S.room)+h;else if(S.roomErr)h='<div class="card"><div class="muted sm">🏫 '+esc(S.roomErr)+'</div></div>'+h;
  app(h,!!S.room);
  var pr=$('#rmPeer');if(pr)pr.onchange=async function(){var r=await api('set',{peer:pr.checked},'ac_room');if(r&&r.ok){S.room.peer=r.peer;toast(r.peer?'학생끼리도 숫자가 보여요':'학생은 자기 숫자만 봐요')}else{pr.checked=!pr.checked;toast((r&&r.error)||'바꾸지 못했어요')}};
  document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){openSub(+b.dataset.view)}});
  $('#reload').onclick=backToInbox;$('#dump').onclick=dump;$('#hadm').onclick=function(){handAdmin()};
+ bindBookUp();
+ var b3=$('#see3d');if(b3){b3.onclick=vStaffHall;$('#times').onclick=vVisits;
+  [].forEach.call(document.querySelectorAll('.rm-tbl tbody tr'),function(tr,i){var s=S.room.students[i];if(!s)return;tr.style.cursor='pointer';tr.title=s.name+' 학생이 보는 화면';tr.onclick=function(){peek(s.id)}})}
+ $('#upPub').onchange=function(){try{localStorage.setItem('sv_up_pub',this.checked?'1':'0')}catch(e){}};
  $('#up').onchange=function(){var f=[].slice.call(this.files);this.value='';upload(f)}}
+function upNow(){try{return localStorage.getItem('sv_up_pub')!=='0'}catch(e){return true}}
 async function backToInbox(){var j=await api('inbox');if(j&&j.ok)S.inbox=j;await loadRoom();vInbox();window.scrollTo(0,0)}
 function safe(s){return String(s||'').replace(/[\\\/:*?"<>|]/g,'').replace(/\s+/g,'')}
 async function dump(){var b=$('#dump');b.disabled=true;b.textContent='받는 중...';var j=await api('dump');b.disabled=false;b.textContent='⬇ 한꺼번에 내려받기';
@@ -375,22 +408,25 @@ async function dump(){var b=$('#dump');b.disabled=true;b.textContent='받는 중
  files.push({name:'바로풀기.json',data:new TextEncoder().encode(JSON.stringify(info,null,1))});
  var d=new Date(),u=URL.createObjectURL(makeZip(files)),a=document.createElement('a');a.href=u;a.download='바로풀기_'+(d.getMonth()+1)+'월'+d.getDate()+'일_'+j.items.length+'개.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
  toast(j.items.length+'개를 내려받았어요'+(S.inbox.wait.length>j.items.length?' (나머지는 첨삭 뒤 다시 받아 주세요)':''))}
-async function upload(files){var box=$('#upRes'),map={},log=[];
+async function upload(files){var box=$('#upRes'),map={},log=[],now=$('#upPub').checked,sent=0;
  for(var f of files){if(/\.json$/i.test(f.name)){var arr;try{arr=JSON.parse(await f.text())}catch(e){log.push(esc(f.name)+' — 읽지 못했어요');continue}
     (Array.isArray(arr)?arr:arr.items||[]).forEach(function(x){if(x&&x.id){var m=map[x.id]=map[x.id]||{};if(x.verdict==='O'||x.verdict==='X')m.verdict=x.verdict;if(typeof x.comment==='string')m.comment=x.comment}})}
   else{var mm=f.name.normalize('NFC').match(/^첨삭_(\d+)/);if(!mm){log.push(esc(f.name)+' — 이름이 "첨삭_번호"가 아니라 건너뛰었어요');continue}(map[mm[1]]=map[mm[1]]||{}).file=f}}
  var ids=Object.keys(map),ok=0;
+ var going=now?ids.filter(function(i){return map[i].verdict&&S.inbox.wait.some(function(x){return x.id===+i})}).length:0;
+ if(going&&!confirm('첨삭 '+going+'개를 올리면서 바로 학생에게 보낼까요?'))return;
  for(var i=0;i<ids.length;i++){box.innerHTML='<div class="muted sm" style="margin-top:8px">올리는 중... '+(i+1)+'/'+ids.length+'</div>';
   var m=map[ids[i]],args={id:+ids[i]};if(m.verdict)args.verdict=m.verdict;if(m.comment!=null)args.comment=m.comment;
   if(m.file){try{args.mark_img=await shrinkFile(m.file,1800,3300000)}catch(e){log.push(ids[i]+'번 — '+esc(e.message));continue}}
   var w=S.inbox.wait.find(function(x){return x.id===+ids[i]});if(!w){log.push(ids[i]+'번 — 기다리는 풀이에 없어 건너뛰었어요');continue}
-  var r=await api('check',args);if(r&&r.ok)ok++;else log.push(ids[i]+'번 — '+esc((r&&r.error)||'저장하지 못했어요'))}
+  if(now&&m.verdict)args.publish=true;
+  var r=await api('check',args);if(r&&r.ok){ok++;if(args.publish)sent++}else log.push(ids[i]+'번 — '+esc((r&&r.error)||'저장하지 못했어요'))}
  var j=await api('inbox');if(j&&j.ok)S.inbox=j;vInbox();
- $('#upRes').innerHTML='<div class="cm"><b>'+ok+'개 저장했어요.</b> 위 목록에서 하나씩 확인하고 보내 주세요.'+(log.length?'\n'+log.join('\n'):'')+'</div>'}
+ $('#upRes').innerHTML='<div class="cm"><b>'+(sent?sent+'개를 학생에게 보냈어요.':'')+(ok-sent?' '+(ok-sent)+'개는 저장만 했어요 (위 목록에서 확인하고 보내 주세요).':'')+(ok?'':'올린 첨삭이 없어요.')+'</b>'+(log.length?'\n'+log.join('\n'):'')+'</div>'}
 
 /* ───────── 선생님: 첨삭 ───────── */
 async function openSub(id){var j=await api('view',{id:id});if(!j||!j.ok){toast((j&&j.error)||'열지 못했어요');return}
- var s=j.sub,p=j.problem||{},f=j.first||{};S.view='review';S.figs=p.figs||{};S.rv={sub:s,verdict:s.verdict||'',base:s.mark||s.img,useOrig:!s.mark,removed:false};
+ var s=j.sub,p=j.problem||{},f=j.first||{};S.view='review';S.copy=false;S.figs=p.figs||{};S.rv={sub:s,verdict:s.verdict||'',base:s.mark||s.img,useOrig:!s.mark,removed:false};
  var h='<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" id="back" type="button">← 제출함</button><b>'+esc(s.name)+'</b><span class="muted sm">'+esc(s.school)+' · '+esc(s.exam)+' '+esc(s.label)+' · '+md(s.at)+'</span><span class="sp"></span>'+(s.status==='done'?'<span class="badge ok">보냄'+(s.seen?' · 학생이 봄':'')+'</span>':'<span class="badge gold">아직 안 보냄</span>')+'</div>';
  h+='<div class="two"><div><div class="card">'+(p.stem?'<div class="q">'+fixStem(p.stem)+'</div>':'<div class="muted sm">문제 DB 에서 본문을 찾지 못했어요.</div>');
  if(!s.essay&&p.ch&&p.ch.length)h+='<div class="q">'+p.ch.slice(0,5).map(function(c,i){return '<div class="row" style="flex-wrap:nowrap"><b>'+CIRC[i]+'</b><div>'+fixStem(typeof c==='string'?c:(c&&c.html)||'')+'</div></div>'}).join('')+'</div>';
