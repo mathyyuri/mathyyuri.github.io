@@ -10,10 +10,11 @@
 <script src="hand.js?v=1"></script>
 <script src="room.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="room3d.js?v=3"></script>
+<script src="room3d.js?v=4"></script>
+<script src="world3d.js?v=1"></script>
 <script src="bookfill.js?v=3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="class.js?v=2"></script>
+<script src="class.js?v=3"></script>
 <style>
 :root{--navy:#1f3a6e;--navy2:#17284d;--rose:#b76e79;--gold:#c9a55d;--ink:#232733;--mute:#6b7080;--line:#e3e6ee;--bg:#f6f0e4;--card:#fffdf8;--ok:#2f7d5b;--bad:#b84a4a;--fk:"Gowun Batang","Noto Serif KR",serif;--fb:"Noto Sans KR",sans-serif;--fd:"Playfair Display",serif}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-text-size-adjust:100%}
@@ -72,7 +73,7 @@ select{font-family:inherit;font-size:14px;border:1px solid #d9d2c2;border-radius
 var qs=new URLSearchParams(location.search),SBU='https://eqllmvfbcdtzercliicy.supabase.co/';
 (function(){var q=qs.get('sb');if(q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/$/.test(q))SBU=q})();   /* 시험용: 내 컴퓨터 주소만 허용 */
 var RPC=SBU+'rest/v1/rpc/',KEY='sb_publishable_OcoOR7ERpt8BFBLuQ2CoWw_lELDDCEV',TK='acadapp_tok_v1',BS=String.fromCharCode(92),CIRC=['①','②','③','④','⑤'];
-var S={tok:null,staff:false,view:'',list:null,cur:null,ans:'',shot:null,pad:null,inbox:null,rv:null,figs:{},busy:false,finger:true,hand:[],hmap:{},openX:{},hs:null,room:null,cls:false,r3:null,visit:null,seq:null,copy:false,bk:null,entering:false,sitting:false};
+var S={tok:null,staff:false,view:'',list:null,cur:null,ans:'',shot:null,pad:null,inbox:null,rv:null,figs:{},busy:false,finger:true,hand:[],hmap:{},openX:{},hs:null,room:null,cls:false,r3:null,seat:null,wpos:null,visit:null,seq:null,copy:false,bk:null,entering:false,sitting:false};
 try{S.tok=localStorage.getItem(TK)}catch(e){}
 function $(s,r){return (r||document).querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -85,6 +86,7 @@ async function api(a,args,fn){fn=fn||'ac_solve';var body=function(){return {p_ac
  if(j&&j.ok===false&&/다시 로그인/.test(j.error||'')){S.tok=null;try{localStorage.removeItem(TK)}catch(e){}try{SSO.clear()}catch(e){}vLogin('로그인이 풀렸어요. 다시 들어와 주세요')}
  if(fn==='ac_hand'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'손풀이 서버 준비 전이에요 (161번 SQL 을 먼저 실행해 주세요)'};
  if(fn==='ac_room'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'교실 서버 준비 전이에요 (164번 SQL 을 먼저 실행해 주세요)'};
+ if(fn==='ac_live'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'함께 있기 서버 준비 전이에요 (166번 SQL 을 먼저 실행해 주세요)'};
  if(fn==='ac_clear'&&j&&j.ok===false&&/서버 오류 404/.test(j.error||''))j={ok:false,nosrv:true,error:'3D 교실 서버 준비 전이에요 (165번 SQL 을 먼저 실행해 주세요)'};
  return j}
 function hapi(a,args){return api(a,args,'ac_hand')}

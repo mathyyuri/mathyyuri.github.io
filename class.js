@@ -1,10 +1,10 @@
 /* 공수내모 3D 오답 교실의 흐름 — solve.html 과 함께 써요 (화면 도구 S·api·app·esc·fixStem·mathIn 등은 solve.html 것)
-   복도(친구들·순위) → 교실 입장 → 내 책상에 앉기(시간 시작) → 미션 고르기 → 한 문제씩 → 나가기(시간 끝)
-   서버: ac_room(164) · ac_clear(165) */
+   걸어 다니는 3D(world3d.js): 복도 → 교실 → 빈자리에 앉기(시간 시작) → 책상의 MEN BOOK → 미션 → 한 문제씩 → 나가기(시간 끝)
+   서버: ac_room(164) · ac_clear(165) · ac_live(166, 없으면 말 걸기만 빠져요) */
 var CLS = { timer: null, poll: null, tick: 0 };
 function cl(a, args) { return api(a, args, 'ac_clear'); }
 function has3D() { return !!(window.Room3D && Room3D.supported()); }
-function dropStage() { if (S.r3) { try { S.r3.dispose(); } catch (e) {} S.r3 = null; } }
+function dropStage() { if (S.r3) { try { if (S.r3.state) S.wpos = S.r3.state(); S.r3.dispose(); } catch (e) {} S.r3 = null; } }
 function av(a, name, size, stamps) { return window.RoomKit ? RoomKit.avatar(a, name, size, stamps) : ''; }
 function hms(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60, p = function (n) { return (n < 10 ? '0' : '') + n; }; return (h ? h + ':' : '') + p(m) + ':' + p(s); }
 function minText(sec) { var m = Math.floor(sec / 60); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m ? m + '분 ' + (sec % 60) + '초' : sec + '초'; }
@@ -20,7 +20,14 @@ function minText(sec) { var m = Math.floor(sec / 60); return m >= 60 ? Math.floo
   + '.gd ol{margin:6px 0 8px 18px;padding:0;line-height:1.9;font-size:13.5px}.gd .tip{background:#eef3ff;border:1px solid #cdd9f3;border-radius:10px;padding:8px 12px;font-size:13.5px;line-height:1.9}'
   + '.solc{border:2px solid #c9a55d;background:#fffdf4}.rank .lv{font-style:normal;font-size:10.5px;color:#7a5a12;font-weight:700}.solc .q{line-height:2.1}.need{height:10px;border-radius:6px;background:#eee3cb;overflow:hidden;margin-top:8px}.need i{display:block;height:100%;background:#2f7d5b;width:0;transition:width .2s}'
   + '@media(min-width:900px){.two.copy{align-items:start}.two.copy>.lft{position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto}}'
-  + '.nt img.pic{width:100%;border:1px solid #e3e6ee;border-radius:10px}';
+  + '.nt img.pic{width:100%;border:1px solid #e3e6ee;border-radius:10px}'
+  + '.w3d{position:relative;margin-bottom:6px}.stage3d.w3{position:relative;height:min(72vh,640px);min-height:430px;margin:0}'
+  + '.w3top{position:absolute;left:10px;right:10px;top:10px;pointer-events:none}.w3chip{display:inline-block;background:rgba(23,40,77,.86);color:#fff;border-radius:20px;padding:5px 12px;font-size:12.5px}'
+  + '.w3log{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:6px}.w3log div{background:rgba(255,255,255,.92);border-radius:10px;padding:3px 9px;font-size:12.5px;max-width:78%;box-shadow:0 1px 4px rgba(0,0,0,.15)}.w3log i{font-style:normal;color:#6a7392}'
+  + '.w3acts{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:7px}.w3acts .btn{box-shadow:0 3px 10px rgba(0,0,0,.28)}.w3z{display:flex;gap:6px}.w3z button{width:38px;height:38px;border-radius:50%;border:1px solid #cfd5e4;background:rgba(255,255,255,.94);font-size:18px;padding:0}'
+  + '.joy{position:absolute;left:12px;bottom:12px;width:104px;height:104px;border-radius:50%;background:rgba(23,40,77,.24);border:2px solid rgba(255,255,255,.8);touch-action:none;cursor:pointer}.joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none}'
+  + '.w3panel{position:absolute;left:8px;right:8px;bottom:8px;max-height:82%;overflow:auto;background:rgba(255,253,248,.98);border:2px solid #c9a55d;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.32);z-index:5;max-width:520px;margin:0 auto}.w3x{position:sticky;top:0;float:right;border:0;background:#eee6d2;border-radius:50%;width:30px;height:30px;padding:0}'
+  + '.w3say{display:flex;gap:6px;align-items:center}.w3say input{flex:1;min-width:0;margin:0}.w3to{border:1px solid #c9a55d;background:#fff3cd;border-radius:14px;padding:5px 9px;font-size:12.5px;white-space:nowrap}.w3quick{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.w3quick button{border:1px solid #d9d2bd;background:#fff;border-radius:14px;padding:4px 10px;font-size:12.5px}';
  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
@@ -30,7 +37,7 @@ async function ping() {
  if (!S.visit) return;
  CLS.pinged = Date.now();
  var j = await cl('ping', { visit: S.visit.id });
- if (S.visit && j && j.ok && j.ended) { S.visit = null; S.seq = null; stopClock(); toast('오래 자리를 비워서 시간이 끝났어요. 다시 앉아 주세요'); backToList(); }
+ if (S.visit && j && j.ok && j.ended) { S.visit = null; S.seq = null; stopClock(); S.seat = null; toast('오래 자리를 비워서 시간이 끝났어요. 다시 앉아 주세요'); backToList(); }
 }
 function startClock() {
  stopClock(); CLS.pinged = Date.now();
@@ -52,13 +59,15 @@ async function leaveClass() {
  if (!confirm('미션을 끝내고 나갈까요? 시간이 여기서 멈춰요.')) return;
  var j = await cl('leave', { visit: S.visit.id });
  if (!j || !j.ok) { toast((j && j.error) || '나가지 못했어요. 다시 눌러 주세요'); return; }
- S.visit = null; S.seq = null; stopClock(); S.view = 'bye';
+ S.visit = null; S.seq = null; S.seat = null; S.wpos = null; stopClock(); S.view = 'bye'; liveStop();
  var l = await api('list'); if (l && l.ok) S.list = l; await loadRoom();
  app('<div class="card" style="text-align:center"><div style="font-size:44px">🎒</div><h3>수고했어요!</h3><div class="rm-nums" style="margin:12px 0"><div class="rm-num gold"><b style="font-size:19px">' + minText(j.sec) + '</b><span>미션 시간</span></div><div class="rm-num ok"><b>' + j.n + '</b><span>낸 풀이</span></div><div class="rm-num bad"><b>' + (S.room ? S.room.me.left : '-') + '</b><span>남은 오답</span></div></div><button class="btn big" type="button" id="toHall">교실 밖으로</button></div>');
  window.scrollTo(0, 0); $('#toHall').onclick = vHall;
 }
 
-/* ───────── 복도 ───────── */
+/* ───────── 걸어 다니는 3D 공간: 복도 → 깜빡이는 문 → 교실 → 빈자리 → 책상의 MEN BOOK ───────── */
+var LIVE = { timer: null, at: 0, after: 0, peers: [], log: [], chat: true, off: false, busy: false, to: null };
+function live(a, args) { return api(a, args, 'ac_live'); }
 function classmates() {
  var me = S.room.me;
  return [{ name: me.name, av: me.av, left: me.left, clear: me.clear, stamps: me.stamps, me: true }].concat(S.room.friends.map(function (f) { return { name: f.name, av: f.av, left: f.left, clear: f.clear, stamps: f.stamps }; }));
@@ -70,92 +79,237 @@ function rankCard(list) {
  var b = list.slice().sort(function (x, y) { return (x.left - y.left) || (y.clear - x.clear) || x.name.localeCompare(y.name, 'ko'); });
  return '<div class="card"><h3>우리 반 순위</h3><div class="rank"><div><div class="rm-h">🏆 클리어한 오답 많은 순</div>' + a.map(function (s, i) { return row(s, i, s.clear, '#1d6a47'); }).join('') + '</div><div><div class="rm-h">🔥 남은 오답 적은 순</div>' + b.map(function (s, i) { return row(s, i, s.left, '#9a2f2f'); }).join('') + '</div></div></div>';
 }
-function vHall() {
- if (!S.room) { vList(); return; }
- S.view = 'hall'; S.pad = null; S.seq = null; S.hs = null;
- var me = S.room.me, list = classmates(), fresh = S.list.done.filter(function (d) { return d.unseen; }), d3 = has3D();
- var h = '';
- if (fresh.length) h += '<div class="card" style="border-left:4px solid #c9a55d;background:#fbf5e4"><div class="row"><b>📮 새 첨삭 ' + fresh.length + '개가 도착했어요</b><span class="sp"></span><button class="btn sm3" type="button" id="seeNew">보러 가기</button></div></div>';
- h += '<div class="rm-nums" style="margin-bottom:10px"><div class="rm-num bad"><b>' + me.left + '</b><span>남은 오답</span></div><div class="rm-num ok"><b>' + (me.clear || 0) + '</b><span>클리어한 오답</span></div><div class="rm-num gold"><b>' + me.wait + '</b><span>채점 기다림</span></div></div>';
- if (d3) h += '<div class="stage3d" id="stage"></div>';
- h += '<button class="btn rose big" type="button" id="enter">🚪 교실 들어가기</button>';
- h += '<div class="row" style="margin:10px 0"><button class="btn gh sm3" type="button" id="notes">📚 첨삭 모아 보기</button><span class="sp"></span><button class="btn gh sm3 rm-avbtn" type="button" id="rmPick" style="flex-direction:row;align-items:center;gap:6px">' + av(me.av, me.name, 30, me.stamps) + ' 내 모습 바꾸기</button></div><div id="rmPicker" hidden></div>';
- h += RoomKit.levelCard(me);
- h += rankCard(list);
- app(h);
- if (d3) S.r3 = Room3D.hall($('#stage'), { students: list, onDoor: enterClass, onPick: function (s) { if (s.me) $('#rmPick').click(); else toast(s.name + (s.left == null ? '' : ' · 남은 오답 ' + s.left + ' · 클리어 ' + s.clear)); } });
- RoomKit.bindStudent(S.room, async function (v) { var j = await api('avatar', v, 'ac_room'); if (!j || !j.ok) { toast((j && j.error) || '저장하지 못했어요'); return false; } toast('아바타를 바꿨어요'); return true; }, vHall);
- $('#enter').onclick = enterClass;
- $('#notes').onclick = function () { openNotes(); };
- var n = $('#seeNew'); if (n) n.onclick = function () { openNotes(); };
+function vHall() { vWorld({ spawn: S.visit ? (S.seat != null ? 'seat' : 'inside') : 'hall' }); }
+function vClass() { vWorld({ spawn: 'inside' }); }
+function vDesk(openIt) { if (!S.visit) { vHall(); return; } vWorld({ spawn: S.seat != null ? 'seat' : 'inside', openBook: openIt === true }); }
+
+function vWorld(opt) {
+ var staff = !!S.staff;
+ if (!S.room) { if (staff) backToInbox(); else vList(); return; }
+ var me = staff ? { name: 'MATHY YURI', staff: true, admin: !!S.room.admin } : S.room.me;
+ var list = staff ? S.room.students.map(function (s) { return { id: s.id, name: s.name, av: s.av, left: s.left, clear: s.clear || 0, stamps: s.stamps }; }) : classmates();
+ var d3 = has3D() && !!Room3D.world, h = '<div id="vb">' + vbar() + '</div>';
+ S.view = 'world'; S.pad = null; S.seq = null; S.hs = null;
+ if (staff) h += '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 제출함</button><b>🏫 3D 교실</b><span class="sp"></span><button class="btn gh sm3" id="chatlog" type="button">📝 말한 기록</button></div>';
+ var fresh = staff ? [] : S.list.done.filter(function (d) { return d.unseen; });
+ if (fresh.length && !S.visit) h += '<div class="card" style="border-left:4px solid #c9a55d;background:#fbf5e4"><div class="row"><b>📮 새 첨삭 ' + fresh.length + '개가 도착했어요</b><span class="sp"></span><button class="btn sm3" type="button" id="seeNew">보러 가기</button></div></div>';
+ if (d3) h += '<div class="w3d"><div class="stage3d w3" id="stage"></div><div class="w3top"><span class="w3chip" id="wchip"></span><div class="w3log" id="wlog"></div></div><div class="w3acts" id="wacts"></div><div class="w3panel" id="wpanel" hidden></div></div>'
+  + '<div id="wsay"></div><div class="muted sm" style="margin:4px 0 12px">바닥을 누르면 걸어가요 · 화면을 끌면 둘러보고 · 왼쪽 아래 동그라미(컴퓨터는 방향키)로도 움직여요' + (staff ? ' · 아이를 누르면 말 걸기와 책상 보기' : ' · 친구를 누르면 말 걸기') + '</div>';
+ else h += '<div class="card">이 기기에서는 3D 화면을 열 수 없어요. 아래에서 바로 풀 수 있어요.</div><div id="wplain"></div>';
+ if (!staff) {
+  h += '<div id="wbelow">';
+  if (!S.visit) h += '<div class="rm-nums" style="margin-bottom:10px"><div class="rm-num bad"><b>' + me.left + '</b><span>남은 오답</span></div><div class="rm-num ok"><b>' + (me.clear || 0) + '</b><span>클리어한 오답</span></div><div class="rm-num gold"><b>' + me.wait + '</b><span>채점 기다림</span></div></div>'
+   + '<div class="row" style="margin:10px 0"><button class="btn gh sm3" type="button" id="notes">📚 첨삭 모아 보기</button><span class="sp"></span><button class="btn gh sm3 rm-avbtn" type="button" id="rmPick" style="flex-direction:row;align-items:center;gap:6px">' + av(me.av, me.name, 30, me.stamps) + ' 내 모습 바꾸기</button></div><div id="rmPicker" hidden></div>'
+   + RoomKit.levelCard(me) + rankCard(list);
+  else h += '<div class="row" style="margin-bottom:10px"><button class="btn gh sm3" type="button" id="notes">📚 첨삭 모아 보기</button></div>' + handCard();
+  h += '</div>';
+ }
+ app(h, staff); bindVbar(); if (!staff && S.visit) bindHand();
+ if (staff) { $('#back').onclick = backToInbox; $('#chatlog').onclick = vChatLog; }
+ else {
+  var nb = $('#notes'); if (nb) nb.onclick = function () { openNotes(); };
+  var sn = $('#seeNew'); if (sn) sn.onclick = function () { openNotes(); };
+  if (!S.visit) RoomKit.bindStudent(S.room, async function (v) { var j = await api('avatar', v, 'ac_room'); if (!j || !j.ok) { toast((j && j.error) || '저장하지 못했어요'); return false; } toast('아바타를 바꿨어요'); return true; }, vHall);
+ }
  window.scrollTo(0, 0);
+ if (!d3) { vPlain(); return; }
+ var pos = opt.spawn === 'hall' ? null : S.wpos;
+ S.r3 = Room3D.world($('#stage'), {
+  me: me, classmates: list, spawn: opt.spawn, seat: S.seat, pos: pos, board: staff ? '선생님이 함께 있어요' : undefined,
+  onState: paintHud, onSeat: seatMe, onBook: openBook, onPeer: peerPanel, onDisplay: displayPanel
+ });
+ if (LIVE.peers.length) S.r3.setPeers(LIVE.peers);
+ paintHud(S.r3.state()); paintSay(); paintLog(); liveStart(); liveTick();
+ if (opt.openBook) openBook();
 }
-function enterClass() { if (S.entering) return; S.entering = true; var go = function () { S.entering = false; vClass(); }; if (S.r3 && S.r3.openDoor) S.r3.openDoor(go); else go(); }
-
-/* ───────── 교실 ───────── */
-function seatList(here) {
- var h = {}; (here || []).forEach(function (x) { h[x.name] = x; });
- return classmates().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function (s) { return { name: s.name, av: s.av, stamps: s.stamps, me: !!s.me, here: !!h[s.name] && !s.me }; });
-}
-function watchSeats() {
- clearInterval(CLS.poll);
- CLS.poll = setInterval(async function () {
-  if ((S.view !== 'class' && S.view !== 'desk') || !S.r3 || !S.r3.setSeats) return;
-  var p = await cl('present'); if (p && p.ok && S.r3 && S.r3.setSeats) { S.r3.setSeats(p.seats); var e = $('#here'); if (e) e.textContent = hereText(p.seats); }
- }, 20000);
-}
-function hereText(seats) { var n = (seats || []).filter(function (x) { return !x.me; }).length; return n ? '지금 ' + n + '명이 앉아서 풀고 있어요' : '아직 앉아 있는 친구가 없어요'; }
-async function vClass() {
- S.view = 'class'; S.pad = null;
- var p = await cl('present'), seats = p && p.ok ? p.seats : [], d3 = has3D();
- if (S.view !== 'class') return;
- var h = '<div class="nav"><button class="btn gh sm3" id="out2" type="button">← 교실 밖</button><b>교실</b><span class="sp"></span><span class="muted sm" id="here">' + hereText(seats) + '</span></div>';
- if (d3) h += '<div class="stage3d" id="stage"></div>';
- else h += '<div class="card"><div class="rm-seats">' + seatList(seats).map(function (s) { return '<div class="rm-seat" style="opacity:' + (s.here || s.me ? 1 : .35) + '">' + av(s.av, s.name, 54, s.stamps) + '<div class="n">' + esc(s.name) + '</div><div class="desk"></div></div>'; }).join('') + '</div></div>';
- h += '<button class="btn rose big" type="button" id="sit">🪑 내 자리에 앉기 (시간 시작)</button>';
- app(h);
- if (d3) { S.r3 = Room3D.room($('#stage'), { seats: seatList(seats), onDesk: sitDown }); S.r3.setSeats(seats); }
- $('#sit').onclick = sitDown; $('#out2').onclick = vHall; watchSeats(); window.scrollTo(0, 0);
-}
-async function sitDown() {
- if (S.sitting) return; S.sitting = true;
- var j = await cl('sit');
- S.sitting = false;
- if (!j || !j.ok) { toast((j && j.error) || '앉지 못했어요. 다시 눌러 주세요'); return; }
- S.visit = { id: j.visit, start: Date.now() - j.elapsed * 1000, n: 0 }; startClock();
- var b = $('#sit'); if (b) b.disabled = true;
- if (S.r3 && S.r3.sit) S.r3.sit(function () { vDesk(); }); else vDesk();
+/* 3D 를 못 여는 기기 */
+function vPlain() {
+ var box = $('#wplain'); if (!box) return;
+ if (S.staff) { box.innerHTML = ''; return; }
+ if (!S.visit) { box.innerHTML = '<button class="btn rose big" type="button" id="sit">🪑 앉아서 시작하기</button>'; $('#sit').onclick = async function () { if (await seatMe(0)) vDesk(); }; return; }
+ box.innerHTML = '<div class="card">' + bookHtml() + '</div>'; bindBook(box);
 }
 
-/* ───────── 내 책상: 미션 고르기 ───────── */
+/* ── 화면 위 단추 ── */
+function paintHud(st) {
+ if (!st) return;
+ if (S.view === 'world' && !S.staff) S.seat = st.seat;
+ S.wst = st;
+ var chip = $('#wchip'), acts = $('#wacts'); if (!chip || !acts) return;
+ var n = LIVE.peers.length;
+ chip.textContent = (st.seat != null ? '📚 내 자리' : st.inside ? '🏫 교실' : '🚪 복도') + (n ? ' · 함께 ' + n + '명' : '');
+ var b = [];
+ if (!S.staff && st.seat != null) b.push(['book', '📕 MEN BOOK 펼치기', 'rose'], ['stand', '🧍 일어나기', 'gh']);
+ else if (st.inside) { if (!S.staff) b.push(['near', '🪑 가까운 빈자리 앉기', 'rose']); b.push(['hall', '🚪 복도로', 'gh']); }
+ else b.push(['in', '🚪 교실로 들어가기', 'rose']);
+ var key = b.map(function (x) { return x[0]; }).join();
+ if (acts.dataset.k !== key) {
+  acts.dataset.k = key;
+  acts.innerHTML = '<div class="w3z"><button type="button" data-w="zin" title="가까이">＋</button><button type="button" data-w="zout" title="멀리">－</button><button type="button" data-w="cam" title="시점 바로잡기">🎥</button></div>' + b.map(function (x) { return '<button type="button" class="btn ' + x[2] + ' sm3" data-w="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+  [].forEach.call(acts.querySelectorAll('[data-w]'), function (el) {
+   el.onclick = function () {
+    var w = el.dataset.w, r = S.r3; if (!r) return;
+    if (w === 'zin') r.zoom(1 / 1.25); else if (w === 'zout') r.zoom(1.25); else if (w === 'cam') r.recenter();
+    else if (w === 'book') openBook(); else if (w === 'stand') { closePanel(); r.stand(); liveTick(); }
+    else if (w === 'near') r.sitNearest(); else if (w === 'hall') r.goHall(); else if (w === 'in') r.goInside();
+   };
+  });
+ }
+}
+
+/* ── 앉기: 시간 시작 + 자리 잡기 ── */
+async function seatMe(i) {
+ if (S.sitting) return false;
+ if (S.r3 && S.r3.taken && S.r3.taken().indexOf(i) >= 0) { toast('그 자리에는 친구가 앉아 있어요'); return false; }
+ S.sitting = true; var j = await cl('sit'); S.sitting = false;
+ if (!j || !j.ok) { toast((j && j.error) || '앉지 못했어요. 다시 눌러 주세요'); return false; }
+ var again = S.visit && S.visit.id === j.visit;
+ S.visit = { id: j.visit, start: Date.now() - j.elapsed * 1000, n: again ? S.visit.n : 0 }; startClock();
+ S.seat = i;
+ var vb = $('#vb'); if (vb) { vb.innerHTML = vbar(); bindVbar(); }
+ var below = $('#wbelow'); if (below) below.style.display = 'none';
+ if (!again) toast('⏱ 시작! 책상 위 MEN BOOK 을 눌러요');
+ setTimeout(liveTick, 150);
+ return true;
+}
+
+/* ── 겹쳐 뜨는 창 ── */
+function openPanel(html) {
+ var p = $('#wpanel'); if (!p) return null;
+ p.innerHTML = '<button type="button" class="w3x" aria-label="닫기">✕</button>' + html; p.hidden = false; p.scrollTop = 0;
+ p.querySelector('.w3x').onclick = closePanel; return p;
+}
+function closePanel() { var p = $('#wpanel'); if (p) { p.hidden = true; p.innerHTML = ''; } }
+function bookHtml() {
+ var G = missions(), total = S.list.items.length;
+ var h = '<h3 style="margin:0 0 4px">📕 ' + esc(S.room.me.name) + ' 의 MEN BOOK</h3><div class="muted sm">아직 클리어 못 한 오답 <b>' + total + '개</b> · 미션을 누르면 다시 풀어서 낼 수 있어요</div>';
+ if (!G.length) h += '<div class="muted" style="margin-top:10px">남은 오답이 하나도 없어요. 👏</div>';
+ G.forEach(function (g) {
+  var k = mKind(g.name), sent = g.items.filter(function (x) { return x.state === 'sent'; }).length;
+  h += '<button type="button" class="ms" data-ms="' + g.id + '"><span class="n">' + g.items.length + '<small>남은 오답</small></span><span><b>' + esc(g.name) + '</b><br><span class="muted sm">' + k[0] + ' · ' + k[1] + (sent ? ' · 낸 것 ' + sent + '개 채점 대기' : '') + '</span></span><span class="go">›</span></button>';
+ });
+ return h + '<div class="row" style="margin-top:8px"><button class="btn gh sm3" type="button" data-notes>📚 첨삭 모아 보기</button></div>';
+}
+function bindBook(root) {
+ [].forEach.call(root.querySelectorAll('[data-ms]'), function (b) { b.onclick = function () { startMission(b.dataset.ms); }; });
+ var n = root.querySelector('[data-notes]'); if (n) n.onclick = function () { openNotes(); };
+}
+function openBook() { if (S.staff || !S.visit) return; var p = openPanel(bookHtml()); if (p) bindBook(p); }
+function talkTo(peer) {
+ closePanel();
+ if (LIVE.off) { toast('지금은 말 걸기를 쓸 수 없어요'); return; }
+ LIVE.to = peer ? { id: peer.id, name: peer.staff ? (peer.admin ? 'MATHY YURI' : '선생님') : peer.name } : null;
+ paintSay(); var i = $('#wmsg'); if (i) i.focus();
+}
+function peerPanel(d) {
+ var name = d.staff ? (d.admin ? 'MATHY YURI' : '선생님') : d.name;
+ var f = !S.staff && !d.staff ? classmates().filter(function (x) { return x.name === d.name; })[0] : null;
+ var p = openPanel('<div class="row" style="flex-wrap:nowrap;align-items:center">' + (d.staff ? '<img src="profile.png" alt="" style="width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid #c9a55d;background:#fff">' : av(d.av, d.name, 54, d.stamps))
+  + '<div><b>' + esc(name) + '</b><div class="muted sm">' + (f && f.left != null ? '남은 오답 ' + f.left + ' · 클리어 ' + (f.clear || 0) : '지금 함께 있어요') + '</div></div></div>'
+  + '<div class="row" style="margin-top:10px"><button class="btn rose sm3" type="button" data-talk>🗨️ 말 걸기</button>' + (S.staff && d.sid ? '<button class="btn gh sm3" type="button" data-peek>👀 이 학생 책상 보기</button>' : '') + '</div>');
+ if (!p) return;
+ p.querySelector('[data-talk]').onclick = function () { talkTo(d); };
+ var k = p.querySelector('[data-peek]'); if (k) k.onclick = function () { peek(d.sid); };
+}
+function displayPanel(d) {
+ if (S.staff) { if (d.id) peek(d.id); return; }
+ toast(d.name + ' · 지금은 접속하지 않았어요' + (d.left != null ? ' · 남은 오답 ' + d.left + ' · 클리어 ' + (d.clear || 0) : ''));
+}
+
+/* ── 말 걸기 ── */
+function paintSay() {
+ var box = $('#wsay'); if (!box) return;
+ var mode = LIVE.off ? 'off' : (!LIVE.chat && !S.staff ? 'mute' : 'on'), key = mode + ':' + (LIVE.to ? LIVE.to.id : '');
+ if (box.dataset.k === key) return;
+ var old = $('#wmsg'), text = old ? old.value : '';
+ box.dataset.k = key;
+ if (mode === 'off') { box.innerHTML = S.staff ? '<div class="muted sm" style="margin-top:4px">💬 <b>166번 SQL</b> 을 Run 하면 친구들이 걸어 다니는 모습과 말 걸기가 켜져요.</div>' : ''; return; }
+ if (mode === 'mute') { box.innerHTML = '<div class="muted sm" style="margin-top:4px">🔇 지금은 말하기가 꺼져 있어요.</div>'; return; }
+ box.innerHTML = '<div class="w3say">' + (LIVE.to ? '<button type="button" class="w3to" title="받는 사람 지우기">@' + esc(LIVE.to.name) + ' ✕</button>' : '') + '<input id="wmsg" maxlength="80" autocomplete="off" placeholder="' + (LIVE.to ? '말을 걸어 보세요' : '교실에서 말하기 (같은 반이 모두 들어요)') + '"><button class="btn sm3" type="button" id="wsend">말하기</button></div>'
+  + '<div class="w3quick">' + (S.staff ? ['잘하고 있어!', '조금만 더 힘내자', '질문 있으면 말해', '10분 남았어요'] : ['안녕!', '같이 힘내자 💪', '이거 풀었어?', '화이팅!']).map(function (q) { return '<button type="button">' + q + '</button>'; }).join('') + '</div>';
+ var i = $('#wmsg'); i.value = text;
+ i.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); say(i.value); } };
+ $('#wsend').onclick = function () { say(i.value); };
+ [].forEach.call(box.querySelectorAll('.w3quick button'), function (b) { b.onclick = function () { say(b.textContent, true); }; });
+ var t = box.querySelector('.w3to'); if (t) t.onclick = function () { LIVE.to = null; paintSay(); };
+}
+async function say(text, quick) {
+ text = String(text || '').trim(); if (!text) return;
+ var to = LIVE.to, j = await live('say', { body: text, to: to ? to.id : '' });
+ if (!j || !j.ok) { toast((j && j.error) || '전하지 못했어요'); return; }
+ var i = $('#wmsg'); if (i && !quick) i.value = '';
+ if (S.r3 && S.r3.bubble) S.r3.bubble('me', (to ? '@' + to.name + ' ' : '') + text);
+ liveTick();
+}
+function paintLog() {
+ var box = $('#wlog'); if (!box) return;
+ box.innerHTML = LIVE.log.filter(function (m) { return Date.now() - m.t < 90000; }).slice(-4).map(function (m) { return '<div><b>' + esc(m.mine ? '나' : m.name) + '</b>' + (m.to ? ' <i>→ ' + esc(m.to) + '</i>' : '') + ' ' + esc(m.body) + '</div>'; }).join('');
+}
+
+/* ── 함께 있기: 내 위치를 알리고 다른 사람을 받아 와요 ── */
+function liveStart() { if (!LIVE.timer) LIVE.timer = setInterval(liveLoop, 1000); }
+function liveStop() {
+ if (!LIVE.timer) return; clearInterval(LIVE.timer); LIVE.timer = null; LIVE.peers = []; LIVE.to = null;
+ if (!LIVE.off && S.tok) live('bye');
+}
+function liveLoop() {
+ if (document.hidden) return;
+ var here = S.view === 'world';
+ if (!S.tok || (!here && !S.visit)) { liveStop(); return; }
+ if (here) paintLog();
+ if (Date.now() - LIVE.at >= (LIVE.off ? 20000 : here ? 2200 : 8000)) liveTick();
+}
+async function liveTick() {
+ if (LIVE.busy) return; LIVE.busy = true; LIVE.at = Date.now();
+ try {
+  if (LIVE.off) { await livePlain(); return; }
+  var here = S.view === 'world', st = (here && S.r3 && S.r3.state) ? S.r3.state() : (S.wpos || {});
+  var seat = S.visit ? (here ? st.seat : S.seat) : null;
+  var j = await live('tick', { x: st.x, z: st.z, ry: st.ry, seat: seat == null ? '' : seat, after: LIVE.after });
+  if (!j || !j.ok) { if (j && j.nosrv) { LIVE.off = true; paintSay(); await livePlain(); } return; }
+  var first = LIVE.after === 0, myName = S.staff ? (S.room.admin ? 'MATHY YURI' : '선생님') : S.room.me.name;
+  LIVE.peers = j.peers; LIVE.chat = j.chat !== false;
+  if (S.view === 'world' && S.r3 && S.r3.setPeers) S.r3.setPeers(j.peers);
+  (j.msgs || []).forEach(function (m) {
+   if (m.id <= LIVE.after) return; LIVE.after = m.id;
+   if (first && m.age > 90) return;
+   m.t = Date.now() - (m.age || 0) * 1000; LIVE.log.push(m);
+   if (!m.mine && m.age < 30) { if (S.r3 && S.r3.bubble) S.r3.bubble(m.from, (m.to ? '@' + m.to + ' ' : '') + m.body); if (m.to === myName || S.view !== 'world') toast('🗨️ ' + m.name + ': ' + m.body); }
+  });
+  LIVE.log = LIVE.log.slice(-30);
+  if (j.taken && S.view === 'world' && S.r3 && S.r3.stand) { S.r3.stand(); S.seat = null; toast('그 자리에는 친구가 먼저 앉았어요. 다른 자리를 골라요'); }
+  paintSay(); paintLog(); if (S.r3 && S.r3.state) paintHud(S.r3.state());
+ } finally { LIVE.busy = false; }
+}
+/* 166번 SQL 전: 앉아 있는 친구만 보여 줘요 */
+async function livePlain() {
+ var p = await cl('present'); if (!p || !p.ok) return;
+ var known = {}; (S.staff ? S.room.students : classmates()).forEach(function (s) { known[s.name] = s; });
+ var seat = 0;
+ LIVE.peers = p.seats.filter(function (x) { return !x.me; }).map(function (x) { if (seat === S.seat) seat++; var k = known[x.name] || {}; return { id: 's:' + x.name, name: x.name, av: x.av, stamps: k.stamps, sid: S.staff ? k.id : null, seat: seat++ }; });
+ if (S.view === 'world' && S.r3 && S.r3.setPeers) { S.r3.setPeers(LIVE.peers); paintHud(S.r3.state()); }
+}
+window.addEventListener('pagehide', function () { liveStop(); });
+
+/* ── 선생님: 말한 기록 ── */
+async function vChatLog() {
+ var j = await live('log'); if (!j || !j.ok) { toast((j && j.nosrv) ? '166번 SQL 을 Run 하면 쓸 수 있어요' : ((j && j.error) || '불러오지 못했어요')); return; }
+ S.view = 'chatlog'; S.pad = null;
+ var h = '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 교실</button><b>📝 말한 기록</b><span class="sp"></span>' + (j.admin ? '<button class="btn ' + (j.chat ? 'gh' : 'rose') + ' sm3" id="onoff" type="button">' + (j.chat ? '🔇 학생 말하기 끄기' : '💬 학생 말하기 켜기') + '</button>' : '') + '</div>';
+ h += '<div class="card">' + (j.items.length ? j.items.map(function (m) { return '<div class="li" style="cursor:default;opacity:' + (m.hidden ? .45 : 1) + '"><b>' + esc(m.name) + '</b>' + (m.to ? '<span class="muted sm">→ ' + esc(m.to) + '</span>' : '') + '<span>' + esc(m.body) + '</span><span class="sp"></span><span class="muted sm">' + md(m.at) + (m.cls ? ' · ' + esc(m.cls) : '') + '</span>' + (m.hidden ? '<span class="badge">지움</span>' : '<button class="btn gh sm3" type="button" data-hide="' + m.id + '">지우기</button>') + '</div>'; }).join('') : '<div class="muted">아직 나눈 말이 없어요.</div>') + '</div>';
+ app(h, true); window.scrollTo(0, 0);
+ $('#back').onclick = vStaffHall;
+ var o = $('#onoff'); if (o) o.onclick = async function () { var r = await live('chat', { on: !j.chat }); if (r && r.ok) { LIVE.chat = r.chat; vChatLog(); } };
+ [].forEach.call(document.querySelectorAll('[data-hide]'), function (b) { b.onclick = async function () { var r = await live('hide', { id: +b.dataset.hide }); if (r && r.ok) vChatLog(); }; });
+}
+
+/* ───────── 미션 ───────── */
 function missions() {
  var G = [], m = {};
  S.list.items.forEach(function (x) { if (!m[x.exam_id]) { m[x.exam_id] = { id: x.exam_id, name: x.exam, items: [] }; G.push(m[x.exam_id]); } m[x.exam_id].items.push(x); });
  return G;
 }
 function mKind(name) { return /^공수내모 [0-9]+회/.test(name) ? ['동형 모의고사', '해설 따라 쓰기'] : /^공수내모 과제/.test(name) ? ['과제', '풀이 쓰기'] : /^공수내모 원본/.test(name) ? ['원본', '풀이 쓰기'] : ['미션', '풀이 쓰기']; }
-async function vDesk() {
- if (!S.visit) { vHall(); return; }
- S.view = 'desk'; S.pad = null; S.seq = null;
- var G = missions(), d3 = has3D(), total = S.list.items.length;
- var h = vbar();
- if (d3) h += '<div class="stage3d low" id="stage"></div>';
- h += '<div class="card"><h3>📋 내 책상 — 남은 오답 ' + total + '개</h3>';
- if (!G.length) h += '<div class="muted">남은 오답이 하나도 없어요. 👏 나가기를 눌러 주세요.</div>';
- G.forEach(function (g) {
-  var k = mKind(g.name), sent = g.items.filter(function (x) { return x.state === 'sent'; }).length;
-  h += '<button type="button" class="ms" data-ms="' + g.id + '"><span class="n">' + g.items.length + '<small>남은 오답</small></span><span><b>' + esc(g.name) + '</b><br><span class="muted sm">' + k[0] + ' · ' + k[1] + (sent ? ' · 낸 것 ' + sent + '개 채점 대기' : '') + '</span></span><span class="go">›</span></button>';
- });
- h += '</div><div class="row" style="margin-bottom:10px"><button class="btn gh sm3" type="button" id="notes">📚 첨삭 모아 보기</button></div>' + handCard();
- app(h); bindVbar(); bindHand();
- if (d3) {
-  var p = await cl('present'); if (S.view !== 'desk' || !$('#stage')) return;
-  S.r3 = Room3D.room($('#stage'), { seats: seatList(p && p.ok ? p.seats : []) }); S.r3.setSeats(p && p.ok ? p.seats : []); S.r3.seatNow(); watchSeats();
- }
- document.querySelectorAll('[data-ms]').forEach(function (b) { b.onclick = function () { startMission(b.dataset.ms); }; });
- $('#notes').onclick = function () { openNotes(); };
- window.scrollTo(0, 0);
-}
 function startMission(id) {
  var g = missions().filter(function (x) { return x.id === id; })[0]; if (!g) { vDesk(); return; }
  S.seq = { id: id, name: g.name, list: g.items };
@@ -184,7 +338,7 @@ async function afterSubmit(eid, no) {
  var todo = g.items.filter(function (x) { return x.state === 'new' || x.state === 'again' || x.state === 'checked'; });
  var next = todo.filter(function (x) { return x.no > no; })[0] || todo[0];
  if (next) openQ(eid, next.no);
- else { toast('이 미션의 풀이를 모두 냈어요! 👏'); vDesk(); }
+ else { toast('이 미션의 풀이를 모두 냈어요! 👏'); vDesk(true); }
 }
 
 /* ───────── 해설 따라 쓰기 · 풀이 가이드 ───────── */
@@ -302,24 +456,7 @@ async function openNotes(sid) {
 /* ───────── 선생님: 3D 교실 · 시간 기록 · 학생 화면 미리보기 ───────── */
 async function vStaffHall() {
  await loadRoom(); if (!S.room) { toast('교실 서버 준비 전이에요'); return; }
- var p = await cl('present'), seats = p && p.ok ? p.seats : [], d3 = has3D();
- S.view = 'shall'; S.pad = null;
- var list = S.room.students.map(function (s) { return { id: s.id, name: s.name, av: s.av, left: s.left, clear: s.clear || 0, stamps: s.stamps }; });
- var h = '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 제출함</button><b>🏫 교실 밖</b><span class="sp"></span><span class="muted sm">지금 앉아 있는 학생 ' + seats.length + '명' + (seats.length ? ' — ' + seats.map(function (s) { return esc(s.name) + ' ' + Math.floor(s.sec / 60) + '분'; }).join(', ') : '') + '</span></div>';
- if (d3) h += '<div class="stage3d" id="stage"></div><div class="muted sm" style="margin:-4px 0 10px">아이를 누르면 그 학생이 보는 화면을 볼 수 있어요.</div>';
- h += '<div class="row" style="margin-bottom:10px"><button class="btn sm3" type="button" id="inRoom">🚪 교실 안 보기</button></div>';
- app(h, true);
- if (d3) S.r3 = Room3D.hall($('#stage'), { students: list, onDoor: function () { S.r3.openDoor(staffRoom); }, onPick: function (s) { peek(s.id); } });
- $('#back').onclick = backToInbox; $('#inRoom').onclick = staffRoom; window.scrollTo(0, 0);
-}
-async function staffRoom() {
- var p = await cl('present'), seats = p && p.ok ? p.seats : [];
- S.view = 'sroom'; S.pad = null;
- var all = S.room.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }), here = {}; seats.forEach(function (s) { here[s.name] = s; });
- var h = '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 교실 밖</button><b>교실 안</b><span class="sp"></span><span class="muted sm">' + seats.length + '명이 앉아 있어요</span></div>' + (has3D() ? '<div class="stage3d" id="stage"></div>' : '');
- app(h, true);
- if (has3D()) { S.r3 = Room3D.room($('#stage'), { seats: all.map(function (s) { return { name: s.name, av: s.av, stamps: s.stamps, here: !!here[s.name] }; }), board: '선생님 화면' }); S.r3.setSeats(seats); }
- $('#back').onclick = vStaffHall; window.scrollTo(0, 0);
+ vWorld({ spawn: S.view === 'peek' || S.view === 'peekq' || S.view === 'chatlog' ? 'inside' : 'hall' });
 }
 async function vVisits() {
  var j = await cl('visits'); if (!j || !j.ok) { toast((j && j.error) || '불러오지 못했어요'); return; }
@@ -334,11 +471,11 @@ async function peek(sid) {
  S.view = 'peek'; S.pad = null;
  var me = j.me, G = [], m = {};
  j.items.forEach(function (x) { if (!m[x.exam_id]) { m[x.exam_id] = { name: x.exam, items: [] }; G.push(m[x.exam_id]); } m[x.exam_id].items.push(x); });
- var h = '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 제출함</button><b>👀 ' + esc(me.name) + ' 학생이 보는 책상</b><span class="sp"></span><button class="btn gh sm3" id="pn" type="button">📚 받은 첨삭</button></div>';
+ var h = '<div class="nav"><button class="btn gh sm3" id="back" type="button">← 교실</button><b>👀 ' + esc(me.name) + ' 학생이 보는 책상</b><span class="sp"></span><button class="btn gh sm3" id="pn" type="button">📚 받은 첨삭</button></div>';
  h += '<div class="card"><div class="rm-me">' + av(me.av, me.name, 70) + '<div class="rm-mebox"><div class="rm-nums"><div class="rm-num bad"><b>' + me.left + '</b><span>남은 오답</span></div><div class="rm-num ok"><b>' + (me.clear || 0) + '</b><span>클리어한 오답</span></div><div class="rm-num gold"><b>' + me.wait + '</b><span>채점 기다림</span></div></div></div></div></div>';
  h += '<div class="card"><h3>📋 남은 오답</h3>' + (G.length ? G.map(function (g) { var k = mKind(g.name); return '<div class="rm-h" style="margin-top:10px">' + esc(g.name) + ' <span>' + g.items.length + '개 · ' + k[1] + '</span></div><div class="chips">' + g.items.map(function (x) { return '<button type="button" class="chip ' + x.state + '" data-pq="' + x.exam_id + '|' + x.no + '">' + esc(x.label) + '<small>' + esc(x.state === 'sent' ? '채점 대기' : x.state === 'again' ? '다시 풀기' : x.unit || '') + '</small></button>'; }).join('') + '</div>'; }).join('') : '<div class="muted">남은 오답이 없어요.</div>') + '</div>';
  app(h); window.scrollTo(0, 0);
- $('#back').onclick = backToInbox; $('#pn').onclick = function () { openNotes(sid); };
+ $('#back').onclick = vStaffHall; $('#pn').onclick = function () { openNotes(sid); };
  document.querySelectorAll('[data-pq]').forEach(function (b) { b.onclick = function () { var q = b.dataset.pq.split('|'); peekQ(sid, q[0], +q[1], me.name); }; });
 }
 async function peekQ(sid, eid, no, name) {
