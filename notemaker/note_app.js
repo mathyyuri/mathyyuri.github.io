@@ -760,16 +760,144 @@ function isRefAn(a) { return /(풀이|해설)\s*참[조고]/.test(String(a == nu
   snap(); var s = document.createElement('span'); s.className = 'eq'; s.dataset.tex = BS + 'boxed{' + BS + 'phantom{XX}}'; s.setAttribute('contenteditable', 'false');
   lastRange.collapse(false); lastRange.insertNode(s); renderEq(s); markDirty(s); if (overflowAny()) relayLater(); stat('네모를 넣었어요');
  });
- $('bBox').addEventListener('mousedown', function (e) { e.preventDefault(); });
- $('bBox').addEventListener('click', function () {                  /* 상자 넣기: 커서가 있는 줄 아래에 빈 보기 상자(ㄱ. ㄴ. ㄷ.) */
-  if (!lastRange || !EDIT) { stat('먼저 문제 글 안에서 상자를 넣을 자리를 한 번 클릭해 주세요'); return; }
-  var n = lastRange.startContainer; n = n.nodeType === 1 ? n : n.parentNode; var q = n.closest && n.closest('.q');
-  if (!q) { stat('문제 글 안에서만 상자를 넣을 수 있어요'); return; }
-  var blk = n; while (blk.parentNode && blk.parentNode !== q) blk = blk.parentNode;
-  snap(); var tmp = document.createElement('div'); tmp.innerHTML = bogiBoxHtml(['ㄱ. ', 'ㄴ. ', 'ㄷ. ']); var box = tmp.firstChild;
-  if (blk === q) q.appendChild(box); else q.insertBefore(box, blk.nextSibling);
-  markDirty(q); if (overflowAny()) relayLater(); stat('보기 상자를 넣었어요');
- });
+ /* <LINEBOX> 박스 넣기 · 박스 빼기 (원장님 2027-01-02: 교재처럼 줄을 드래그하고 누르면 바로 박스)
+    원본: 공통디자인\line_box.js — 오답노트(note_app.js)와 교재 엔진(split_tool.js)에 같은 내용이 들어 있어요. 여기를 고치면 _line_box_넣기.py 실행 */
+ (function () {
+  var addBtn = $('bBox'); if (!addBtn) return;
+  var BOXES = '.cbox,.hwpRectBox';
+  var css = document.createElement('style');
+  css.textContent = '.stage .cbox.le-bx{border:1px solid #222;background:#fffdf7;padding:6px 13px;margin:7px 0;min-height:1.9em;text-align:left;display:flow-root}.stage .cbox.le-bx>p{margin:0 0 1mm}.stage .cbox.le-bx>p:last-child{margin-bottom:0}';
+  document.head.appendChild(css);
+  var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.id = 'bBoxDel'; delBtn.className = 'g'; delBtn.textContent = '박스 빼기';
+  delBtn.title = '박스 안의 글을 누른 뒤 누르면, 글은 남기고 박스만 없애요';
+  addBtn.textContent = '박스 넣기';
+  addBtn.title = '묶을 줄들을 드래그하고 누르면 바로 박스가 돼요. 드래그 없이 누르면 그 줄 아래에 빈 박스';
+  addBtn.parentNode.insertBefore(delBtn, addBtn.nextSibling);
+
+  function elOf(n) { return n && (n.nodeType === 1 ? n : n.parentNode); }
+  function isBr(n) { return !!n && n.nodeName === 'BR'; }
+  function isBlock(n) { return !!n && /^(DIV|P|TABLE|UL|OL|H[1-6])$/.test(n.nodeName); }
+  /* 줄을 담을 수 있는 글 칸(문제 글·이론 글). 객관식 보기·출처·제목처럼 한 줄짜리 칸은 빼요 */
+  function hostOf(el) {
+   var h = el && el.closest('.stage [contenteditable="true"]'); if (!h || h.closest('.cv,.fbt,.srcl,.gt')) return null;
+   var c = getComputedStyle(h), d = c.display;
+   if (d === 'inline' || d === 'inline-block' || d === 'table-row' || (d.indexOf('flex') >= 0 && c.flexDirection.indexOf('row') === 0)) return null;
+   return h;
+  }
+  function picked() {
+   var r = lastRange;
+   if (!r || !EDIT || !document.contains(r.startContainer) || !document.contains(r.endContainer)) { alert('박스로 묶을 줄들을 먼저 드래그해 주세요. (글 안을 한 번 누른 뒤 누르면 빈 박스를 넣어요)'); return null; }
+   var host = hostOf(elOf(r.startContainer));
+   if (!host) { alert('문제 글 안의 줄만 박스로 묶을 수 있어요.'); return null; }
+   if (!host.contains(r.endContainer)) { alert('한 문제 안의 줄만 드래그해 주세요.'); return null; }
+   return { r: r, host: host };
+  }
+  function nothing(a, ao, b, bo) {                          /* 두 지점 사이에 보이는 것이 없는가 */
+   var t = document.createRange(); t.setStart(a, ao); t.setEnd(b, bo); var f = t.cloneContents();
+   return !f.textContent.replace(/\s/g, '') && !f.querySelector('img,br,.eq,.katex,.j-m,table');
+  }
+  /* host 의 자식 가운데 고른 범위가 걸친 '줄' 전체: i ~ j */
+  function lines(host, r) {
+   var c = [].slice.call(host.childNodes);
+   function at(node, off, end) { if (node === host) return Math.max(0, Math.min(c.length - 1, end ? off - 1 : off)); while (node && node.parentNode !== host) node = node.parentNode; return c.indexOf(node); }
+   var i = at(r.startContainer, r.startOffset, false), j = r.collapsed ? i : at(r.endContainer, r.endOffset, true);
+   if (!r.collapsed) {                                      /* 드래그 끝이 다음 줄 맨 앞(또는 시작이 앞 줄 맨 끝)에 걸친 것은 빼요 */
+    if (j > i && r.endContainer !== host && nothing(c[j], 0, r.endContainer, r.endOffset)) j--;
+    if (i < j && r.startContainer !== host && nothing(r.startContainer, r.startOffset, c[i], c[i].nodeType === 3 ? c[i].length : c[i].childNodes.length)) i++;
+   }
+   j = Math.max(i, j); while (j > i && isBr(c[j])) j--; while (i < j && isBr(c[i])) i++;
+   if (!isBr(c[i])) while (i > 0 && !isBr(c[i - 1]) && !isBlock(c[i - 1]) && !isBlock(c[i])) i--;
+   if (!isBr(c[j])) while (j < c.length - 1 && !isBr(c[j + 1]) && !isBlock(c[j + 1]) && !isBlock(c[j])) j++;
+   return { c: c, i: i, j: j };
+  }
+  /* 한 문단(<p>) 안에 줄바꿈으로 여러 줄이 있으면, 고른 줄만 따로 문단으로 떼어요 (문단 안에는 박스를 둘 수 없어서) */
+  function splitPara(host, s, r) {
+   var p = s.c[s.i];
+   if (s.i !== s.j || !p || p.nodeName !== 'P' || ![].some.call(p.childNodes, isBr)) return s;
+   var rr = r.cloneRange();
+   if (!p.contains(rr.startContainer)) rr.setStart(p, 0);
+   if (!p.contains(rr.endContainer)) rr.setEnd(p, p.childNodes.length);
+   var t = lines(p, rr);
+   if (t.i === 0 && t.j === t.c.length - 1) return s;
+   function part(list) {
+    while (list.length && isBr(list[0])) list.shift(); while (list.length && isBr(list[list.length - 1])) list.pop();
+    if (!list.length) return null; var q = p.cloneNode(false); q.removeAttribute('id'); list.forEach(function (n) { q.appendChild(n); }); return q;
+   }
+   var before = part(t.c.slice(0, t.i)), mid = part(t.c.slice(t.i, t.j + 1)) || p.cloneNode(false), after = part(t.c.slice(t.j + 1));
+   [before, mid, after].forEach(function (q) { if (q) host.insertBefore(q, p); });
+   host.removeChild(p);
+   var c = [].slice.call(host.childNodes), k = c.indexOf(mid);
+   return { c: c, i: k, j: k };
+  }
+  function done(host, msg) { markDirty(host); lastRange = null; if (overflowAny()) relayLater(); stat(msg); }
+  function caretIn(host, box) { host.focus({ preventScroll: true }); var r = document.createRange(); r.setStart(box, 0); r.collapse(true); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); }
+  function addBox() {
+   var h = picked(); if (!h) return;
+   var r = h.r, host = h.host;
+   if (elOf(r.startContainer).closest(BOXES) || elOf(r.endContainer).closest(BOXES)) { alert('이미 박스 안이에요. 없애려면 [박스 빼기]를 누르세요.'); return; }
+   var s = host.childNodes.length ? lines(host, r) : null;
+   if (s) for (var k = s.i; k <= s.j; k++) if (s.c[k].nodeType === 1 && (s.c[k].matches(BOXES) || s.c[k].querySelector(BOXES))) { alert('고른 줄에 이미 박스가 있어요. [박스 빼기]를 한 뒤 다시 묶어 주세요.'); return; }
+   snap();
+   var box = document.createElement('div'); box.className = 'cbox le-bx';
+   if (!s) { box.appendChild(document.createElement('br')); host.appendChild(box); caretIn(host, box); done(host, '빈 박스를 넣었어요'); return; }
+   var only = r.collapsed;                                  /* 문단을 나누면 선택이 풀리므로 미리 기억 */
+   s = splitPara(host, s, r);
+   var c = s.c, i = s.i, j = s.j;
+   if (only) {
+    box.appendChild(document.createElement('br')); host.insertBefore(box, isBr(c[j]) ? c[j] : c[j].nextSibling); if (isBr(box.nextSibling)) host.removeChild(box.nextSibling);
+    caretIn(host, box); done(host, '빈 박스를 넣었어요. 안에 글을 적어 주세요'); return;
+   }
+   host.insertBefore(box, c[i]); for (var m = i; m <= j; m++) box.appendChild(c[m]);
+   if (isBr(box.previousSibling)) host.removeChild(box.previousSibling); if (isBr(box.nextSibling)) host.removeChild(box.nextSibling);
+   window.getSelection().removeAllRanges(); done(host, '박스로 묶었어요 (되돌리려면 [되돌리기])');
+  }
+  function delBox() {
+   var r = lastRange, box = r && document.contains(r.startContainer) ? elOf(r.startContainer).closest(BOXES) : null;
+   var host = box && box.parentNode.closest('.stage [contenteditable="true"]');
+   if (!host || !EDIT) { alert('없앨 박스 안의 글을 먼저 눌러 주세요.'); return; }
+   snap();
+   var p = box.parentNode, prev = box.previousSibling, next = box.nextSibling, empty = !box.textContent.trim() && !box.querySelector('img,table,.katex,.eq,.j-m');
+   if (!empty) {
+    if (prev && !isBr(prev) && !isBlock(prev) && prev.textContent.trim()) p.insertBefore(document.createElement('br'), box);
+    var last = null; while (box.firstChild) { last = box.firstChild; p.insertBefore(last, box); }
+    if (next && !isBr(next) && !isBlock(next) && next.textContent.trim() && !isBr(last) && !isBlock(last)) p.insertBefore(document.createElement('br'), box);
+   }
+   p.removeChild(box); done(host, '박스를 없앴어요');
+  }
+  /* 수식에서 시작하는 드래그: 수식은 통째 한 덩어리라 브라우저가 거기서부터는 끌기를 안 해 줘서 직접 골라요 */
+  window.addEventListener('mousedown', function (e) {
+   if (e.button !== 0 || e.shiftKey || e.detail > 1 || !EDIT) return;
+   var m = e.target.closest && e.target.closest('.stage .eq'), host = m && hostOf(m); if (!host) return;
+   var x0 = e.clientX, y0 = e.clientY, moved = false, k = [].indexOf.call(m.parentNode.childNodes, m);
+   e.preventDefault();
+   function point(x, y) {                                   /* 마우스 아래의 글자 위치(수식 위면 수식 앞뒤, 글 칸 밖이면 처음·끝) */
+    var b = host.getBoundingClientRect(); if (y < b.top) return [host, 0]; if (y > b.bottom) return [host, host.childNodes.length];
+    var r = document.caretRangeFromPoint(Math.max(b.left + 1, Math.min(b.right - 1, x)), y);
+    if (!r || !host.contains(r.startContainer)) return [host, x < b.left + b.width / 2 ? 0 : host.childNodes.length];
+    var q = elOf(r.startContainer).closest('.eq'); if (!q) return [r.startContainer, r.startOffset];
+    var c = q.getBoundingClientRect(); return [q.parentNode, [].indexOf.call(q.parentNode.childNodes, q) + (x > c.left + c.width / 2 ? 1 : 0)];
+   }
+   function move(ev) {
+    if (!(ev.buttons & 1)) { up(ev); return; }
+    if (!moved) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 5) return; moved = true; host.focus({ preventScroll: true }); }
+    ev.preventDefault();
+    var f = point(ev.clientX, ev.clientY), all = document.createRange(); all.selectNode(m);
+    var back = all.comparePoint(f[0], f[1]) < 0;
+    var inM = all.comparePoint(f[0], f[1]) === 0;
+    window.getSelection().setBaseAndExtent(m.parentNode, back ? k + 1 : k, inM ? m.parentNode : f[0], inM ? k + 1 : f[1]);
+   }
+   function up(ev) {
+    window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', up, true);
+    if (moved) return;
+    var c = m.getBoundingClientRect(); host.focus({ preventScroll: true });          /* 그냥 누른 것이면 커서를 수식 앞·뒤에 */
+    window.getSelection().collapse(m.parentNode, ev.clientX > c.left + c.width / 2 ? k + 1 : k);
+   }
+   window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', up, true);
+  }, true);
+
+  [[addBtn, addBox], [delBtn, delBox]].forEach(function (a) { a[0].addEventListener('mousedown', function (e) { e.preventDefault(); }); a[0].addEventListener('click', a[1]); });
+ })();
+ /* </LINEBOX> */
 /* 복사·잘라내기: 글 안에서 고른 부분의 수식을 \( … \) 표시로 바꿔 담는다 (붙일 때 다시 수식으로 바뀜 · 다른 곳에 붙여도 수식 원문이 보임) */
  function selEdText() {
   var s = window.getSelection(); if (!s || !s.rangeCount || s.isCollapsed) return null;

@@ -35,6 +35,7 @@ tr.exr:hover{background:#fbf6ea}
 .chip.ro{cursor:default}.chip .hs{display:inline-block;background:#fff;border-radius:9px;padding:0 6px;margin-left:5px;font-size:12px;letter-spacing:1px;line-height:1.5;color:#444}
 .hs i{font-style:normal}.hs .hO{color:#2e8b57}.hs .hX{color:#c0392b}.hs .hT{color:#b8863a}.hs .nt{text-decoration:underline;font-weight:900}
 .chip .pv{margin-left:6px;opacity:.8;cursor:zoom-in}.chip .pv:hover{opacity:1}
+.chip .hlb{display:inline-block;margin-left:5px;font-size:11px;padding:0 6px;border-radius:8px;background:#fbefcf;border:1px solid #d9b24f;color:#7a5a12;font-weight:700}
 .pvm{position:fixed;inset:0;background:rgba(20,15,10,.45);z-index:5000;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
 .pvm[hidden]{display:none}.pvbox{background:var(--card);border-radius:12px;max-width:820px;width:100%;padding:16px 20px 20px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .pvh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.pvh b{font-size:16px;color:var(--rust)}.pvh .sp{flex:1}
@@ -240,12 +241,22 @@ function fillStudents() {
 }
 $('#q').oninput = fillStudents;
 if (ONLY) { $('#onlyNote').textContent = "'" + ONLY + "' 미션의 틀린 문제만 모아요 · "; var oa = document.createElement('a'); oa.href = '#'; oa.textContent = '전체 미션 보기'; oa.onclick = function (ev) { ev.preventDefault(); ONLY = ''; $('#onlyNote').classList.add('hidden'); if (STU) compute(true); }; $('#onlyNote').appendChild(oa); $('#onlyNote').classList.remove('hidden'); }
-$('#stu').onchange = function () { pgReset(); STU =(DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OO = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } ESS = {}; compute(true); histRender(); roundHint(); killRender(); essLoad(); };
+$('#stu').onchange = function () { pgReset(); STU =(DATA.students || []).filter(function (s) { return s.id === $('#stu').value; })[0] || null; SEL = {}; OO = {}; OPEN = {}; KSEL = {}; $('#gsmOn').checked = !!(STU && STU.cls === '공수내모'); $('#gsmCard').style.display = (STU && STU.cls === '공수내모') ? '' : 'none'; if (STU && STU.cls === '공수내모') { if (!$('#d1').value && !$('#d2').value) { $('#d1').value = $('#d2').value = todayIso(); AUTOD = true; } } else if (AUTOD) { $('#d1').value = $('#d2').value = ''; AUTOD = false; } ESS = {}; HL = {}; compute(true); histRender(); roundHint(); killRender(); essLoad(); hlLoad(); };
 
 /* ───────── 틀린 문제 모으기 ───────── */
 var AUTOD = false;
 /* 공수내모 서술형: 만점보다 낮고 아직 '오답 완료'가 아닌 서술형을 오답노트 문제로 넣어요 (번호 1001~ = 서술형 1번~). 서버 103번 필요 */
 var ESS = {}, ESSH = {}, ESSOH = {}, ESSTOK = 0;
+/* 손풀이 힌트 화면(solve.html)에서 다시 푼 기록 (161번 SQL). 자동으로 싣지 않고 칸에 보여 주기만 해요.
+   △(고침)가 된 문제는 '틀린 문제만' 보기에서도 칸은 남겨서(선택 안 된 채) 원장님이 고를 수 있어요. */
+var HL = {}, HLTOK = 0;
+async function hlLoad() {
+ if (!STU || STU.cls !== '공수내모') return; var sid = STU.id, tk = ++HLTOK;
+ var j = await call('ac_hand', { p_action: 'records', p_token: tok, p_args: { student_id: sid } });
+ if (tk !== HLTOK || !STU || STU.id !== sid || !j || !j.ok) return;
+ HL = {}; (j.items || []).forEach(function (r) { HL[r.exam_id + '|' + r.no] = r; }); compute(false);
+}
+function hlText(r) { if (!r) return ''; var n = Math.min(r.wrong, 2); if (r.viewed) return r.twin ? '풀이 봄·쌍둥이 맞힘' : '풀이 봄'; if (r.right) return n ? '힌트 ' + n + '번' : '혼자 다시 맞힘'; return n ? '힌트 ' + n + '번·아직' : ''; }
 function NL(no) { return no > 1000 ? '서술형 ' + (no - 1000) + '번' : no + '번'; }
 /* 공수내모 과제의 확신(확실 s·애매 u·모름 n) — 맞혔어도 애매·모름으로 체크한 문제는 '풀어야 할 문제'로 오답노트에 같이 넣어요 (ac_hw 'rows' = 학습 신호등과 같은 자료) */
 var CONFS = {}, CONFTOK = 0;
@@ -264,7 +275,7 @@ async function confLoad() {
   CONFS = NC; var before = {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { before[r.id + '|' + it.i] = 1; }); });
   compute(false);
   var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {};
-  ROWS.forEach(function (r) { r.its.forEach(function (it) { if (!it.cf || before[r.id + '|' + it.i]) return; var hn = (HH[it.h] || []).filter(function (a) { return a.note; }); if (skipF && hn.length && hn[hn.length - 1].c === 'O') return; SEL[r.id + '|' + it.i] = 1; }); }); render();
+  ROWS.forEach(function (r) { r.its.forEach(function (it) { if (!it.cf || it.more || before[r.id + '|' + it.i]) return; var hn = (HH[it.h] || []).filter(function (a) { return a.note; }); if (skipF && hn.length && hn[hn.length - 1].c === 'O') return; SEL[r.id + '|' + it.i] = 1; }); }); render();
  }
 }
 async function essLoad() {
@@ -301,11 +312,12 @@ function compute(selectAll) {
    var it = e.items[i] || {};
    var cf = (CONFS[e.id] || [])[i]; cf = (cf === 'u' || cf === 'n') ? cf : '';          // 과제에서 애매·모름으로 체크한 칸
    if (isN && 'OXT'.indexOf(c) >= 0) view.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h || '', sel: ws.indexOf(c) >= 0 && !!it.h });
-   if (ws.indexOf(c) < 0 && !(cf && c === 'O')) {                     // 내모미션은 맞았는데 짝 원본을 가장 최근에 틀린 문제 → '원본만 싣기' 후보
+   var hl = HL[e.id + '|' + (i + 1)] || null, more = !!(hl && c === 'T' && ws.indexOf(c) < 0);     // 힌트·풀이를 보고 고친 문제: 칸만 보여 줘요
+   if (ws.indexOf(c) < 0 && !(cf && c === 'O') && !more) {            // 내모미션은 맞았는데 짝 원본을 가장 최근에 틀린 문제 → '원본만 싣기' 후보
     if (okEx && it.h && (c === 'O' || c === 'T')) { var x0 = { i: i, no: i + 1, c: c, src: it.src || '', h: it.h, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', cf: '' }, rf0 = origRef(e.id, x0); if (rf0 && !rf0.bad && origLast(rf0, HB) === 'X') okl.push(x0); }
     continue; }
    if (!it.h) { nodata++; continue; }
-   its.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', cf: cf });
+   its.push({ i: i, no: i + 1, c: c, src: it.src || '', h: it.h, unit: it.unit || '', sub: it.sub || '', typ: it.typ || '', cf: cf, hl: hl, more: more });
   }
   var EX = !isN && ESS[e.id];
   if (EX && EX.tot != null) EX.max.forEach(function (mx, k) {          // 서술형: 만점보다 낮으면 ✕, '오답 완료'를 눌렀으면 △
@@ -318,7 +330,7 @@ function compute(selectAll) {
   if (its.length || nodata || okl.length || (isN && view.length)) ROWS.push({ id: e.id, name: e.n, short: e.short || '', date: e.date, its: its, ok: okl, nodata: nodata, total: e.items.length, view: isN ? view : null });
  });
  ROWS.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
- if (selectAll) { SEL = {}; OO = {}; var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { var hs = HH[it.h] || [], hn = hs.filter(function (a) { return a.note; }); if (skipF && (it.cf ? (hn.length && hn[hn.length - 1].c === 'O') : (hs.length && hs[hs.length - 1].c === 'O'))) return; SEL[r.id + '|' + it.i] = 1; }); }); }
+ if (selectAll) { SEL = {}; OO = {}; var skipF = $('#skipFixed') && $('#skipFixed').checked, HH = skipF ? attempts(STU.id).byH : {}; ROWS.forEach(function (r) { r.its.forEach(function (it) { if (it.more) return; var hs = HH[it.h] || [], hn = hs.filter(function (a) { return a.note; }); if (skipF && (it.cf ? (hn.length && hn[hn.length - 1].c === 'O') : (hs.length && hs[hs.length - 1].c === 'O'))) return; SEL[r.id + '|' + it.i] = 1; }); }); }
  else { Object.keys(SEL).forEach(function (k) { var ok = ROWS.some(function (r) { return r.its.some(function (it) { return r.id + '|' + it.i === k; }); }); if (!ok) delete SEL[k]; });
   Object.keys(OO).forEach(function (k) { var ok = ROWS.some(function (r) { return !r.view && r.its.concat(r.ok || []).some(function (it) { return r.id + '|' + it.i === k; }); }); if (!ok) delete OO[k]; }); Object.keys(OO).forEach(function (k) { delete SEL[k]; }); }
  render();
@@ -420,7 +432,7 @@ function pgCardEl(k, r, it, p, o) {                                  // o: {orig
  var h = orig ? o.ref.h : it.h, chs = ((p && p.ch) || []).map(cleanCh), on = !!SEL[k];
  if (orig) el.dataset.qh = it.h || '';
  var head = orig ? ('<input type="checkbox" class="ogck" checked title="체크하면 이 원본을 노트에 싣고, 끄면 안 실어요"><b>원본 ' + (o.ref.n || '') + '번</b><span class="pgs">' + esc(shortName(o.ref.label || '')) + '</span><span class="pgtg ogwhy"></span><button type="button" class="oobtn">원본만 싣기</button>')
-  : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매했어요)' : ' (모름이었어요)') : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
+  : ('<input type="checkbox" class="pgck"' + (on ? ' checked' : '') + ' title="끄면 이 문제는 오답노트에서 빠져요"><b>' + esc(NL(it.no)) + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매했어요)' : ' (모름이었어요)') : '') + (hlText(it.hl) ? ' · ' + hlText(it.hl) : '') + '</b><span class="pgs">' + esc(shortName(r.name)) + '</span>');
  var body;
  if (!p) body = '<div class="pgmsg">이 문제는 문제 DB에서 찾지 못했어요</div>';
  else body = '<div class="q pvq pgq" data-h="' + esc(h) + '"><div class="qb">' + fixEq2(p.stem || '') + '</div>' + (chs.length ? '<div class="ch">' + chs.map(function (c, i) { return '<span><b>' + CIRC5.charAt(i) + '</b><span class="cv">' + fixEq2(c) + '</span></span>'; }).join('') + '</div>' : '') + '</div>'
@@ -568,7 +580,7 @@ function chipHtml(r, ri, it) {
  }
  var from = '';
  if (/^오답노트/.test(r.name)) { var o1 = hs.filter(function (a) { return !a.note; })[0]; if (o1) from = ' ← ' + miniName(o1.name) + ' ' + o1.no + '번'; }
- var can = r.view ? it.sel : true, label = NL(it.no) + from + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매)' : ' (모름)') : '');
+ var can = r.view ? it.sel : true, label = NL(it.no) + from + (it.c === 'T' ? ' (고침)' : '') + (it.cf ? (it.cf === 'u' ? ' (애매)' : ' (모름)') : '') + (hlText(it.hl) ? '<span class="hlb">' + hlText(it.hl) + '</span>' : '');
  return '<span class="chip l-' + last + (isOO ? ' oo' : can && SEL[r.id + '|' + it.i] ? ' on' : '') + (can ? '' : ' ro') + '"' + (can ? ' data-c="' + ri + ':' + it.i + '"' : '') + ' title="' + esc((it.src ? it.src + String.fromCharCode(10) : '') + tl) + '">' + label + sh + oh + oob + (it.h ? '<span class="pv" data-pv="' + ri + ':' + it.i + '" title="문제 미리보기·수정">🔍</span>' : '') + '</span>';
 }
 /* 고른 문제 중 같은 문제(문제 DB 의 같은 h)가 두 번 이상 들어 있는 것 찾기 — [{list:[{name,no,src}]}] */
@@ -594,7 +606,7 @@ function render() {
  ROWS.forEach(function (r, ri) {
   var okl = gsm1 ? (r.ok || []) : []; if (!r.its.length && !r.nodata && !r.view && !okl.length) return;
   var nOO = gsm1 && !r.view ? r.its.concat(okl).filter(function (it) { return OO[r.id + '|' + it.i]; }).length : 0;
-  var n = r.its.filter(function (it) { return SEL[r.id + '|' + it.i]; }).length, all = n === r.its.length && n > 0;
+  var n = r.its.filter(function (it) { return SEL[r.id + '|' + it.i]; }).length, all = n > 0 && r.its.every(function (it) { return it.more || SEL[r.id + '|' + it.i]; });
   h += '<tr class="exr"><td><input type="checkbox" data-r="' + ri + '"' + (all ? ' checked' : '') + (r.its.length ? '' : ' disabled') + '></td><td><b>' + esc(r.name) + '</b>' + (r.short ? '<span class="badge">' + esc(r.short) + '</span>' : '') + '</td><td>' + esc(r.date) + '</td><td>' + n + ' / ' + r.its.length + '문제' + (nOO ? '<br><span class="oocnt">원본만 ' + nOO + '</span>' : '') + (r.view ? '<br><span class="muted">출제 ' + r.view.length + ' · 맞음 ' + r.view.filter(function (v) { return v.c === 'O'; }).length + ' · 틀림 ' + r.view.filter(function (v) { return v.c !== 'O'; }).length + '</span>' : '') + (r.nodata ? '<br><span class="muted">자료 연결 없음 ' + r.nodata + '</span>' : '') + '</td><td><span class="tog" data-o="' + ri + '">' + (OPEN[r.id] ? '접기' : '펼치기') + '</span></td></tr>';
   if (OPEN[r.id]) h += '<tr><td></td><td colspan="4"><div class="chips">' + (r.view || r.its).map(function (it) { return chipHtml(r, ri, it); }).join('') + '</div>' + (okl.length ? '<div class="ooline"><span class="muted">내모미션은 맞고 원본이 틀린 문제 (누르면 원본만 실려요)</span>' + okl.map(function (it) { return okChipHtml(r, ri, it); }).join('') + '</div>' : '') + (PG.on ? '<div class="pgrid" data-pgrow="' + ri + '"></div>' : '') + '</td></tr>';
  });
@@ -616,9 +628,9 @@ $('#tbl').onclick = function (e) {
 };
 $('#tbl').onchange = function (e) {
  var t = e.target; if (t.dataset.r == null) return; var r = ROWS[+t.dataset.r];
- r.its.forEach(function (it) { var k = r.id + '|' + it.i; if (t.checked) SEL[k] = 1; else delete SEL[k]; }); render();
+ r.its.forEach(function (it) { var k = r.id + '|' + it.i; if (t.checked) { if (!it.more) SEL[k] = 1; } else delete SEL[k]; }); render();
 };
-$('#allBtn').onclick = function () { ROWS.forEach(function (r) { r.its.forEach(function (it) { SEL[r.id + '|' + it.i] = 1; }); }); render(); };
+$('#allBtn').onclick = function () { ROWS.forEach(function (r) { r.its.forEach(function (it) { if (!it.more) SEL[r.id + '|' + it.i] = 1; }); }); render(); };
 $('#noneBtn').onclick = function () { SEL = {}; OO = {}; render(); };
 $('#ooAll').onclick = function () { var c = ooCandidates(), all = c.length && c.every(function (x) { return OO[x.k]; }); c.forEach(function (x) { if (all) { delete OO[x.k]; if (x.listed) SEL[x.k] = 1; } else { OO[x.k] = 1; delete SEL[x.k]; } }); render(); };
 $('#gsmOn').addEventListener('change', render);
@@ -696,7 +708,7 @@ function gradeCell(x) {                                     // 채점 상태 + �
 }
 async function refreshData(manual) {                        // 다른 탭에서 채점한 것을 다시 불러와요
  if (!tok) return; var j = await api('sync'); if (!j || !j.ok) { if (manual) alert('채점 기록을 불러오지 못했어요'); return; }
- DATA = j; HINFO = null; if (STU) { compute(false); essLoad(); } histRender(); killRender(); if (manual) alert('채점 기록을 새로 불러왔어요 (미션·시험 ' + (DATA.exams || []).length + '개)');
+ DATA = j; HINFO = null; if (STU) { compute(false); essLoad(); hlLoad(); } histRender(); killRender(); if (manual) alert('채점 기록을 새로 불러왔어요 (미션·시험 ' + (DATA.exams || []).length + '개)');
 }
 window.addEventListener('focus', function () { if (DATA && Date.now() - (window.__lastSync || 0) > 15000) { window.__lastSync = Date.now(); refreshData(false); } });
 /* 채점용 미션이 없는 기록(기능이 생기기 전에 만든 노트)에 미션 만들기: 기록의 (미션 이름 · 출처)로 원래 문제를 다시 찾아 연결해요 */
