@@ -1,6 +1,7 @@
 /* MATHY ZONE 탭 (분당미래탐구) — 화상 수업 입장.
    방 주소와 '수업 열림'은 서버(ac_zone)에 두고, 로그인한 분당 학생·원장만 받는다. (이 파일에는 주소가 없다)
-   원장 화면의 '교실 열기' → 선생님 교실(zone_host.html)이 열리고, 학생 홈 맨 위에 입장 배너가 뜬다. */
+   원장 화면의 '교실 열기' → 선생님 교실(zone_host.html)이 열리고, 학생 홈 맨 위에 입장 배너가 뜬다.
+   공수내모 학생·원장에게는 이 탭에서 공수내모 3D 교실(solve.html)로도 들어갈 수 있다. */
 (function () {
   var Z = null, ERR = '', busy = false, last = 0, owner = '';
   var ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>';
@@ -39,10 +40,19 @@
   var isAdmin = function () { return me().role === 'admin'; };
   var hasRoom = function () { return ok() && owner === S.uid && !!(Z && Z.room); };
 
+  var gsm = function () { try { return ok() && typeof svOn === 'function' && svOn(); } catch (e) { return false; } };
+  function roomCard() {   // 공수내모 3D 교실 입구 (화상 수업 방이 없어도 들어갈 수 있다)
+    if (!gsm()) return '';
+    var adm = isAdmin();
+    return '<div class="card" style="text-align:center;padding:24px 18px;border-left:4px solid #b76e79;background:#fbefef">' +
+      '<div style="font-size:21px;font-weight:900">🏫 공수내모 3D 교실</div>' +
+      '<div class="muted sm" style="margin:6px 0 14px">' + (adm ? '교실을 걸어 다니며 아이들에게 말을 걸고 책상을 볼 수 있어요.' : '교실에 들어가 빈자리에 앉고, MEN BOOK 을 펼쳐 밀린 오답을 풀어요.') + '</div>' +
+      '<a class="btn rose" style="text-decoration:none;display:inline-block;min-width:220px;font-size:17px" href="solve.html' + (adm ? '?room=1' : '') + '">🚪 교실 들어가기</a></div>';
+  }
   window.zoneTab = function (L) {
     if (!ok()) return L;
     load();
-    if (!isAdmin() && !hasRoom()) return L;                       // 준비 전에는 학생에게 안 보인다
+    if (!isAdmin() && !hasRoom() && !gsm()) return L;             // 화상 수업 준비 전에는 3D 교실이 있는 학생에게만 보인다
     var label = '<span><span class="zl">MATHY </span>ZONE' + (hasRoom() && Z.open ? '<i class="zdot"></i>' : '') + '</span>';
     var out = L.slice(), i = out.findIndex(function (t) { return t[0] === 'lesson'; });
     out.splice(i < 0 ? out.length : i + 1, 0, ['zone', ICON, label]);
@@ -58,15 +68,17 @@
     if (!ok()) return '<div class="card">분당미래탐구 학생만 들어올 수 있어요.</div>';
     var adm = isAdmin(), h = '';
     if (ERR === 'nofn') return '<div class="card"><b>서버 준비가 필요해요</b><div class="muted sm">' +
-      (adm ? 'Supabase → SQL Editor 에 <b>157_MATHY_ZONE_서버.sql</b> 을 붙여넣고 Run 해 주세요.' : '선생님이 준비 중이에요.') + '</div></div>';
+      (adm ? 'Supabase → SQL Editor 에 <b>157_MATHY_ZONE_서버.sql</b> 을 붙여넣고 Run 해 주세요.' : '선생님이 준비 중이에요.') + '</div></div>' + roomCard();
     if (ERR) h += '<div class="card"><div class="muted sm">' + esc(ERR) + '</div></div>';
     var room = Z && Z.room, open = Z && Z.open;
+    if (!open) h += roomCard();   // 화상 수업이 없을 때는 3D 교실이 먼저
     h += '<div class="card" style="text-align:center;padding:28px 18px">' +
       '<div style="font-family:\'Playfair Display\',serif;font-weight:900;font-size:30px">MATHY <i style="color:#A8853F">ZONE</i></div>' +
       '<div class="muted" style="margin:6px 0 16px">' + (open ? '🟢 지금 수업이 열려 있어요' : '지금은 수업 시간이 아니에요. 선생님이 열면 홈에도 알려 드려요.') + '</div>' +
       (room ? '<button class="btn' + (open ? '' : ' sec') + '" type="button" data-zone="enter" style="min-width:220px;font-size:17px">🎥 입장하기</button>'
         : '<div class="muted sm">아직 교실 주소가 없어요.</div>') +
       '<div class="muted sm" style="margin-top:14px">패드나 노트북을 추천해요. 크롬·사파리에서 열고 카메라·마이크를 허용해 주세요.<br>선생님이 허락하면 들어갑니다.</div></div>';
+    if (open) h += roomCard();
     if (adm) {
       h += '<div class="card" style="text-align:center"><b>원장님 전용</b><div class="muted sm" style="margin:4px 0 12px">' +
         (open && Z.who ? '지금 수업 대상: <b>' + esc(Z.who) + '</b>' : '교실을 열 때 반이나 학생을 고르면, 그 홈에만 입장 배너가 떠요.') + '</div>' +

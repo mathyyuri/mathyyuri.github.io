@@ -135,7 +135,7 @@ function vLogin(msg){ROLE='student';app('<div class="card lg"><h3>로그인</h3>
 async function boot(){if(!S.tok){try{S.tok=await SSO.pull()}catch(e){}}if(!S.tok){vLogin();return}
  app('<div class="card"><div class="muted">불러오는 중...</div></div>');
  var j=await api('inbox');
- if(j&&j.ok){S.staff=true;S.inbox=j;who('선생님');await loadRoom();await loadCls();if(S.cls&&qs.get('notes')&&qs.get('sid'))openNotes(qs.get('sid'));else vInbox();return}
+ if(j&&j.ok){S.staff=true;S.inbox=j;await loadRoom();who(S.room&&S.room.admin?'MATHY YURI':'선생님');await loadCls();if(S.cls&&qs.get('notes')&&qs.get('sid'))openNotes(qs.get('sid'));else if(S.cls&&qs.get('room'))vStaffHall();else vInbox();return}
  if(!S.tok)return;
  var l=await api('list');
  if(l&&l.ok){S.staff=false;S.list=l;who(esc(l.me.name)+' 학생');await Promise.all([loadHand(),loadRoom()]);await loadCls();if(!S.cls)vList();else if(qs.get('notes'))openNotes();else vHall();return}
