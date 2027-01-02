@@ -748,7 +748,7 @@ function exportCsv(ex){var rows=[['파일','학교','반','생일(MMDD)','점수
    답안지는 규격이 일정해서(공용 답안지: 서술형 1번=앞면 아래칸, 2~4번=뒷면 3칸) 네 모서리 표식으로 사진을 바로잡은 뒤 칸 위치대로 잘라요. */
 var ETAGS=[['skip','풀이 과정 생략'],['calc','계산 실수'],['cond','조건 누락'],['concept','개념·공식 오류'],['ans','답만 기재'],['part','부분점수만'],['mark','표기·서술 부정확'],['time','시간 부족·미완성']];
 function toGray(c){return window.__rd.toGray(c)}function paperLevel(g){return window.__rd.paperLevel(g)}function findFid(n,w,h){return window.__rd.findFid(n,w,h)}function homog(a,b){return window.__rd.homog(a,b)}function mapp(H,x,y){return window.__rd.mapp(H,x,y)}
-function escBoxes(ne){var out=[{side:'f',k:1,x:14,y:226,w:182,h:57}],hh=(262-14)/3;for(var i=0;i<3;i++)out.push({side:'b',k:i+2,x:14,y:14+i*hh,w:182,h:hh});return out.slice(0,Math.max(0,Math.min(4,ne)))}
+function escBoxes(ne){var nb=Math.max(3,ne-1),out=[{side:'f',k:1,x:14,y:226,w:182,h:57}],hh=(262-14)/nb;for(var i=0;i<nb;i++)out.push({side:'b',k:i+2,x:14,y:14+i*hh,w:182,h:hh});return out.slice(0,Math.max(0,Math.min(8,ne)))}
 function toCv(srcv){return new Promise(function(res,rej){var im=new Image();im.onload=function(){var k=Math.min(1,2400/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv)};im.onerror=function(){rej(new Error('사진을 열 수 없어요'))};im.src=typeof srcv==='string'?srcv:URL.createObjectURL(srcv)})}
 function pageH(cv){var w=cv.width,h=cv.height,g=toGray(cv),pl=paperLevel(g),n=new Uint8Array(w*h);for(var i=0;i<g.length;i++){var v=g[i]*255/pl;n[i]=v>255?255:v}
  var f=findFid(n,w,h),cx=0,cy=0;f.forEach(function(p){cx+=p.x/4;cy+=p.y/4});
